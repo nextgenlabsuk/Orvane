@@ -59,8 +59,8 @@ async function boot(browser, vp, theme, extra = {}) {
     ok('Money screen still renders its content', /Calm control of your money/.test(await page.textContent('#view-money')) && (await page.$$('#view-money .features')).length > 0);
     ok('Money highlights More in the nav', (await page.getAttribute('.nav__item[data-route="more"]', 'aria-current')) === 'page');
     await page.click('.nav__item[data-route="wellbeing"]'); await page.waitForTimeout(250);
-    ok('Wellbeing opens as a simple coming-soon screen', /Wellbeing/.test(await page.textContent('#hdTitle')) && /Coming in a future update/.test(await page.textContent('#view-wellbeing')));
-    ok('Wellbeing has no fake controls', (await page.$$('#view-wellbeing button, #view-wellbeing input')).length === 0);
+    ok('Wellbeing opens as the real check-in screen (Stage 7)', /Wellbeing/.test(await page.textContent('#hdTitle')) && /How are you today/.test(await page.textContent('#view-wellbeing')) && !/Coming in a future update/.test(await page.textContent('#view-wellbeing')));
+    ok('Wellbeing controls are all real (every button has an action)', await page.$$eval('#view-wellbeing button', (bs) => bs.length > 0 && bs.every((b) => b.dataset.action)));
     ok('Wellbeing tab is highlighted', (await page.getAttribute('.nav__item[data-route="wellbeing"]', 'aria-current')) === 'page');
     // sheet glass
     await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(200);
