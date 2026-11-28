@@ -406,6 +406,52 @@
     </section>
   </div>
 
+  <!-- Wellbeing: sleep / note / habit / targets -->
+  <div class="modal" id="m-wellbeing" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="wbSheetTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="wbSheetTitle">Sleep</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <form class="sheet__form" id="wbForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field" id="wbSleepField">
+            <span class="field__label" id="wbSleepLabel">How long did you sleep?</span>
+            <div class="chips" id="wbSleepChips"><button type="button" class="chip" data-action="wb-sleep-quick" data-h="6">6h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="7">7h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="8">8h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="9">9h</button></div>
+            <div class="field__row">
+              <div class="field__col"><label class="sr-only" for="wbHours">Hours</label><select class="input" id="wbHours" aria-label="Hours"></select></div>
+              <div class="field__col"><label class="sr-only" for="wbMins">Minutes</label><select class="input" id="wbMins" aria-label="Minutes"></select></div>
+            </div>
+          </div>
+          <div class="field" id="wbNameField">
+            <label class="field__label" for="wbName">Habit</label>
+            <input class="input" id="wbName" type="text" maxlength="40" placeholder="e.g. Go for a walk" autocomplete="off" enterkeyhint="done">
+          </div>
+          <div class="field" id="wbTextField">
+            <label class="field__label" for="wbText" id="wbTextLabel">Note</label>
+            <textarea class="input" id="wbText" rows="5" maxlength="500" placeholder="What’s on your mind?"></textarea>
+          </div>
+          <div class="field" id="wbTargetsField">
+            <div class="field__row">
+              <div class="field__col"><label class="field__label" for="wbWaterGoal">Water goal (glasses)</label><input class="input" id="wbWaterGoal" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
+              <div class="field__col"><label class="field__label" for="wbSleepGoal">Sleep goal (hours)</label><input class="input" id="wbSleepGoal" type="number" inputmode="numeric" min="4" max="12" step="1"></div>
+            </div>
+            <p class="field__hint">These are just your own targets for the charts. Pick whatever suits you.</p>
+          </div>
+          <p class="field__error" id="wbError" role="alert"></p>
+        </div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--danger" id="wbDelete" data-action="wb-delete" hidden>Delete</button>
+          <button type="submit" class="btn btn--primary" id="wbSave">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
   <!-- Household: note / key date / chore -->
   <div class="modal" id="m-household" hidden>
     <div class="modal__scrim" data-action="close-modal"></div>

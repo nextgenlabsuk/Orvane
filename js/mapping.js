@@ -12,9 +12,10 @@ export const isUuid = (v) => typeof v === 'string' && UUID_RE.test(v);
 const hm = (t) => (typeof t === 'string' && t ? t.slice(0, 5) : '');
 const orNull = (v) => (v ? v : null);
 import { KINDS, encode, decode, normalise } from './household-logic.js';
+import { normalise as wbNormalise } from './wellbeing-logic.js';
 const iso = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
 
-export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'household', 'memories', 'notifications'];
+export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'household', 'wellbeing', 'memories', 'notifications'];
 
 export function tableFor(col, item) {
   switch (col) {
@@ -22,6 +23,7 @@ export function tableFor(col, item) {
     case 'reminders': return item && item.kind === 'event' ? 'appointments' : 'reminders';
     case 'shopping': return 'shopping_items';
     case 'household': return 'household_info';
+    case 'wellbeing': return 'wellbeing_entries';
     case 'memories': return 'memories';
     case 'notifications': return 'notifications';
     default: throw new Error(`Unknown collection ${col}`);
@@ -29,7 +31,7 @@ export function tableFor(col, item) {
 }
 
 export function colFor(tbl) {
-  const c = { tasks: 'tasks', appointments: 'reminders', reminders: 'reminders', shopping_items: 'shopping', household_info: 'household', memories: 'memories', notifications: 'notifications' }[tbl];
+  const c = { tasks: 'tasks', appointments: 'reminders', reminders: 'reminders', shopping_items: 'shopping', household_info: 'household', wellbeing_entries: 'wellbeing', memories: 'memories', notifications: 'notifications' }[tbl];
   if (!c) throw new Error(`Unknown table ${tbl}`);
   return c;
 }
@@ -53,6 +55,8 @@ export function toRow(col, item, userId) {
       return { ...base, name: item.name, category: item.category || 'other', quantity: item.quantity || '', checked: !!item.checked, ...stamps };
     case 'household':
       return { ...base, label: item.title, category: item.kind, value: encode(item), ...stamps };
+    case 'wellbeing':
+      return { ...base, day: item.day, kind: item.kind, ref: item.ref || '', value: item.value | 0, text: item.text || '', ...stamps };
     case 'memories':
       return { ...base, category: item.category, title: item.title || '', content: item.content,
         source: item.source === 'ai' ? 'ai' : 'manual', sensitive: !!item.sensitive, ...stamps };
@@ -84,6 +88,11 @@ export function fromRow(tbl, row) {
       const rec = normalise({ kind, title: row.label, ...decode(kind, row.value || '') }) || { kind: 'note', title: String(row.label || '').slice(0, 80) || 'Note', text: String(row.value || '').slice(0, 500) };
       return { ...common, ...rec };
     }
+    case 'wellbeing_entries': {
+      const day = typeof row.day === 'string' ? row.day.slice(0, 10) : '';
+      const rec = wbNormalise({ kind: row.kind, day, ref: row.ref, value: row.value, text: row.text });
+      return { ...common, ...(rec || { kind: 'note', day: day || '1970-01-01', ref: '', value: 0, text: '', invalid: true }) };
+    }
     case 'memories':
       return { ...common, category: row.category, title: row.title || '', content: row.content, source: row.source === 'ai' ? 'ai' : 'manual', sensitive: !!row.sensitive };
     case 'notifications':
@@ -106,6 +115,7 @@ export function fingerprint(col, item) {
     case 'tasks': return `t|${n(item.title)}|${item.date}|${item.time || ''}`;
     case 'reminders': return `r|${item.kind}|${n(item.title)}|${item.date}|${item.time || ''}`;
     case 'shopping': return `s|${n(item.name)}`;
+    case 'wellbeing': return `w|${item.kind}|${item.day}|${item.ref || ''}|${item.kind === 'note' ? String(item.text).trim().toLowerCase() : ''}`;
     case 'household': return `h|${item.kind}|${n(item.title)}|${item.date || ''}`;
     case 'memories': return `m|${item.category}|${n(item.content)}`;
     case 'notifications': return `n|${item.dedupeKey}`;

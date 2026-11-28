@@ -6,7 +6,7 @@
    IMPORTANT: bump VERSION every time you deploy changed files. That creates
    a fresh cache and tells installed copies of the app that an update exists.
    ========================================================================== */
-const VERSION = 'v0.14.0';
+const VERSION = 'v0.15.0';
 const CACHE = `daymate-${VERSION}`;
 
 const APP_SHELL = [
@@ -40,6 +40,8 @@ const APP_SHELL = [
   './js/settings.js',
   './js/shopping.js',
   './js/household.js',
+  './js/wellbeing.js',
+  './js/wellbeing-logic.js',
   './js/household-logic.js',
   './js/shopping-logic.js',
   './js/supabase.js',

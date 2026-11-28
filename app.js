@@ -33,7 +33,7 @@
   const APP = {
     name: 'DAYMATE',
     tagline: 'Your Life, Better Organised.',
-    version: '0.14.0',
+    version: '0.15.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -175,7 +175,7 @@
   ];
   const MEMORY_KEYS = MEMORY_CATEGORIES.map((c) => c.key);
   const NOTIF_TYPES = ['task', 'appointment', 'reminder', 'bill', 'missed', 'summary', 'system'];
-  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'household', 'memories', 'notifications'];
+  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'household', 'wellbeing', 'memories', 'notifications'];
   const REMINDER_KINDS = ['reminder', 'event', 'bill'];
 
   /* ======================================================================
@@ -275,7 +275,7 @@
     let tracking = false;               // true while signed in: record dirty ids + tombstones for sync
     const subs = new Set();
 
-    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], household: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
+    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], household: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
 
     function blank() {
       return {
@@ -285,6 +285,7 @@
         reminders: [],
         shopping: [],
         household: [],
+        wellbeing: [],
         memories: [],
         notifications: [],
         sync: emptySync(),
@@ -360,6 +361,21 @@
             tbl: r.tbl === 'appointments' || r.tbl === 'reminders' ? r.tbl : '',   // which cloud table currently holds it
             createdAt: stamp(r.createdAt), updatedAt: stamp(r.updatedAt),
           });
+        });
+      }
+      if (Array.isArray(raw.wellbeing)) {
+        const kinds = ['mood', 'water', 'sleep', 'habit', 'habit_def', 'note'];
+        raw.wellbeing.forEach((w) => {
+          if (!w || typeof w !== 'object' || !kinds.includes(w.kind) || !isValidDate(w.day)) return;
+          const v = Math.round(Number(w.value));
+          const rec = { id: id(w.id), kind: w.kind, day: w.day, ref: cleanText(w.ref, 40), value: 0, text: '', createdAt: stamp(w.createdAt), updatedAt: stamp(w.updatedAt) };
+          if (w.kind === 'mood') { if (!(v >= 1 && v <= 5)) return; rec.value = v; }
+          else if (w.kind === 'water') { if (!(v >= 0 && v <= 30)) return; rec.value = v; }
+          else if (w.kind === 'sleep') { if (!(v >= 0 && v <= 1440)) return; rec.value = v; }
+          else if (w.kind === 'habit') { if (!rec.ref) return; rec.value = 1; }
+          else if (w.kind === 'habit_def') { rec.text = cleanText(w.text, 40); if (!rec.text) return; rec.value = 1; }
+          else { rec.text = cleanMultiline(w.text, 500); if (!rec.text) return; }
+          s.wellbeing.push(rec);
         });
       }
       if (Array.isArray(raw.household)) {
@@ -1510,8 +1526,8 @@
     const yes = await confirmDialog({
       title: 'Erase all data?',
       message: Account.user
-        ? 'This permanently removes every task, reminder, shopping item, household note, date and chore, memory and notification from this device AND from your DAYMATE account. It can’t be undone.'
-        : 'This permanently removes every task, reminder, shopping item, household note, date, chore and memory stored on this device. It can’t be undone.',
+        ? 'This permanently removes every task, reminder, shopping item, household note, date and chore, wellbeing entry, memory and notification from this device AND from your DAYMATE account. It can’t be undone.'
+        : 'This permanently removes every task, reminder, shopping item, household note, date, chore, wellbeing entry and memory stored on this device. It can’t be undone.',
       okLabel: 'Erase everything',
     });
     if (!yes) return;
