@@ -13,11 +13,16 @@
    • Chats are saved to the account (Settings → delete any time).
    ========================================================================== */
 import { session } from './session.js';
-import { parseItem } from './shopping-logic.js';
+import { parseItem, guessCategory, SHOP_CATEGORY_KEYS, catLabel as aisleLabel } from './shopping-logic.js';
+import { completeChore, CHORE_EVERY, DATE_REPEATS, isDate } from './household-logic.js';
+import { normalise as wbNormalise, entryFor as wbEntryFor, duplicatesOf as wbDuplicates, LIMITS as WB, MOODS, fmtSleep } from './wellbeing-logic.js';
 
 const DONE_KEY = 'daymate:aiDone';
-const KINDS = { task: 'Task', event: 'Appointment', reminder: 'Reminder', bill: 'Bill', shopping: 'Shopping' };
-const COL = { task: 'tasks', event: 'reminders', reminder: 'reminders', bill: 'reminders', shopping: 'shopping' };
+const KINDS = { task: 'Task', event: 'Appointment', reminder: 'Reminder', bill: 'Bill', shopping: 'Shopping', home_note: 'Household note', home_date: 'Key date', chore: 'Chore', mood: 'Mood', water: 'Water', sleep: 'Sleep', well_note: 'Wellbeing note', habit: 'Habit' };
+const COL = { task: 'tasks', event: 'reminders', reminder: 'reminders', bill: 'reminders', shopping: 'shopping', home_note: 'household', home_date: 'household', chore: 'household', habit: 'wellbeing' };
+const WELLBEING_KINDS = ['mood', 'water', 'sleep', 'well_note'];
+const HOME_KINDS = ['home_note', 'home_date', 'chore'];
+const NO_DATE_KINDS = ['shopping', 'home_note', ...WELLBEING_KINDS];   // adds that never need a day
 const AUTO_APPLY_MAX = 6;       // a bigger batch waits for one tap on "Apply all"
 const ERR = {
   ai_not_configured: 'The assistant isn’t switched on yet. It needs an AI key adding on the server.',
@@ -37,7 +42,9 @@ const STARTERS = [
 
 export function initAssistant(DM) {
   const { Store, Account, UI, confirmDialog, CATEGORIES, PRIORITY_LABEL } = DM;
-  const needsConfirm = (p) => (p.op || 'add') === 'add' && p.kind === 'event' && !!p.location;   // a new appointment with an address always waits for a tap
+  // Waits for a tap: an appointment with an address, anything the server flagged (deletes, wellbeing), and — checked again here — every wellbeing write.
+  const isWellbeing = (p) => WELLBEING_KINDS.includes(p.kind) || (p.target && p.target.kind === 'habit');
+  const needsConfirm = (p) => p.requires_confirm === true || isWellbeing(p) || ((p.op || 'add') === 'add' && p.kind === 'event' && !!p.location);
   const { $, esc, icon, plural, todayStr, parseDate, isValidDate, isValidTime, cleanText, safeLS, nowISO } = helpers(DM);
   const ui = {
     mode: 'loading', consent: null, convId: '', messages: [], busy: false, history: null, showHistory: false, skipped: new Set(), memDone: new Set(),
@@ -127,7 +134,7 @@ export function initAssistant(DM) {
   const fail = (msg) => ({ ok: false, msg });
 
   /** Run one action. Returns { ok, text, undo? } or { ok:false, msg }. Never throws; checks everything again here. */
-  function runAction(p, dateOverride) {
+  function runAction(p, dateOverride, confirmed) {
     const op = opOf(p);
     if (op === 'add') return runAdd(p, dateOverride);
     const t = p.target; const col = t && COL[t.kind];
@@ -137,11 +144,27 @@ export function initAssistant(DM) {
     const label = item.title || item.name || t.title;
 
     if (op === 'delete') {
+      if (!confirmed || col === 'wellbeing') return fail('Please confirm the delete first.');   // deletes only ever run from the Delete button
       const r = Store.remove(col, t.id);
       if (!r) return fail('That item isn’t in your planner any more.');
       return { ok: true, text: `Deleted “${label}”`, undo: () => Store.restore(col, r.item, r.index) };
     }
     if (op === 'complete') {
+      if (col === 'wellbeing') {                       // tick off a tracked habit for today
+        if (item.kind !== 'habit_def') return fail('I couldn’t find that habit.');
+        const day = todayStr();
+        if (Store.state.wellbeing.some((e) => e.kind === 'habit' && e.ref === item.id && e.day === day)) return { ok: true, text: `“${label}” was already ticked off today` };
+        const made = Store.add('wellbeing', { kind: 'habit', day, ref: item.id, value: 1, text: '' });
+        return { ok: true, text: `Ticked off “${label}” for today`, undo: () => Store.remove('wellbeing', made.id) };
+      }
+      if (col === 'household') {
+        if (item.kind !== 'chore') return fail('Only chores can be marked done.');
+        if (item.done) return { ok: true, text: `“${label}” was already done` };
+        const prev = { done: item.done, lastDone: item.lastDone, due: item.due };
+        Store.update('household', t.id, completeChore(item, todayStr()));
+        const nx = Store.get('household', t.id);
+        return { ok: true, text: nx && nx.due && !nx.done ? `Done “${label}”. Next: ${dateLabel(nx.due)}` : `Done “${label}”`, undo: () => Store.update('household', t.id, prev) };
+      }
       if (col === 'shopping') {
         if (item.checked) return { ok: true, text: `“${label}” was already ticked off` };
         Store.update('shopping', t.id, { checked: true });
@@ -161,8 +184,12 @@ export function initAssistant(DM) {
     }
     if (op === 'update') {
       const ch = p.changes || {}; const patch = {};
+      if (col === 'wellbeing') return fail('That can’t be changed from chat.');
+      if (col === 'household') return updateHousehold(item, t, ch, dateOverride);
       if (col === 'shopping') {
         const n = cleanText(ch.name || ch.title || '', 60); if (n) patch.name = n;
+        const q = cleanText(ch.quantity || '', 30); if (q) patch.quantity = q;
+        if (ch.category && SHOP_CATEGORY_KEYS.includes(ch.category)) patch.category = ch.category;
       } else {
         const title = cleanText(ch.title || '', 120); if (title) patch.title = title;
         const date = dateOverride || ch.date;
@@ -180,21 +207,97 @@ export function initAssistant(DM) {
       if (patch.time) bits.push(`at ${patch.time}`);
       if (patch.title) bits.push(`renamed “${patch.title}”`);
       if (patch.name) bits.push(`renamed “${patch.name}”`);
+      if (patch.quantity) bits.push(`quantity ${patch.quantity}`);
+      if (patch.category) bits.push(`in ${aisleLabel(patch.category)}`);
       return { ok: true, text: `Updated “${label}”${bits.length ? ' ' + bits.join(' ') : ''}`, undo: () => Store.update(col, t.id, prev) };
     }
     return fail('I didn’t understand that action.');
   }
 
+  /** Household changes. A note is only ever added TO (never replaced); a chore or key date can move, rename or repeat differently. */
+  function updateHousehold(item, t, ch, dateOverride) {
+    const patch = {}; const label = item.title;
+    const title = cleanText(ch.title || '', 80); if (title) patch.title = title;
+    if (item.kind === 'note') {
+      const extra = String(ch.note || '').replace(/\s+/g, ' ').trim();
+      if (extra) {
+        const next = item.text ? `${item.text}\n${extra}` : extra;
+        if (next.length > 500) return fail('That would make the note too long.');
+        patch.text = next;
+      }
+    } else {
+      const date = dateOverride || ch.date;
+      if (date) {
+        if (!isDate(date) || date < todayStr()) return fail('Pick a date that isn’t in the past.');
+        if (item.kind === 'date') patch.date = date; else patch.due = date;
+      }
+      if (item.kind === 'date' && ch.repeat && DATE_REPEATS.some(([k]) => k === ch.repeat)) patch.repeat = ch.repeat;
+      if (item.kind === 'chore' && ch.every && CHORE_EVERY.some(([k]) => k === ch.every)) { patch.every = ch.every; if (patch.every) patch.done = false; }
+      const n = cleanText(ch.note || '', 300); if (n) patch.text = n;
+    }
+    if (!Object.keys(patch).length) return fail('Nothing to change. Pick a date first.');
+    const prev = {}; Object.keys(patch).forEach((k) => { prev[k] = item[k]; });
+    Store.update('household', t.id, patch);
+    const bits = [];
+    if (patch.date || patch.due) bits.push(`to ${dateLabel(patch.date || patch.due)}`);
+    if (patch.title) bits.push(`renamed “${patch.title}”`);
+    if (patch.every) bits.push(`repeats ${patch.every}`);
+    if (patch.repeat) bits.push(`repeats ${patch.repeat}`);
+    if (item.kind === 'note' && patch.text) bits.push('with your addition');
+    return { ok: true, text: `Updated “${label}”${bits.length ? ' ' + bits.join(' ') : ''}`, undo: () => Store.update('household', t.id, prev) };
+  }
+
+  /** One wellbeing value per day + kind (like the Wellbeing screen). Returns an undo. */
+  function setWellbeing(kind, day, value) {
+    const prev = wbEntryFor(Store.state.wellbeing, day, kind, '');
+    const before = prev ? { id: prev.id, value: prev.value } : null;
+    let id;
+    if (prev) { Store.update('wellbeing', prev.id, { value }); id = prev.id; }
+    else id = Store.add('wellbeing', { kind, day, ref: '', value, text: '' }).id;
+    wbDuplicates(Store.state.wellbeing, day, kind, '').forEach((d) => Store.remove('wellbeing', d.id));
+    return () => { if (before) Store.update('wellbeing', before.id, { value: before.value }); else Store.remove('wellbeing', id); };
+  }
+  function runWellbeing(p) {
+    const today = todayStr(); const day = p.date || today;
+    if (!isDate(day) || day > today || day < helpersBack(today, 7)) return fail('I can only log today or the last week.');
+    const when = day === today ? 'today' : dateLabel(day);
+    if (p.kind === 'well_note') {
+      const rec = wbNormalise({ kind: 'note', day, text: p.note || p.title });
+      if (!rec) return fail('That note is empty.');
+      const made = Store.add('wellbeing', rec);
+      return { ok: true, text: 'Saved to your wellbeing notes', undo: () => Store.remove('wellbeing', made.id) };
+    }
+    const kind = p.kind; let value = Math.round(Number(p.value));
+    if (kind === 'water') {
+      const cur = wbEntryFor(Store.state.wellbeing, day, 'water', '');
+      value = Math.min(WB.maxWater, (cur ? cur.value : 0) + value);
+    }
+    const rec = wbNormalise({ kind, day, value });
+    if (!rec) return fail('That value isn’t valid.');
+    const undo = setWellbeing(kind, day, rec.value);
+    const text = kind === 'mood' ? `Logged mood: ${(MOODS.find(([n]) => n === rec.value) || [0, ''])[1]} (${when})`
+      : kind === 'water' ? `Water for ${when}: ${rec.value} ${rec.value === 1 ? 'glass' : 'glasses'}`
+        : `Logged sleep: ${fmtSleep(rec.value)} (${when})`;
+    return { ok: true, text, undo };
+  }
+  function helpersBack(day, n) { const [y, m, d] = day.split('-').map(Number); const t = new Date(y, m - 1, d - n); const pad = (x) => String(x).padStart(2, '0'); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; }
+
   function runAdd(p, dateOverride) {
+    if (WELLBEING_KINDS.includes(p.kind)) return runWellbeing(p);
+    if (HOME_KINDS.includes(p.kind)) return runAddHousehold(p, dateOverride);
     if (p.kind === 'shopping') {
       const have = new Set(Store.state.shopping.filter((x) => !x.checked).map((x) => x.name.toLowerCase()));
       const made = [];
-      (p.items || []).forEach((n) => {
-        const it = parseItem(cleanText(n, 80));
-        const name = it.name.slice(0, 60);
+      // The server sends validated {name, quantity, category}; older messages only have names, which are parsed here as before.
+      const src = p.entries && p.entries.length ? p.entries : (p.items || []).map((name) => ({ name, quantity: '', category: '' }));
+      src.forEach((e) => {
+        let name = cleanText(e.name, 80), quantity = cleanText(e.quantity, 30), category = SHOP_CATEGORY_KEYS.includes(e.category) ? e.category : '';
+        if (!quantity) { const it = parseItem(name); name = it.name; quantity = it.quantity; category = category || it.category; }
+        else category = category || guessCategory(name);
+        name = name.slice(0, 60);
         if (!name || have.has(name.toLowerCase())) return;
         have.add(name.toLowerCase());
-        made.push(Store.add('shopping', { name, quantity: it.quantity, category: it.category, checked: false }).id);
+        made.push(Store.add('shopping', { name, quantity, category, checked: false }).id);
       });
       if (!made.length) return { ok: true, text: 'Already on your shopping list' };
       return { ok: true, text: `Added ${plural(made.length, 'item', 'items')} to your shopping list`, undo: () => made.forEach((id) => Store.remove('shopping', id)) };
@@ -216,12 +319,36 @@ export function initAssistant(DM) {
     return { ok: true, text: `Added “${title}” on ${dateLabel(date)}`, undo: () => Store.remove(col, item.id) };
   }
 
+  function runAddHousehold(p, dateOverride) {
+    const title = cleanText(p.title, 80); if (!title) return fail('That has no title.');
+    const same = (x, kind) => x.kind === kind && x.title.toLowerCase() === title.toLowerCase();
+    if (p.kind === 'home_note') {
+      if (Store.state.household.some((x) => same(x, 'note'))) return { ok: true, text: `You already have a note called “${title}”` };
+      const item = Store.add('household', { kind: 'note', title, text: String(p.note || '').replace(/\s+/g, ' ').trim().slice(0, 500) });
+      return { ok: true, text: `Added the note “${title}”`, undo: () => Store.remove('household', item.id) };
+    }
+    const date = dateOverride || p.date;
+    if (p.kind === 'home_date') {
+      if (!isDate(date) || date < todayStr()) return fail('Pick a date first.');
+      if (Store.state.household.some((x) => same(x, 'date') && x.date === date)) return { ok: true, text: 'That key date is already saved' };
+      const repeat = DATE_REPEATS.some(([k]) => k === p.repeat) ? p.repeat : '';
+      const item = Store.add('household', { kind: 'date', title, text: cleanText(p.note, 300), date, repeat });
+      return { ok: true, text: `Saved the key date “${title}” on ${dateLabel(date)}`, undo: () => Store.remove('household', item.id) };
+    }
+    // chore (a day is optional)
+    if (date && (!isDate(date) || date < todayStr())) return fail('Pick a date that isn’t in the past.');
+    if (Store.state.household.some((x) => same(x, 'chore') && !x.done)) return { ok: true, text: `“${title}” is already in your chores` };
+    const every = CHORE_EVERY.some(([k]) => k === p.every) ? p.every : '';
+    const item = Store.add('household', { kind: 'chore', title, text: cleanText(p.note, 300), every, due: date || '', lastDone: '', done: false });
+    return { ok: true, text: `Added the chore “${title}”${date ? ` for ${dateLabel(date)}` : ''}`, undo: () => Store.remove('household', item.id) };
+  }
+
   /** Run action i of a message and remember the result (for the card and the Undo button). */
-  function apply(msgId, i, dateOverride) {
+  function apply(msgId, i, dateOverride, confirmed) {
     const m = ui.messages.find((x) => x.id === msgId); const p = m && m.proposals && m.proposals[i];
     if (!p || isDone(msgId, i)) return null;
     let r;
-    try { r = runAction(p, dateOverride); } catch (err) { console.warn('[DAYMATE] AI action failed:', err); r = fail('Something went wrong with that one.'); }
+    try { r = runAction(p, dateOverride, confirmed); } catch (err) { console.warn('[DAYMATE] AI action failed:', err); r = fail('Something went wrong with that one.'); }
     if (r.ok) { markDone(msgId, i); ui.undo[key(msgId, i)] = r.undo || null; ui[`txt:${key(msgId, i)}`] = r.text; }
     else ui[`err:${key(msgId, i)}`] = r.msg;
     return r;
@@ -248,15 +375,37 @@ export function initAssistant(DM) {
   function proposalCard(msgId, p, i) {
     if (ui.skipped.has(key(msgId, i))) return '';
     const op = opOf(p); const done = isDone(msgId, i);
-    const needsDate = op === 'add' ? (!p.date && p.kind !== 'shopping') : !!p.ask_date;
+    const needsDate = op === 'add' ? (!p.date && !NO_DATE_KINDS.includes(p.kind) && (p.kind !== 'chore' || !!p.needs_clarification)) : !!p.ask_date;
     const err = ui[`err:${key(msgId, i)}`];
     const canUndo = done && typeof ui.undo[key(msgId, i)] === 'function';
-    const opLabel = { add: KINDS[p.kind] || 'Task', update: 'Change', delete: 'Delete', complete: p.kind === 'shopping' ? 'Tick off' : 'Done' }[op];
+    const opLabel = { add: KINDS[p.kind] || 'Task', update: 'Change', delete: 'Delete', complete: p.kind === 'shopping' || p.kind === 'habit' ? 'Tick off' : 'Done' }[op];
     const chipCls = op === 'delete' ? 'pl-chip pl-chip--urgent' : 'pl-chip pl-chip--cat';
     let main = '';
     if (op === 'add' && p.kind === 'shopping') {
-      main = `<strong class="ai-prop__title">${icon('basket')} ${esc((p.items && p.items.length ? p.items : [p.title]).join(', '))}</strong>
-        <p class="ai-prop__when">Add to your shopping list</p>`;
+      const list = p.entries && p.entries.length
+        ? p.entries.map((e) => `${e.quantity ? `${e.quantity} × ` : ''}${e.name}`)
+        : (p.items && p.items.length ? p.items : [p.title]);
+      const aisles = p.entries && p.entries.length ? [...new Set(p.entries.map((e) => e.category).filter(Boolean))].map(aisleLabel) : [];
+      main = `<strong class="ai-prop__title">${icon('basket')} ${esc(list.join(', '))}</strong>
+        <p class="ai-prop__when">Add to your shopping list${aisles.length ? `<small> (${esc(aisles.join(', '))})</small>` : ''}</p>`;
+    } else if (op === 'add' && p.kind === 'home_note') {
+      main = `<strong class="ai-prop__title">${icon('list')} ${esc(p.title)}</strong>
+        ${p.note ? `<p class="ai-prop__when">${esc(p.note)}</p>` : ''}<p class="ai-prop__was">Add to your household notes</p>`;
+    } else if (op === 'add' && p.kind === 'home_date') {
+      main = `<strong class="ai-prop__title">${icon('calendar')} ${esc(p.title)}</strong>
+        ${needsDate
+    ? `<p class="ai-prop__q">${esc(p.needs_clarification || 'Which day is it?')}</p>${done ? '' : `<input class="input ai-prop__date" type="date" aria-label="Choose a date for ${esc(p.title)}">`}`
+    : `<p class="ai-prop__when">${esc(dateLabel(p.date))}${p.repeat ? ` · repeats ${esc(p.repeat === 'yearly' ? 'every year' : 'every month')}` : ''}</p>`}
+        <p class="ai-prop__was">Key date · reminders 7 days before and on the day</p>`;
+    } else if (op === 'add' && p.kind === 'chore') {
+      main = `<strong class="ai-prop__title">${icon('repeat')} ${esc(p.title)}</strong>
+        ${needsDate
+    ? `<p class="ai-prop__q">${esc(p.needs_clarification || 'Which day is it due?')}</p>${done ? '' : `<input class="input ai-prop__date" type="date" min="${todayStr()}" aria-label="Choose a due date for ${esc(p.title)}">`}`
+    : `<p class="ai-prop__when">${p.date ? `Due ${esc(dateLabel(p.date))}` : 'No set day'}${p.every ? ` · repeats ${esc(p.every)}` : ' · once'}</p>`}
+        <p class="ai-prop__was">Add to your household chores</p>`;
+    } else if (op === 'add' && WELLBEING_KINDS.includes(p.kind)) {
+      main = `<strong class="ai-prop__title">${esc(p.title)}</strong>
+        <p class="ai-prop__when">${p.date && p.date !== todayStr() ? esc(dateLabel(p.date)) : 'Today'} · log in Wellbeing</p>`;
     } else if (op === 'add') {
       main = `<strong class="ai-prop__title">${p.important ? '★ ' : ''}${esc(p.title)}</strong>
         ${needsDate
@@ -271,15 +420,19 @@ export function initAssistant(DM) {
       if (ch.time) lines.push(`${icon('clock')} At ${esc(ch.time)}`);
       if (ch.title || ch.name) lines.push(`Rename to “${esc(ch.title || ch.name)}”`);
       if (ch.priority) lines.push(`Priority: ${esc(PRIORITY_LABEL[ch.priority] || ch.priority)}`);
-      if (ch.note) lines.push(`Note: ${esc(ch.note)}`);
+      if (ch.quantity) lines.push(`Quantity: ${esc(ch.quantity)}`);
+      if (ch.category && SHOP_CATEGORY_KEYS.includes(ch.category)) lines.push(`Aisle: ${esc(aisleLabel(ch.category))}`);
+      if (ch.every) lines.push(`${icon('repeat')} Repeats ${esc(ch.every)}`);
+      if (ch.repeat) lines.push(`${icon('repeat')} Repeats ${esc(ch.repeat)}`);
+      if (ch.note) lines.push(t.kind === 'home_note' ? `Add to the note: “${esc(ch.note)}”` : `Note: ${esc(ch.note)}`);
       if (ch.location) lines.push(`${icon('pin')} Where: ${esc(ch.location)}`);
       main = `<strong class="ai-prop__title">${esc(t.title || p.title)}</strong>
         ${whenLine(t) ? `<p class="ai-prop__was">Currently ${esc(whenLine(t))}</p>` : ''}
         ${op === 'update' ? `<p class="ai-prop__when">${lines.join('<br>') || ''}</p>` : ''}
-        ${op === 'delete' ? `<p class="ai-prop__warn">This will remove it from your planner. You can undo straight afterwards.</p>` : ''}
+        ${op === 'delete' ? `<p class="ai-prop__warn">This will remove it ${HOME_KINDS.includes(t.kind) ? 'from your household' : 'from your planner'}. You can undo straight afterwards.</p>` : ''}
         ${needsDate ? `<p class="ai-prop__q">${esc(p.needs_clarification || 'Which day?')}</p>${done ? '' : `<input class="input ai-prop__date" type="date" min="${todayStr()}" aria-label="Choose a new date for ${esc(t.title || '')}">`}` : ''}`;
     }
-    const verb = { add: 'Add', update: 'Apply', delete: 'Delete', complete: 'Mark done' }[op];
+    const verb = { add: WELLBEING_KINDS.includes(p.kind) ? 'Log it' : 'Add', update: 'Apply', delete: 'Delete', complete: p.kind === 'habit' ? 'Tick off' : 'Mark done' }[op];
     const status = done
       ? `<p class="ai-prop__ok">${icon('check')} ${esc(ui[`txt:${key(msgId, i)}`] || (op === 'delete' ? 'Deleted' : op === 'add' ? 'Added to your planner' : 'Done'))}${canUndo ? ' <button type="button" class="link-btn" data-action="ai-undo">Undo</button>' : ''}</p>`
       : `${err ? `<p class="ai-prop__warn">${esc(err)}</p>` : ''}<div class="ai-prop__btns"><button type="button" class="btn ${op === 'delete' ? 'btn--danger' : 'btn--primary'}" data-action="ai-add">${verb}</button><button type="button" class="btn btn--ghost" data-action="ai-skip">${op === 'delete' ? 'Keep it' : 'Skip'}</button></div>`;
@@ -287,7 +440,7 @@ export function initAssistant(DM) {
       <li class="ai-prop${done ? ' is-done' : ''}${op === 'delete' ? ' is-delete' : ''}" data-msg="${esc(msgId)}" data-i="${i}">
         <div class="ai-prop__top"><span class="${chipCls}">${esc(opLabel)}</span>
           ${op === 'add' && (p.priority === 'urgent' || p.priority === 'high') ? `<span class="pl-chip pl-chip--${esc(p.priority)}">${esc(PRIORITY_LABEL[p.priority])}</span>` : ''}
-          ${op === 'add' && p.kind !== 'shopping' ? `<span class="pl-sub">${esc(catLabel(p.category))}${p.repeat ? ` · ${icon('repeat')} ${esc(p.repeat)}` : ''}</span>` : ''}</div>
+          ${op === 'add' && p.kind !== 'shopping' && !HOME_KINDS.includes(p.kind) && !WELLBEING_KINDS.includes(p.kind) ? `<span class="pl-sub">${esc(catLabel(p.category))}${p.repeat ? ` · ${icon('repeat')} ${esc(p.repeat)}` : ''}</span>` : ''}</div>
         ${main}
         ${p.conflict ? `<p class="ai-prop__warn">⚠ ${esc(p.conflict)}</p>` : ''}
         ${status}
@@ -335,6 +488,7 @@ export function initAssistant(DM) {
         <ul>
           <li>what you type to it,</li>
           <li>your tasks, appointments, reminders and shopping list for the next week (30 days on Premium), plus anything overdue,</li>
+          <li>your household key dates and chores, the <em>titles</em> of your household notes (never their text, and never notes that look like passwords or codes), and the <em>names</em> of habits you track. Your mood, sleep, water and wellbeing notes are never sent.</li>
           <li>on Premium, the memories you’ve saved, <strong>except any marked Sensitive</strong>.</li>
         </ul>
         <p><strong>Please note:</strong> while DAYMATE uses Google’s free developer tier, Google may use this content to improve its products. Don’t type anything you wouldn’t want a person at Google to read. The assistant can add and change things in your planner for you, always with an Undo, and it asks you to confirm before it deletes anything.</p>
@@ -377,7 +531,7 @@ export function initAssistant(DM) {
         <ul class="ai-msgs" id="aiMsgs" aria-live="polite">
           ${ui.messages.length ? ui.messages.map(bubble).join('') : `
             <li class="ai-hello"><div class="ai-hello__art">${icon('sparkles')}</div><h3>How can I help?</h3>
-              <p>Tell me what you need in your own words. I can add and change events, tasks, reminders and your shopping list, and answer questions about your day.</p>
+              <p>Tell me what you need in your own words. I can add and change events, tasks, reminders, your shopping list, household notes, key dates and chores, log water, sleep or mood (you confirm each one), and answer questions about your day.</p>
               <div class="ai-starters">${STARTERS.map((s, n) => `<button type="button" class="chip" data-action="ai-starter" data-n="${n}">${esc(s.label)}</button>`).join('')}</div></li>`}
           ${ui.busy ? `<li class="ai-msg ai-msg--assistant"><div class="ai-bubble ai-typing" aria-label="Daymate AI is thinking"><i></i><i></i><i></i></div></li>` : ''}
         </ul>
@@ -505,7 +659,7 @@ export function initAssistant(DM) {
     'ai-add': (el) => {
       const c = ctx(el); if (!c) return;
       const dateInput = c.li.querySelector('.ai-prop__date');
-      const r = apply(c.msg, c.i, dateInput ? dateInput.value : '');
+      const r = apply(c.msg, c.i, dateInput ? dateInput.value : '', true);   // the tap is the confirmation
       if (r && r.ok) say(r.text, view('View'));
       else if (r) say(r.msg);
       DM.views.renderAll();

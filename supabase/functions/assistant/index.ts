@@ -5,7 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getProvider, ProviderError } from "./providers.ts";
 import {
-  assignRefs, buildContext, buildSystemPrompt, clampHistory, formatWeather, markConflicts, parseModelJson, PLAN_LIMITS, sanitizeMemorySuggestions, sanitizeProposals, todayIn, type Item,
+  assignRefs, buildContext, buildSystemPrompt, clampHistory, decodeHousehold, formatWeather, markConflicts, parseModelJson, PLAN_LIMITS, sanitizeMemorySuggestions, sanitizeProposals, todayIn, type HabitDef, type HomeItem, type Item,
 } from "./logic.ts";
 
 const cors = {
@@ -76,14 +76,18 @@ Deno.serve(async (req) => {
   const lim = PLAN_LIMITS[plan];
   const from = new Date(Date.parse(today) - 14 * 86400000).toISOString().slice(0, 10);
   const to = new Date(Date.parse(today) + (lim.horizonDays + 1) * 86400000).toISOString().slice(0, 10);
-  const [tasks, appts, rems, mems, shop] = await Promise.all([
+  const [tasks, appts, rems, mems, shop, homeRows, habitRows] = await Promise.all([
     db.from("tasks").select("id, title, due_date, due_time, completed, priority, category").eq("user_id", userId).is("deleted_at", null).gte("due_date", from).lte("due_date", to).limit(200),
     db.from("appointments").select("id, title, appt_date, appt_time, done, category, location").eq("user_id", userId).is("deleted_at", null).gte("appt_date", from).lte("appt_date", to).limit(200),
     db.from("reminders").select("id, title, remind_date, remind_time, done, category, category_tag").eq("user_id", userId).is("deleted_at", null).gte("remind_date", from).lte("remind_date", to).limit(200),
     lim.useMemory
       ? db.from("memories").select("category, content").eq("user_id", userId).eq("sensitive", false).is("deleted_at", null).order("updated_at", { ascending: false }).limit(40)
       : Promise.resolve({ data: [] as { category: string; content: string }[] }),
-    db.from("shopping_items").select("id, name, checked").eq("user_id", userId).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("shopping_items").select("id, name, checked, quantity, category").eq("user_id", userId).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    // Household notes (titles only are used), key dates and chores. Own rows only; capped by plan below.
+    db.from("household_info").select("id, label, value, category").eq("user_id", userId).is("deleted_at", null).in("category", ["note", "date", "chore"]).order("created_at", { ascending: false }).limit(200),
+    // Wellbeing: ONLY the names of the habits the person tracks (so "I did my walk" can be matched). No moods, sleep, water, notes or history ever leave the database.
+    db.from("wellbeing_entries").select("id, text").eq("user_id", userId).eq("kind", "habit_def").is("deleted_at", null).order("created_at", { ascending: true }).limit(PLAN_LIMITS[plan].maxHabits),
   ]);
   const hm = (t: string | null) => (t ? t.slice(0, 5) : "");
   const items: Item[] = [
@@ -91,8 +95,10 @@ Deno.serve(async (req) => {
     ...(appts.data ?? []).map((a) => ({ id: a.id, tkind: "event", date: a.appt_date, time: hm(a.appt_time), label: a.title, done: a.done, kind: "appointment", category: a.category, location: a.location ?? "" })),
     ...(rems.data ?? []).map((r) => ({ id: r.id, tkind: r.category === "bill" ? "bill" : "reminder", date: r.remind_date, time: hm(r.remind_time), label: r.title, done: r.done, kind: r.category === "bill" ? "bill" : "reminder", category: r.category_tag || "personal" })),
   ];
-  const shopping = (shop.data ?? []).map((x) => ({ id: x.id as string, name: x.name as string, checked: !!x.checked }));
-  const refs = assignRefs(items, shopping);
+  const shopping = (shop.data ?? []).map((x) => ({ id: x.id as string, name: x.name as string, checked: !!x.checked, quantity: (x.quantity as string) ?? "", category: (x.category as string) ?? "" }));
+  const home: HomeItem[] = (homeRows.data ?? []).map(decodeHousehold).filter((h): h is HomeItem => !!h);
+  const habits: HabitDef[] = (habitRows.data ?? []).filter((h) => typeof h.id === "string" && typeof h.text === "string" && h.text).map((h) => ({ id: h.id as string, name: h.text as string }));
+  const refs = assignRefs(items, shopping, home, habits);
   // Weather for their home town (free Open-Meteo service). Best effort: any failure just means no weather.
   let weather = "";
   if (typeof prefs.home_lat === "number" && typeof prefs.home_lon === "number") {
@@ -105,7 +111,7 @@ Deno.serve(async (req) => {
       if (r.ok) weather = formatWeather(prefs.home_name || "their home town", (await r.json())?.daily);
     } catch (_) { /* no weather this time */ }
   }
-  const context = buildContext({ today, items, memories: mems.data ?? [], plan, shopping, weather });
+  const context = buildContext({ today, items, memories: mems.data ?? [], plan, shopping, weather, home, habits });
   const system = buildSystemPrompt({ today, tz, name: (profile?.display_name || "").slice(0, 30), plan, suggestMemories, hasWeather: !!weather });
   const messages = [...history, { role: "user" as const, content: `<planner_data>\n${context}\n</planner_data>\n\nPerson says: ${message}` }];
 

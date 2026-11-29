@@ -105,8 +105,12 @@ const todayRows = (page, kind) => page.evaluate((k) => { const t = new Date().to
     ok(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
-  // privacy wiring: the assistant never receives wellbeing data
-  const files = ['js/assistant.js', 'supabase/functions/assistant/index.ts', 'js/memory.js', 'js/notifications.js'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
-  ok('assistant, memory and notification code never reference wellbeing data', files.every((s) => !/wellbeing/i.test(s)));
+  // privacy wiring (Stage 9 update): the assistant may LOG wellbeing entries the person confirms, and read only the NAMES of tracked habits.
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const fn = read('supabase/functions/assistant/index.ts');
+  const wbReads = fn.match(/from\("wellbeing_entries"\)[^;]*/g) || [];
+  ok('assistant function reads wellbeing_entries once, only habit names (id, text, kind=habit_def)', wbReads.length === 1 && /select\("id, text"\)/.test(wbReads[0]) && /eq\("kind", "habit_def"\)/.test(wbReads[0]), wbReads.join('|'));
+  ok('assistant function never selects mood, water, sleep or note values', wbReads.length === 1 && !/value|kind\b.*\bnote\b/.test((wbReads[0].match(/select\("[^"]*"\)/) || [''])[0]));
+  ok('memory and notification code never reference wellbeing data', ['js/memory.js', 'js/notifications.js', 'js/schedule.js', 'supabase/functions/send-due-notifications/index.ts'].every((f) => !/wellbeing/i.test(read(f))));
   await browser.close(); server.close(); const f = results.filter((x) => !x).length; console.log(`\n${results.length - f}/${results.length} passed`); process.exit(f ? 1 : 0);
 })();
