@@ -65,7 +65,7 @@ function openaiCompatible(key: string, model: string, base: string): Provider {
     async complete({ system, messages, signal }) {
       const j = await post(`${base.replace(/\/+$/, "")}/chat/completions`, { Authorization: `Bearer ${key}` },
         { model, temperature: 0.3, max_tokens: 1200, response_format: { type: "json_object" },
-          messages: [{ role: "system", content: `${system}\n\nRespond with a single JSON object only: {"reply": string, "proposals": [...]}.` }, ...messages] }, signal);
+          messages: [{ role: "system", content: `${system}\n\nRespond with a single JSON object only: {"reply": string, "proposals": [...], "memory_suggestions": [...]}.` }, ...messages] }, signal);
       const text = j?.choices?.[0]?.message?.content ?? "";
       if (!text) throw new ProviderError("empty response", 200, false);
       return text;
