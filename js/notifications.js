@@ -6,16 +6,17 @@
    In-app alerts are created while DAYMATE is open (see schedule.js). Phone
    notifications while the app is closed are sent by the server.
    ========================================================================== */
-import { computeNotifications } from './schedule.js';
+import { computeNotifications, computeEveningSummary, computeKeyDateNotifications, computeChoreNotifications } from './schedule.js';
 import { session } from './session.js';
 import * as push from './push.js';
 
 const LEAD_OPTIONS = [[0, 'At the time'], [5, '5 minutes before'], [15, '15 minutes before'], [30, '30 minutes before'], [60, '1 hour before'], [120, '2 hours before'], [1440, '1 day before']];
 const TYPE_META = {
   task: { label: 'Task', icon: 'list' }, appointment: { label: 'Appointment', icon: 'calendar' }, reminder: { label: 'Reminder', icon: 'bell' },
-  bill: { label: 'Bill', icon: 'receipt' }, missed: { label: 'Missed', icon: 'clock' }, summary: { label: 'Morning summary', icon: 'sparkles' }, system: { label: 'DAYMATE', icon: 'info' },
+  bill: { label: 'Bill', icon: 'receipt' }, missed: { label: 'Missed', icon: 'clock' }, summary: { label: 'Morning summary', icon: 'sparkles' }, evening: { label: 'Evening check-in', icon: 'sparkles' }, date: { label: 'Key date', icon: 'calendar' }, chore: { label: 'Chore', icon: 'repeat' }, system: { label: 'DAYMATE', icon: 'info' },
 };
-const FILTERS = [['all', 'All'], ['task', 'Tasks'], ['appointment', 'Appointments'], ['bill', 'Bills'], ['reminder', 'Reminders'], ['missed', 'Missed']];
+const FILTERS = [['all', 'All'], ['task', 'Tasks'], ['appointment', 'Appointments'], ['bill', 'Bills'], ['reminder', 'Reminders'], ['household', 'Household'], ['missed', 'Missed']];
+const FILTER_TYPES = { household: ['date', 'chore'] };       // a filter chip that covers more than one type
 
 export function initNotifications(DM) {
   const { Store, Account, UI, Modal, Entitlements, helpers } = DM;
@@ -30,10 +31,17 @@ export function initNotifications(DM) {
   /* ---------------- in-app generation ---------------- */
   function generate() {
     const st = Store.state;
-    const fresh = computeNotifications({
-      now: new Date(), tasks: st.tasks, reminders: st.reminders, prefs: st.settings.notify,
-      premium: Account.getPlan() === 'premium', existingKeys: st.notifications.map((n) => n.dedupeKey),
-    });
+    const now = new Date(), prefs = st.settings.notify, premium = Account.getPlan() === 'premium';
+    const existingKeys = st.notifications.map((n) => n.dedupeKey);
+    const fresh = computeNotifications({ now, tasks: st.tasks, reminders: st.reminders, prefs, premium, existingKeys });
+    // Stage 8: evening summary, key dates and chores. Each rule skips keys that already exist, so nothing is created twice.
+    const known = new Set([...existingKeys, ...fresh.map((n) => n.dedupeKey)]);
+    const more = [
+      ...computeEveningSummary({ now, tasks: st.tasks, reminders: st.reminders, prefs, premium, existingKeys: [...known] }),
+      ...computeKeyDateNotifications({ now, household: st.household, prefs, existingKeys: [...known] }),
+      ...computeChoreNotifications({ now, household: st.household, prefs, existingKeys: [...known] }),
+    ];
+    more.forEach((n) => { if (!known.has(n.dedupeKey)) { known.add(n.dedupeKey); fresh.push(n); } });
     if (!fresh.length) return;
     fresh.forEach((n) => Store.add('notifications', { ...n, readAt: '', dismissedAt: '' }));
     const extra = Store.state.notifications.length - MAX_KEEP;
@@ -86,7 +94,7 @@ export function initNotifications(DM) {
   function render(host) {
     const inHistory = ui.tab === 'history';
     const base = inHistory ? Store.state.notifications : visible();
-    const list = sorted(base).filter((n) => ui.filter === 'all' || n.type === ui.filter);
+    const list = sorted(base).filter((n) => ui.filter === 'all' || n.type === ui.filter || (FILTER_TYPES[ui.filter] || []).includes(n.type));
     const unread = unreadCount();
     const s = Store.state.settings.notify;
     const pushOn = ui.pushStatus.state === 'on';
@@ -181,11 +189,25 @@ export function initNotifications(DM) {
         <p class="field__hint">Tasks and reminders that only have a date are notified at this time.</p>
       </div>
       <div class="field">
+        <span class="field__label">Household</span>
+        <div class="switches">
+          ${toggle('dates', 'Key dates', n.dates, 'A reminder 7 days before and on the day.')}${toggle('chores', 'Chores', n.chores, 'On the day a chore is due, if it isn’t done.')}
+        </div>
+        <p class="field__hint">Sent at the time above, for items from your Household screen.</p>
+      </div>
+      <div class="field">
         <span class="field__label">Morning summary</span>
         ${premium
           ? `${toggle('morningSummary', 'Personalised morning briefing', n.morningSummary, 'A daily notification with what’s on today.')}
              <input class="input" id="morningTime" type="time" value="${esc(n.morningTime)}" aria-label="Morning summary time" ${n.morningSummary ? '' : 'disabled'}>`
           : `<button type="button" class="row" data-action="open-premium" data-feature="morning-briefing"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Personalised morning briefing</strong><small>A daily summary of your day. Premium · coming soon</small></span>${icon('chevron', 'row__chev')}</button>`}
+      </div>
+      <div class="field">
+        <span class="field__label">Evening check-in</span>
+        ${premium
+          ? `${toggle('eveningSummary', 'Unfinished tasks summary', n.eveningSummary, 'Once an evening, only if something’s still to do today.')}
+             <input class="input" id="eveningTime" type="time" value="${esc(n.eveningTime)}" aria-label="Evening check-in time" ${n.eveningSummary ? '' : 'disabled'}>`
+          : `<button type="button" class="row" data-action="open-premium" data-feature="morning-briefing"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Evening check-in</strong><small>Premium: a nudge about what’s still unfinished.</small></span></button>`}
       </div>
       <p class="fine">Settings are saved to your account${Account.user ? '' : ' once you sign in (for now they’re on this device)'}. Alerts are decided on the server, and Premium options are checked there too.</p>`;
   }
@@ -234,7 +256,7 @@ export function initNotifications(DM) {
   const sheet = $('#m-notify');
   sheet.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.dataset.pref) { patchNotify({ [t.dataset.pref]: t.checked }); if (t.dataset.pref === 'morningSummary') renderPrefs(); }
+    if (t.dataset.pref) { patchNotify({ [t.dataset.pref]: t.checked }); if (t.dataset.pref === 'morningSummary' || t.dataset.pref === 'eveningSummary') renderPrefs(); }
     else if (t.id === 'leadSelect') patchNotify({ leadMinutes: [Number(t.value)] });
     else if (t.dataset.lead !== undefined) {
       const picked = $$('[data-lead]', sheet).filter((x) => x.checked).map((x) => Number(x.dataset.lead));
@@ -243,6 +265,7 @@ export function initNotifications(DM) {
       patchNotify({ leadMinutes: picked });
     } else if (t.id === 'defaultTime') { if (helpers.isValidTime(t.value) && t.value) patchNotify({ defaultTime: t.value }); }
     else if (t.id === 'morningTime') { if (helpers.isValidTime(t.value) && t.value) patchNotify({ morningTime: t.value }); }
+    else if (t.id === 'eveningTime') { if (helpers.isValidTime(t.value) && t.value) patchNotify({ eveningTime: t.value }); }
   });
 
   /* ---------------- wiring ---------------- */

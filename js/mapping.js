@@ -133,6 +133,7 @@ export function settingsToRows(settings, timezone) {
     notify: {
       push_enabled: !!n.push, tasks_enabled: !!n.tasks, appointments_enabled: !!n.appointments, reminders_enabled: !!n.reminders, bills_enabled: !!n.bills,
       lead_minutes: n.leadMinutes, default_time: n.defaultTime, morning_summary_enabled: !!n.morningSummary, morning_summary_time: n.morningTime,
+      evening_summary_enabled: !!n.eveningSummary, evening_summary_time: n.eveningTime || '19:00', dates_enabled: n.dates !== false, chores_enabled: n.chores !== false,
     },
   };
 }
@@ -152,6 +153,7 @@ export function rowsToSettings({ profile, prefs, notify }, current) {
       reminders: !!notify.reminders_enabled, bills: !!notify.bills_enabled,
       leadMinutes: Array.isArray(notify.lead_minutes) && notify.lead_minutes.length ? notify.lead_minutes.map(Number) : [0],
       defaultTime: hm(notify.default_time) || '09:00', morningSummary: !!notify.morning_summary_enabled, morningTime: hm(notify.morning_summary_time) || '08:00',
+      eveningSummary: !!notify.evening_summary_enabled, eveningTime: hm(notify.evening_summary_time) || '19:00', dates: notify.dates_enabled !== false, chores: notify.chores_enabled !== false,
     };
   }
   return out;
