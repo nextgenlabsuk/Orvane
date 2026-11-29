@@ -33,7 +33,7 @@
   const APP = {
     name: 'DAYMATE',
     tagline: 'Your Life, Better Organised.',
-    version: '0.15.0',
+    version: '0.16.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -174,7 +174,7 @@
     { key: 'conversation_info',    label: 'Useful information',    icon: 'info',     hint: 'Handy facts worth keeping.' },
   ];
   const MEMORY_KEYS = MEMORY_CATEGORIES.map((c) => c.key);
-  const NOTIF_TYPES = ['task', 'appointment', 'reminder', 'bill', 'missed', 'summary', 'system'];
+  const NOTIF_TYPES = ['task', 'appointment', 'reminder', 'bill', 'missed', 'summary', 'system', 'evening', 'date', 'chore'];
   const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'household', 'wellbeing', 'memories', 'notifications'];
   const REMINDER_KINDS = ['reminder', 'event', 'bill'];
 
@@ -265,6 +265,7 @@
   const NOTIFY_DEFAULTS = Object.freeze({
     push: false, tasks: true, appointments: true, reminders: true, bills: true,
     leadMinutes: [0], defaultTime: '09:00', morningSummary: false, morningTime: '08:00',
+    eveningSummary: false, eveningTime: '19:00', dates: true, chores: true,
   });
 
   const Store = (() => {
@@ -296,13 +297,14 @@
       const d = { ...NOTIFY_DEFAULTS, leadMinutes: [0] };
       if (!n || typeof n !== 'object') return d;
       const out = { ...d };
-      ['push', 'tasks', 'appointments', 'reminders', 'bills', 'morningSummary'].forEach((k) => { if (typeof n[k] === 'boolean') out[k] = n[k]; });
+      ['push', 'tasks', 'appointments', 'reminders', 'bills', 'morningSummary', 'eveningSummary', 'dates', 'chores'].forEach((k) => { if (typeof n[k] === 'boolean') out[k] = n[k]; });
       if (Array.isArray(n.leadMinutes)) {
         const lead = n.leadMinutes.map(Number).filter((x) => Number.isInteger(x) && x >= 0 && x <= 10080);
         if (lead.length) out.leadMinutes = Array.from(new Set(lead)).slice(0, 4);
       }
       if (isValidTime(n.defaultTime) && n.defaultTime) out.defaultTime = n.defaultTime;
       if (isValidTime(n.morningTime) && n.morningTime) out.morningTime = n.morningTime;
+      if (isValidTime(n.eveningTime) && n.eveningTime) out.eveningTime = n.eveningTime;
       return out;
     }
 

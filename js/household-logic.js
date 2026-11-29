@@ -64,6 +64,17 @@ export function normalise(raw) {
 }
 
 /* ---- dates ---- */
+const lastDayOfMonth = (s) => { const d = parse(s); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
+/** Does a key date (start `date`, repeat) happen on day `o`? Month-end days clamp (31st -> 28/29/30; 29 Feb -> 28 Feb).
+ *  This is the exact twin of the SQL function dm_occurs_on(): keep them identical. */
+export function occursOn(item, o) {
+  if (!isDate(item.date) || !isDate(o) || o < item.date) return false;
+  const dd = parse(item.date).getDate(), od = parse(o);
+  if (item.repeat === 'yearly') return od.getMonth() === parse(item.date).getMonth() && od.getDate() === Math.min(dd, lastDayOfMonth(o));
+  if (item.repeat === 'monthly') return od.getDate() === Math.min(dd, lastDayOfMonth(o));
+  return o === item.date;
+}
+
 /** Next time a key date happens on or after `today` (repeats roll forward). '' if it has passed and doesn't repeat. */
 export function nextOccurrence(item, today) {
   let d = item.date; if (!isDate(d)) return '';

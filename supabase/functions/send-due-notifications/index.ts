@@ -2,7 +2,7 @@
 // DAYMATE — Edge Function: send-due-notifications
 //
 // Runs every minute (pg_cron → pg_net → this function). It:
-//   1. asks the database which reminders/tasks/appointments are due (timezone,
+//   1. asks the database which reminders/tasks/appointments, summaries, key dates and chores are due (timezone,
 //      lead times, preferences and Free/Premium rules are all applied in SQL)
 //   2. records each one in `notifications` — the unique (user_id, dedupe_key)
 //      makes this atomic, so the same alert can never be sent twice, even if two
@@ -62,12 +62,20 @@ Deno.serve(async (req) => {
   const now = new Date().toISOString();
 
   // 1. What is due right now?
-  const [due, summaries] = await Promise.all([
+  const [due, summaries, evening, dates, chores] = await Promise.all([
     db.rpc("due_notification_candidates", { p_now: now }),
     db.rpc("morning_summary_candidates", { p_now: now }),
+    db.rpc("evening_summary_candidates", { p_now: now }),
+    db.rpc("key_date_candidates", { p_now: now }),
+    db.rpc("chore_candidates", { p_now: now }),
   ]);
   if (due.error) return json({ error: `due query failed: ${due.error.message}` }, 500);
   if (summaries.error) return json({ error: `summary query failed: ${summaries.error.message}` }, 500);
+  // The newer kinds must never be able to stop the original alerts: if one of them fails, log it and carry on without it.
+  const optional = (name: string, res: { data: any; error: any }): any[] => {
+    if (res.error) { console.error(`${name} query failed`, res.error.message); return []; }
+    return res.data ?? [];
+  };
 
   const candidates: Candidate[] = [
     ...(due.data ?? []).map((r: any): Candidate => ({
@@ -88,6 +96,36 @@ Deno.serve(async (req) => {
       title: r.title,
       body: r.body,
       dedupe_key: r.day_key,
+    })),
+    // Evening unfinished-task summary (Premium, once per local day). Key: evening:<local date>
+    ...optional("evening", evening).map((r: any): Candidate => ({
+      user_id: r.user_id,
+      source_type: null,
+      source_id: null,
+      notif_type: "evening",
+      title: r.title,
+      body: r.body,
+      dedupe_key: r.day_key,
+    })),
+    // Household key dates, 7 days before and on the day. Key includes the occurrence date so yearly/monthly repeats alert again.
+    ...optional("key dates", dates).map((r: any): Candidate => ({
+      user_id: r.user_id,
+      source_type: "household",
+      source_id: r.source_id,
+      notif_type: "date",
+      title: r.title,
+      body: r.body,
+      dedupe_key: `date:${r.source_id}:L${r.lead}:${r.occ_date}`,
+    })),
+    // Household chores due today. Key includes the due date, so a repeating chore alerts again after it rolls forward.
+    ...optional("chores", chores).map((r: any): Candidate => ({
+      user_id: r.user_id,
+      source_type: "household",
+      source_id: r.source_id,
+      notif_type: "chore",
+      title: r.title,
+      body: r.body,
+      dedupe_key: `chore:${r.source_id}:${r.due_date}`,
     })),
   ];
 

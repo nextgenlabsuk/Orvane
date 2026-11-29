@@ -79,3 +79,78 @@ export function computeNotifications({ now, tasks, reminders, prefs, premium, ex
   });
   return out.slice(0, 25);   // never flood the inbox in one pass
 }
+
+/* ==========================================================================
+   Stage 8 additions: evening summary, key dates, chores.
+   Exact twins of the SQL functions evening_summary_candidates(), key_date_candidates() and chore_candidates()
+   (supabase/migrations/012_notifications_upgrade.sql). Same windows, wording and dedupe keys, so the app and the
+   server can never create the same alert twice. Verified by tests/schedule_parity_test.mjs.
+   ========================================================================== */
+import { occursOn, addDays as hhAddDays, isDate } from './household-logic.js';
+
+export const KEY_DATE_LEADS = [7, 0];            // days before; 0 = on the day
+const WINDOW_MS = CATCHUP_MIN * 60000;            // same 2 h catch-up window everywhere
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localAt = (day, hhmm) => dueAt(day, hhmm, hhmm);
+const inWindow = (startMs, nowMs) => startMs <= nowMs && nowMs < startMs + WINDOW_MS;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** Evening unfinished-task summary. Premium only, once per local day, from the chosen time for 2 h, and only if something is unfinished.
+ *  Counts (like the morning briefing): tasks due today or earlier, plus today's reminders and bills. Returns an array of 0 or 1. */
+export function computeEveningSummary({ now, tasks, reminders, prefs, premium, existingKeys = [] }) {
+  if (!premium || !prefs.eveningSummary) return [];
+  const have = new Set(existingKeys);
+  const out = [];
+  for (const g of [0, 1]) {                                         // today, and yesterday (a 23:30 setting runs past midnight)
+    const day = hhAddDays(ymd(now), -g);
+    if (!inWindow(localAt(day, prefs.eveningTime || '19:00').getTime(), now.getTime())) continue;
+    const t = tasks.filter((x) => !x.completed && x.date <= day).length;
+    const r = reminders.filter((x) => !x.done && x.kind === 'reminder' && x.date === day).length;
+    const b = reminders.filter((x) => !x.done && x.kind === 'bill' && x.date === day).length;
+    if (t + r + b === 0) continue;
+    const key = `evening:${day}`;
+    if (have.has(key)) continue;
+    const parts = [t > 0 && plural(t, 'task', 'tasks'), r > 0 && plural(r, 'reminder', 'reminders'), b > 0 && plural(b, 'bill', 'bills')].filter(Boolean);
+    out.push({ type: 'evening', title: 'Evening check-in', body: `${parts.join(', ')} still to do today`, sourceType: '', sourceId: '', dedupeKey: key });
+  }
+  return out;
+}
+
+/** Household key dates: 7 days before and on the day, at the "time for items without a time". Free and Premium. */
+export function computeKeyDateNotifications({ now, household, prefs, existingKeys = [] }) {
+  if (!prefs.dates) return [];
+  const have = new Set(existingKeys);
+  const out = [];
+  for (const item of household) {
+    if (item.kind !== 'date' || !isDate(item.date)) continue;
+    for (const lead of KEY_DATE_LEADS) {
+      for (const g of [0, 1]) {
+        const base = hhAddDays(ymd(now), -g);
+        if (!inWindow(localAt(base, prefs.defaultTime).getTime(), now.getTime())) continue;
+        const occ = hhAddDays(base, lead);
+        if (!occursOn(item, occ)) continue;
+        const key = `date:${item.id}:L${lead}:${occ}`;
+        if (have.has(key)) continue;
+        have.add(key);
+        out.push({ type: 'date', title: item.title, body: `${lead === 0 ? 'Today' : `In ${lead} days`}${item.text ? ` · ${item.text}` : ''}`, sourceType: 'household', sourceId: item.id, dedupeKey: key });
+      }
+    }
+  }
+  return out;
+}
+
+/** Household chores: on the day a chore is due, if it isn't done. No nagging once overdue. */
+export function computeChoreNotifications({ now, household, prefs, existingKeys = [] }) {
+  if (!prefs.chores) return [];
+  const have = new Set(existingKeys);
+  const out = [];
+  for (const c of household) {
+    if (c.kind !== 'chore' || c.done || !isDate(c.due)) continue;
+    if (!inWindow(localAt(c.due, prefs.defaultTime).getTime(), now.getTime())) continue;
+    const key = `chore:${c.id}:${c.due}`;
+    if (have.has(key)) continue;
+    have.add(key);
+    out.push({ type: 'chore', title: c.title, body: `Due today${c.text ? ` · ${c.text}` : ''}`, sourceType: 'household', sourceId: c.id, dedupeKey: key });
+  }
+  return out;
+}
