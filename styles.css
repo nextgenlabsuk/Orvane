@@ -151,7 +151,7 @@ img { display: block; }
 
 .shell {
   max-width: 720px; margin: 0 auto;
-  padding-bottom: calc(var(--nav-h) + var(--nav-gap) + var(--safe-b) + 32px);
+  padding-bottom: calc(var(--nav-h) + var(--nav-gap) + var(--safe-b) + 92px);   /* room for the floating Quick Add button */
 }
 
 .nav {
@@ -1469,3 +1469,48 @@ a.card.account { color: inherit; text-decoration: none; }
 .account .plan-tag { flex: none; }
 .account__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account__text small { overflow-wrap: anywhere; }
+
+/* ---- Quick Add: floating button above the nav + its sheet ---- */
+.qa-fab {
+  position: fixed; z-index: 58; left: 0; right: 0; margin: 0 auto;
+  bottom: calc(var(--nav-h) + var(--nav-gap) + var(--safe-b) + 14px);
+  width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--on-accent, #fff);
+  background: linear-gradient(145deg, rgba(79, 148, 255, 0.95), rgba(106, 107, 255, 0.92) 60%, rgba(138, 92, 255, 0.92));
+  -webkit-backdrop-filter: saturate(170%) blur(var(--glass-blur)); backdrop-filter: saturate(170%) blur(var(--glass-blur));
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 0 16px 32px -10px rgba(60, 90, 255, 0.7), 0 4px 10px rgba(10, 20, 70, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -8px 16px rgba(30, 40, 160, 0.25);
+  transition: transform 0.22s var(--ease), box-shadow 0.22s, opacity 0.2s;
+  animation: qa-fab-in 0.55s var(--ease) backwards;
+  -webkit-tap-highlight-color: transparent;
+}
+.qa-fab .icon { width: 28px; height: 28px; stroke-width: 2.2; position: relative; transition: transform 0.3s var(--ease); }
+.qa-fab__glow { position: absolute; inset: -6px; border-radius: 50%; z-index: -1; background: radial-gradient(circle, rgba(90, 130, 255, 0.45), transparent 68%); animation: qa-glow 3.6s ease-in-out infinite; }
+.qa-fab:hover { transform: translateY(-2px); }
+.qa-fab:hover .icon { transform: rotate(90deg); }
+.qa-fab:active { transform: scale(0.92); }
+.qa-fab:focus-visible { outline: 3px solid var(--cyan, #3fd2ff); outline-offset: 4px; }
+body.is-locked .qa-fab, body.ai-open .qa-fab, body:has(#consentBanner:not([hidden])) .qa-fab { opacity: 0; visibility: hidden; pointer-events: none; }
+@keyframes qa-fab-in { from { opacity: 0; transform: translateY(18px) scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes qa-glow { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.95; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .qa-fab, .qa-fab__glow, .qa-fab .icon { animation: none; transition: none; } }
+@media (min-width: 900px) {
+  .qa-fab { left: calc(var(--sidebar-w) + (100% - var(--sidebar-w) - 60px) / 2); right: auto; margin: 0; bottom: 32px; }
+  .shell { padding-bottom: 110px; }
+}
+.qa-grid { list-style: none; margin: 0; padding: 4px 16px calc(18px + var(--safe-b)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qa-grid__wide { grid-column: 1 / -1; }
+.qa-tile {
+  width: 100%; min-height: 76px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; border-radius: 20px;
+  background: linear-gradient(160deg, var(--card-a), var(--card-b)); border: 1px solid var(--line);
+  transition: transform 0.18s var(--ease), border-color 0.2s;
+}
+.qa-tile:active { transform: scale(0.97); }
+.qa-tile:hover { border-color: var(--line-strong); }
+.qa-tile__icon { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(47, 123, 255, 0.18); }
+.qa-tile__icon .icon { width: 21px; height: 21px; }
+.qa-tile__text { min-width: 0; }
+.qa-tile__text strong { display: block; font-size: 15px; line-height: 1.2; }
+.qa-tile__text small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.qa-tile--ai .qa-tile__icon { background: linear-gradient(140deg, #2f7bff, #8a5cff); color: #fff; }
+@media (max-width: 340px) { .qa-grid { grid-template-columns: 1fr; } }
