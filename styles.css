@@ -205,6 +205,10 @@ img { display: block; }
 .avatar:active { transform: scale(0.92); }
 .avatar:hover { border-color: var(--blue-400); }
 .avatar .icon { width: 21px; height: 21px; }
+.avatar { overflow: hidden; position: relative; }
+.avatar__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.avatar.has-photo #avatarInitial, .avatar.has-photo #avatarIcon { display: none !important; }
+body.is-avatar-busy .acct-photo { opacity: 0.6; pointer-events: none; }
 
 .headline { padding: 20px 0 6px; }
 .headline h1 { font-size: var(--fs-xl, 28px); font-size: 32px; font-weight: 780; letter-spacing: -0.035em; line-height: 1.1; }
@@ -598,6 +602,7 @@ button.feature:active { transform: scale(0.985); }
 .account { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; transition: transform 0.18s var(--ease); }
 .account:active { transform: scale(0.985); }
 .account__avatar {
+  position: relative; overflow: hidden;
   width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 750;
   background: linear-gradient(145deg, rgba(47, 123, 255, 0.45), rgba(63, 210, 255, 0.2)); border: 1px solid var(--line-strong);
 }
@@ -1451,3 +1456,16 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .wb-foot { display: grid; gap: 10px; justify-items: start; }
 .wb-foot .fine { margin: 0; }
 @media (max-width: 340px) { .wb-tiles { grid-template-columns: minmax(0, 1fr); } .wb-mood small { font-size: 9.5px; } }
+
+.account__avatar .avatar__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Stage 10 — profile photo + settings sections */
+.account__avatar--xl { width: 96px; height: 96px; font-size: 38px; }
+.acct-photo { display: flex; align-items: center; gap: 16px; padding: 6px 2px 14px; }
+.acct-photo__btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+.account .row__chev { flex: none; }
+a.card.account { color: inherit; text-decoration: none; }
+.sp-sec { margin-top: 22px; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
+.account .plan-tag { flex: none; }
+.account__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account__text small { overflow-wrap: anywhere; }

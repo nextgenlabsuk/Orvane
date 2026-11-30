@@ -25,6 +25,8 @@ Deno.serve(async (req) => {
   if (error || !data?.user) return json({ error: "unauthorised" }, 401);
 
   const admin = createClient(url, service, { auth: { persistSession: false } });
+  // Best effort: remove the profile photo first (storage objects are not covered by table cascades).
+  try { await admin.storage.from("avatars").remove([`${data.user.id}/avatar.jpg`]); } catch (_) { /* ignore */ }
   const { error: delErr } = await admin.auth.admin.deleteUser(data.user.id);
   if (delErr) { console.error("delete failed", delErr.message); return json({ error: "could not delete account" }, 500); }
   return json({ ok: true });

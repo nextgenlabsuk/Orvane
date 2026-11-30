@@ -139,7 +139,7 @@ export function initAuth(DM) {
     if (Store.adapterKey !== cacheKey) await Store.useAdapter(storage.localAdapter(cacheKey));
     Store.setTracking(true);
     session.user = user;
-    Account.set({ user: { id: user.id, email: user.email || '' }, syncState: 'syncing' });
+    Account.set({ user: { id: user.id, email: user.email || '' }, syncState: 'syncing', authResolved: true, ...(Account.user && Account.user.id === user.id ? {} : { entitlement: null, avatarUrl: '' }) });
     if (session.sync) session.sync.stop();
     session.sync = createSync({ client: session.client, user, DM });
     await session.sync.start();
@@ -157,7 +157,7 @@ export function initAuth(DM) {
     session.user = null;
     await Store.useAdapter(storage.localAdapter(DM.APP.storageKey));
     if (prev && wipeCache) safeLS.del(storage.userCacheKey(prev.id));
-    Account.set({ user: null, entitlement: null, syncState: 'local', syncDetail: '' });
+    Account.set({ user: null, entitlement: null, avatarUrl: '', authResolved: true, syncState: 'local', syncDetail: '' });
   }
 
   async function signOut() {
@@ -259,6 +259,7 @@ export function initAuth(DM) {
     'toggle-password': () => { const p = $('#authPass'); const show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#authPwToggle').textContent = show ? 'Hide' : 'Show'; },
     'sign-out': () => signOut(),
     'delete-account': () => deleteAccount(),
+    'change-password': () => { openAuth('reset'); if (Account.user && Account.user.email) $('#authEmail').value = Account.user.email; },
     'sync-now': async () => { if (session.sync) { const ok = await session.sync.sync(); UI.toast(ok ? 'Up to date' : 'Couldn’t sync right now. Will retry.'); } },
     'migrate-now': () => offerMigration(true),
     'migrate-go': () => runMigration(),
@@ -274,13 +275,14 @@ export function initAuth(DM) {
     const hint = readHint();
     if (!Account.configured) {
       if (hint) await onSignedOutLocal({ wipeCache: false });     // config removed: fall back to device data, keep the cache
+      Account.set({ authResolved: true });
       return;
     }
     if (hint) { Store.setTracking(true); Account.set({ user: { id: hint.id, email: hint.email || '' }, syncState: 'syncing' }); }   // show their cached data straight away
     const start = async () => {
       let client;
       try { client = await getClient(); }
-      catch (err) { if (hint) Account.set({ syncState: 'offline' }); window.addEventListener('online', start, { once: true }); return; }
+      catch (err) { if (hint) Account.set({ syncState: 'offline' }); else Account.set({ authResolved: true }); window.addEventListener('online', start, { once: true }); return; }
       session.client = client;
       client.auth.onAuthStateChange((event, sess) => {
         // Don't call Supabase from inside this callback synchronously: defer.
@@ -295,6 +297,7 @@ export function initAuth(DM) {
       if (error && hint) { Account.set({ syncState: 'offline' }); return; }
       if (data && data.session) { if (!session.sync) await onSignedIn(data.session.user); }
       else if (hint) await onSignedOutLocal({ wipeCache: false });         // session expired/revoked: keep their cache for next sign-in
+      else Account.set({ authResolved: true });
     };
     start();
   })();

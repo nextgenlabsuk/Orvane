@@ -21,10 +21,11 @@ const CLIENT_RE = /^ca-pub-\d{10,20}$/;
 const SLOT_RE = /^\d{6,20}$/;
 
 /** Does the person's account qualify for ads right now? Pure — unit-tested. */
-export function adsEligible({ user, entitlement, plan, configured, native }) {
+export function adsEligible({ user, entitlement, plan, configured, native, authResolved }) {
   if (!configured || native) return false;
   if (plan === 'premium') return false;
   if (user && !entitlement) return false;          // signed in but plan not known yet: stay quiet
+  if (!user && configured && authResolved === false) return false; // first auth check not finished yet
   return true;
 }
 
@@ -41,7 +42,7 @@ export function initAds(DM) {
   let scriptLoaded = false;
 
   const isNative = () => !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-  const eligible = () => adsEligible({ user: Account.user, entitlement: Account.entitlement, plan: Account.getPlan(), configured, native: isNative() });
+  const eligible = () => adsEligible({ user: Account.user, entitlement: Account.entitlement, plan: Account.getPlan(), configured, native: isNative(), authResolved: Account.authResolved });
 
   function loadScript() {
     if (scriptLoaded) return;

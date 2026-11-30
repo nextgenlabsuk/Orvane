@@ -94,8 +94,8 @@ export function initHousehold(DM) {
       ${section('chore', 'Chores', chores.length ? `<ul class="hh-list">${chores.map((c) => choreRow(c, today)).join('')}</ul>` : `<div class="card hh-empty"><p>Recurring jobs that never slip through the cracks.</p>${starters('chore')}</div>`, chores.length)}
       ${section('date', 'Key dates', dates.length ? `<ul class="hh-list">${dates.map((d) => dateRow(d, today)).join('')}</ul>` : `<div class="card hh-empty"><p>MOTs, renewals, birthdays: get a heads-up before they sneak up.</p>${starters('date')}</div>`, dates.length)}
       ${section('note', 'Home notes', notes.length ? `<ul class="hh-notes">${notes.map(noteCard).join('')}</ul>` : `<div class="card hh-empty"><p>Bin days, meter readings, who to ring when the boiler dies.</p>${starters('note')}</div>`, notes.length)}
-      <h3 class="group-title">With Premium</h3>
-      <ul class="features">${['meal-planning', 'household-advanced'].map((f) => { const x = DM.FEATURES[f]; return `<li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="${f}"><span class="feature__icon">${icon(x.icon)}</span><span class="feature__text"><strong>${esc(x.title)}</strong><small>${esc(x.text)}</small></span><span class="feature__side"><span class="badge badge--premium">${icon('lock')}Premium · Soon</span>${icon('chevron', 'feature__chev')}</span></button></li>`; }).join('')}</ul>
+      ${DM.Account.showUpsell() ? `      <h3 class="group-title">With Premium</h3>
+      <ul class="features">${['meal-planning', 'household-advanced'].map((f) => { const x = DM.FEATURES[f]; return `<li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="${f}"><span class="feature__icon">${icon(x.icon)}</span><span class="feature__text"><strong>${esc(x.title)}</strong><small>${esc(x.text)}</small></span><span class="feature__side"><span class="badge badge--premium">${icon('lock')}Premium · Soon</span>${icon('chevron', 'feature__chev')}</span></button></li>`; }).join('')}</ul>` : ''}
     </div>`;
   }
   DM.registerRoute('household', { render });

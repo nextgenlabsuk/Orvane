@@ -80,8 +80,19 @@ export function initBilling(DM) {
   async function pullPlan() {
     if (!session.client || !session.user) return;
     const { data } = await session.client.from('entitlements').select('plan,status,current_period_end,source,will_renew,store').eq('user_id', session.user.id).maybeSingle();
-    if (data) Account.set({ entitlement: { plan: data.plan, status: data.status, currentPeriodEnd: data.current_period_end, source: data.source, willRenew: data.will_renew, store: data.store } });
+    Account.set({ entitlement: data ? { plan: data.plan, status: data.status, currentPeriodEnd: data.current_period_end, source: data.source, willRenew: data.will_renew, store: data.store } : { plan: 'free', status: 'active', currentPeriodEnd: null, source: 'default', willRenew: null, store: null } });
   }
+  // Re-read the server's entitlement when the app comes back to the front (e.g. after buying or cancelling
+  // in a store), at most every 30 seconds. A failed read leaves the last confirmed answer alone.
+  let lastPlanPull = 0;
+  function refreshPlanSoon() {
+    if (document.visibilityState === 'hidden' || !session.client || !session.user || Date.now() - lastPlanPull < 30000) return;
+    lastPlanPull = Date.now();
+    pullPlan().catch(() => {});
+  }
+  document.addEventListener('visibilitychange', refreshPlanSoon);
+  window.addEventListener('focus', refreshPlanSoon);
+  window.addEventListener('online', refreshPlanSoon);
   /** Ask the server to re-check with RevenueCat, then re-read the (read-only) entitlement. */
   async function verifyOnServer() {
     const { data, error } = await session.client.functions.invoke('revenuecat', { body: { action: 'refresh' } });

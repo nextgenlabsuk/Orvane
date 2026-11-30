@@ -11,6 +11,7 @@ import { initTheme } from './theme.js';
 import { initDashboard } from './dashboard.js';
 import { initWeather } from './weather.js';
 import { initSettingsHub } from './settings.js';
+import { initAvatar } from './avatar.js';
 import { initShopping } from './shopping.js';
 import { initHousehold } from './household.js';
 import { initWellbeing } from './wellbeing.js';
@@ -29,6 +30,7 @@ ready().then((DM) => {
   try { initMemory(DM); } catch (err) { console.error('[DAYMATE] Memory failed to start:', err); }
   try { initNotifications(DM); } catch (err) { console.error('[DAYMATE] Notifications failed to start:', err); }
   try { initConsent(DM); } catch (err) { console.error('[DAYMATE] Privacy choices failed to start:', err); }
+  try { initAvatar(DM); } catch (err) { console.error('[DAYMATE] Profile photo failed to start:', err); }
   try { initSettingsHub(DM); } catch (err) { console.error('[DAYMATE] Settings hub failed to start:', err); }
   try { initWellbeing(DM); } catch (err) { console.error('[DAYMATE] Wellbeing failed to start:', err); }
   try { initHousehold(DM); } catch (err) { console.error('[DAYMATE] Household failed to start:', err); }
