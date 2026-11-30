@@ -33,7 +33,7 @@
   const APP = {
     name: 'DAYMATE',
     tagline: 'Your Life, Better Organised.',
-    version: '0.17.0',
+    version: '0.18.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -47,7 +47,7 @@
     money:     { title: 'Money',     sub: 'Calm control of your finances' },
     wellbeing: { title: 'Wellbeing', sub: 'Looking after you, too' },
     household: { title: 'Household', sub: 'Keep your home running smoothly' },
-    more:      { title: 'More',      sub: 'Account, settings and what’s next' },
+    more:      { title: 'Settings',  sub: 'Account, preferences and what’s next' },
     notifications: { title: 'Notifications', sub: 'Reminders, alerts and history' },
     memory:        { title: 'Memory',        sub: 'Things DAYMATE should remember' },
     assistant:     { title: 'Assistant',     sub: 'Ask, plan and organise in your own words' },
@@ -622,6 +622,16 @@
     configured: false,           // Supabase settings present in config.js
     syncState: 'local',          // local | syncing | synced | offline | error
     syncDetail: '',
+    authResolved: false,         // true once the first auth check has finished (signed in or out)
+    avatarUrl: '',               // short-lived signed URL of the profile photo ('' = default avatar)
+    /** True once the server has told us the plan (or there is nothing to wait for). */
+    planKnown() {
+      if (!this.configured) return true;
+      if (this.user) return !!this.entitlement;
+      return !!this.authResolved;
+    },
+    /** Upgrade adverts show ONLY for a confirmed free plan, never while loading and never for Premium. */
+    showUpsell() { return this.planKnown() && this.getPlan() === 'free'; },
     getPlan() {
       const e = this.entitlement;
       if (!this.user || !e) return 'free';
@@ -870,12 +880,27 @@
     const initial = $('#avatarInitial');
     initial.textContent = name ? name.charAt(0).toUpperCase() : '';
     $('#avatarIcon').style.display = name ? 'none' : '';
+    renderPlanChrome();
+  }
+
+  /** Plan chip + Home promo. Adverts only for a CONFIRMED free plan; Premium gets a status line and no upgrade prompt. */
+  function renderPlanChrome() {
+    const known = Account.planKnown();
+    const premium = known && Account.getPlan() === 'premium';
+    const upsell = Account.showUpsell();
+    const chip = $('.plan-chip');
+    if (chip) {
+      chip.hidden = !known;
+      chip.dataset.action = premium ? 'open-settings-account' : 'open-premium';
+    }
     const navPlan = $('#navPlan');
-    if (navPlan) navPlan.textContent = Account.planLabel();
-    const homePromoSub = $('#homePromoSub');
-    if (homePromoSub) homePromoSub.textContent = Account.getPlan() === 'premium' ? 'Thank you for supporting DAYMATE' : 'No ads · smarter AI · memory · morning briefings';
+    if (navPlan) navPlan.textContent = known ? Account.planLabel() : '';
     const navPlanSub = $('#navPlanSub');
-    if (navPlanSub) navPlanSub.textContent = Account.getPlan() === 'premium' ? 'Thank you for supporting DAYMATE' : 'No ads · smarter AI · £2.99/month';
+    if (navPlanSub) navPlanSub.textContent = premium ? 'Thank you for supporting DAYMATE' : 'No ads · smarter AI · £2.99/month';
+    const planField = $('#settingsPlanField');
+    if (planField) planField.hidden = !upsell;
+    const promo = $('#homePromo');
+    if (promo) promo.hidden = !upsell;
   }
 
   /* ---- Home: overview ---- */
@@ -1103,7 +1128,10 @@
       <span class="feature__text"><strong>${esc(base.title)}</strong><small>${esc(text)}</small></span>
       <span class="feature__side">${badge}${base.status === 'soon' ? '' : icon('chevron', 'feature__chev')}</span>`;
     if (base.status === 'live') return `<li><button type="button" class="feature feature--live" data-action="${base.action}">${inner}</button></li>`;
-    if (base.status === 'premium') return `<li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="${esc(item.feature)}">${inner}</button></li>`;
+    if (base.status === 'premium') {
+      if (!Account.showUpsell()) return `<li><div class="feature">${inner.replace(/<span class="badge badge--premium">.*?<\/span>/, '<span class="badge badge--soon">Coming soon</span>').replace(/<svg class="icon feature__chev".*?<\/svg>/, '')}</div></li>`;
+      return `<li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="${esc(item.feature)}">${inner}</button></li>`;
+    }
     return `<li><div class="feature">${inner}</div></li>`;
   }
 
@@ -1206,11 +1234,11 @@
           ${icon('chevron', 'row__chev')}
         </button>`}
 
-        <button type="button" class="promo" data-action="open-premium">
+        ${Account.showUpsell() ? `<button type="button" class="promo" data-action="open-premium">
           <span class="promo__icon">${icon('sparkles')}</span>
-          <span class="promo__text"><strong>DAYMATE Premium</strong><small>${Account.getPlan() === 'premium' ? (Account.entitlement && Account.entitlement.source === 'lifetime' ? 'Lifetime Premium' : 'You have Premium') : '£2.99/month · No ads, smarter AI'}</small></span>
+          <span class="promo__text"><strong>DAYMATE Premium</strong><small>£2.99/month · No ads, smarter AI</small></span>
           ${icon('chevron', 'promo__chev')}
-        </button>
+        </button>` : ''}
 
         <h3 class="group-title">Your DAYMATE</h3>
         <div class="rows">
@@ -1637,6 +1665,7 @@
     'toggle-done-reminders': () => { ui.showDone = !ui.showDone; renderUpcoming(); },
 
     'open-premium':    (el) => openPremium(el.dataset.feature || ''),
+    'open-settings-account': () => { window.location.hash = '#/more/account'; },
 
     'open-settings':   () => openSettings(),
     'export-data':     () => exportData(),

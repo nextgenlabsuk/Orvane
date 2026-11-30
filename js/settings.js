@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — More: the settings hub
+   DAYMATE — Settings hub (the bottom-nav “Settings” tab; the route is still #/more)
    Replaces the flat More list with a landing page + category pages (#/more/<page>, so the phone's Back button works).
    Every option that existed before is still here and still uses its original action. Only real, working
    settings appear: nothing decorative.
@@ -8,6 +8,8 @@ import { CONFIG } from './config.js';
 import { getPref, setPref } from './prefs.js';
 import { getThemePref, setThemePref } from './theme.js';
 import { settingsHtml as weatherSettings, state as wx } from './weather.js';
+import { avatarInner } from './avatar.js';
+import { describePlan } from './billing.js';
 
 const RELEASES = [
   ['0.9', 'Settings hub, weather on Home, Google and Apple Maps buttons for appointments, appointment locations the AI can read from pasted text.'],
@@ -18,7 +20,7 @@ const RELEASES = [
 ];
 const FAQ = [
   ['Is my data private?', 'Your planner is saved on your device and, when you sign in, to your private account. Only you can read it. Daymate AI sends your message and your upcoming planner items to Google Gemini to answer; nothing is sent until you press Send.'],
-  ['How do I get a phone alert?', 'Open More › Notifications › Notification settings and turn on phone alerts. On iPhone, add DAYMATE to your Home Screen first.'],
+  ['How do I get a phone alert?', 'Open Settings › Notifications › Notification settings and turn on phone alerts. On iPhone, add DAYMATE to your Home Screen first.'],
   ['Can the AI delete things by mistake?', 'It always asks you to confirm before deleting, and every change it makes has an Undo button.'],
   ['What does Premium add?', 'More Daymate AI messages a day, memory-aware suggestions, a 30-day view for the assistant and a morning briefing.'],
   ['How do I move to a new phone?', 'Sign in with the same account and your data syncs across. You can also download a backup from Data & Backup.'],
@@ -30,7 +32,7 @@ export function initSettingsHub(DM) {
   const mail = CONFIG.contactEmail || '';
 
   const PAGES = {
-    account:       { title: 'Account & Profile', icon: 'user', desc: 'Your name, sign-in and plan' },
+    account:       { title: 'Account details', icon: 'user', desc: 'Photo, name, plan and security' },
     notifications: { title: 'Notifications', icon: 'bell', desc: 'Alerts, reminder times, morning summary' },
     ai:            { title: 'AI & Assistant', icon: 'sparkles', desc: 'Daymate AI, memory and what it can do' },
     weather:       { title: 'Weather & Location', icon: 'target', desc: 'Your location, units and Home card' },
@@ -41,7 +43,11 @@ export function initSettingsHub(DM) {
   };
   /* what search looks through */
   const INDEX = [
-    ['account', 'Profile and name', 'name profile account sign in sign out email password plan premium subscription'],
+    ['account', 'Profile photo', 'profile photo picture avatar image upload change remove'],
+    ['account', 'Profile and name', 'name display name profile account sign in sign out email password plan premium subscription'],
+    ['account', 'Change password', 'password security reset change'],
+    ['account', 'Manage subscription', 'subscription premium plan manage cancel billing'],
+    ['account', 'Sign out or delete account', 'sign out log out delete account security'],
     ['notifications', 'Notification settings', 'notification alert push reminder time lead morning summary briefing quiet'],
     ['notifications', 'Notification centre', 'notification centre history unread alerts'],
     ['ai', 'Daymate AI', 'ai assistant chat gemini confirm delete messages limit'],
@@ -82,11 +88,38 @@ export function initSettingsHub(DM) {
   const content = {
     account(info) {
       const name = Store.state.settings.name; const email = Account.user ? Account.user.email : '';
-      return `<div class="rows">
-        ${row({ action: 'open-settings', icon: 'user', title: name || 'Set up your profile', sub: email || 'Name, account and sign-out' })}
-        ${Account.user ? '' : row({ action: 'open-auth', attrs: ' data-mode="signin"', icon: 'lock', title: 'Sign in or create an account', sub: 'Back up and use DAYMATE on every device' })}
-        ${row({ action: 'open-premium', icon: 'sparkles', title: info.plan === 'premium' ? 'Your Premium plan' : 'DAYMATE Premium', sub: info.plan === 'premium' ? 'Manage or review your plan' : 'See what Premium includes', value: info.planLabel })}
-      </div><p class="fine">${esc(info.syncLine)}</p>`;
+      const nameField = `<label class="field"><span class="field__label">Display name</span><input class="input" id="acctName" maxlength="30" autocomplete="nickname" placeholder="What should DAYMATE call you?" value="${esc(name)}"></label>`;
+      if (!Account.user) {
+        return `<div class="acct-photo"><span class="account__avatar account__avatar--xl">${avatarInner(DM, name)}</span><div class="acct-photo__btns"><p class="fine">Sign in to add a profile photo that follows you to every device.</p></div></div>
+        ${nameField}
+        <div class="rows">${row({ action: 'open-auth', attrs: ' data-mode="signin"', icon: 'lock', title: 'Sign in or create an account', sub: 'Back up and use DAYMATE on every device' })}${row({ action: 'open-settings', icon: 'sliders', title: 'Profile, backup & erase', sub: 'The full profile sheet' })}</div><p class="fine">${esc(info.syncLine)}</p>`;
+      }
+      const d = describePlan(Account);
+      const known = Account.planKnown();
+      const limit = !known ? 'Checking…' : info.plan === 'premium' ? '100 a day (Premium)' : '10 a day (Free)';
+      const hasPhoto = !!Account.avatarUrl;
+      const subRows = !known ? '<p class="fine" role="status">Checking your plan…</p>'
+        : d.canManage ? row({ action: 'manage-subscription', icon: 'receipt', title: 'Manage subscription', sub: 'Change or cancel in your store account', chev: false })
+          : Account.showUpsell() ? row({ action: 'open-premium', icon: 'sparkles', title: 'DAYMATE Premium', sub: 'See what Premium includes' }) : '';
+      return `<div class="acct-photo"><span class="account__avatar account__avatar--xl">${avatarInner(DM, name)}</span>
+        <div class="acct-photo__btns"><button type="button" class="btn btn--primary btn--sm" data-action="avatar-pick">${hasPhoto ? 'Change photo' : 'Add photo'}</button>${hasPhoto ? '<button type="button" class="btn btn--ghost btn--sm" data-action="avatar-remove">Remove</button>' : ''}</div></div>
+      ${nameField}
+      <h3 class="group-title">Account</h3>
+      <ul class="sp-facts"><li><span>Email</span><strong>${esc(email || 'Signed in')}</strong></li><li><span>Sign-in</span><strong>Email and password</strong></li><li><span>Sync</span><strong>${esc(info.syncLine)}</strong></li></ul>
+      <h3 class="group-title">Subscription</h3>
+      <ul class="sp-facts"><li><span>Plan</span><strong>${known ? esc(info.planLabel) : 'Checking…'}</strong></li>${known ? `<li><span>Status</span><strong>${esc(d.line)}</strong></li>` : ''}</ul>
+      ${subRows ? `<div class="rows">${subRows}</div>` : ''}
+      <h3 class="group-title">AI usage</h3>
+      <ul class="sp-facts"><li><span>Assistant messages</span><strong>${esc(limit)}</strong></li><li><span>Memory suggestions</span><strong>${Store.state.settings.memoryPaused !== false ? 'Off' : 'On'}</strong></li></ul>
+      <div class="rows">${row({ href: '#/more/ai', icon: 'sparkles', title: 'AI & Assistant settings', sub: 'Memory, behaviour and limits' })}</div>
+      <h3 class="group-title">Security</h3>
+      <div class="rows">
+        ${row({ action: 'change-password', icon: 'lock', title: 'Change password', sub: 'We email you a secure link to choose a new one', chev: false })}
+        ${row({ action: 'sync-now', icon: 'repeat', title: 'Sync now', sub: 'Check for changes from your other devices', chev: false })}
+        ${row({ action: 'sign-out', icon: 'lock', title: 'Sign out', sub: 'Removes your data from this device. It stays safe in your account.', chev: false })}
+        ${row({ action: 'delete-account', icon: 'trash', title: 'Delete my account', sub: 'Permanently removes your account and all its data', danger: true, chev: false })}
+      </div>
+      <div class="rows">${row({ action: 'open-settings', icon: 'sliders', title: 'Profile, backup & erase', sub: 'The full profile sheet' })}</div>`;
     },
     notifications(info) {
       const n = notify(); const lead = (n.leadMinutes || [0]).map((m) => (m === 0 ? 'at the time' : m >= 1440 ? `${m / 1440} day${m === 1440 ? '' : 's'} before` : m >= 60 ? `${m / 60} hour${m === 60 ? '' : 's'} before` : `${m} min before`)).join(', ');
@@ -172,46 +205,63 @@ export function initSettingsHub(DM) {
     const hits = INDEX.filter(([, label, kw]) => `${label} ${kw}`.toLowerCase().includes(q));
     return `<div class="rows" role="status" aria-label="Search results">${hits.length ? hits.map(([p, label]) => `<a class="row" href="#/more/${p}"><span class="row__icon">${icon(PAGES[p].icon)}</span><span class="row__text"><strong>${esc(label)}</strong><small>${esc(PAGES[p].title)}</small></span>${icon('chevron', 'row__chev')}</a>`).join('') : '<p class="fine">No settings match that.</p>'}</div>`;
   }
+  const group = (title, inner) => `<h3 class="group-title sp-sec">${esc(title)}</h3><div class="rows">${inner}</div>`;
+  const pageRow = (k, extra = {}) => { const p = PAGES[k]; return row({ href: `#/more/${k}`, icon: p.icon, title: extra.title || p.title, sub: extra.sub || p.desc, value: valueFor(k) }); };
+  function subscriptionRow(info) {
+    if (!Account.user) return '';
+    if (!Account.planKnown()) return row({ href: '#/more/account', icon: 'receipt', title: 'Subscription', sub: 'Checking your plan…' });
+    const d = describePlan(Account);
+    if (d.canManage) return row({ action: 'manage-subscription', icon: 'receipt', title: 'Manage subscription', sub: d.line, chev: false });
+    if (info.plan === 'premium') return row({ href: '#/more/account', icon: 'receipt', title: 'Subscription', sub: d.line });
+    return row({ action: 'open-premium', icon: 'sparkles', title: 'DAYMATE Premium', sub: 'See what Premium includes' });
+  }
   function landing(info) {
     const name = Store.state.settings.name; const email = Account.user ? Account.user.email : '';
+    const known = Account.planKnown();
     return `<div class="preview-wrap sp">
-      <button type="button" class="card account" data-action="open-settings">
-        <span class="account__avatar">${name ? esc(name.charAt(0).toUpperCase()) : icon('user')}</span>
+      <a class="card account" href="#/more/account" aria-label="Account details">
+        <span class="account__avatar">${avatarInner(DM, name)}</span>
         <span class="account__text"><strong>${name ? esc(name) : 'Set up your profile'}</strong><small>${email ? esc(email) : (name ? 'Profile & settings' : 'Add your name for a personal greeting')}</small></span>
-        <span class="plan-tag">${esc(info.planLabel)}</span>
-      </button>
+        ${known && Account.user ? `<span class="plan-tag">${esc(info.planLabel)}</span>` : ''}
+        ${icon('chevron', 'row__chev')}
+      </a>
       <p class="sync-line" role="status"><i class="sync-dot sync-dot--${esc(Account.user ? Account.syncState : 'local')}"></i>${esc(info.syncLine)}</p>
       ${Account.user ? '' : `<button type="button" class="row row--solo" data-action="open-auth" data-mode="signin"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Sign in or create an account</strong><small>Keep your data safe and use DAYMATE on every device</small></span>${icon('chevron', 'row__chev')}</button>`}
-      <button type="button" class="promo" data-action="open-premium"><span class="promo__icon">${icon('sparkles')}</span><span class="promo__text"><strong>DAYMATE Premium</strong><small>${info.plan === 'premium' ? (Account.entitlement && Account.entitlement.source === 'lifetime' ? 'Lifetime Premium' : 'You have Premium') : 'Smarter AI, memory and morning briefings'}</small></span>${icon('chevron', 'promo__chev')}</button>
+      ${Account.showUpsell() ? `<button type="button" class="promo" data-action="open-premium"><span class="promo__icon">${icon('sparkles')}</span><span class="promo__text"><strong>DAYMATE Premium</strong><small>Smarter AI, memory and morning briefings</small></span>${icon('chevron', 'promo__chev')}</button>` : ''}
 
       <label class="sp-search"><span class="sr-only">Search settings</span>${icon('search')}<input id="hubSearch" type="search" placeholder="Search settings" value="${esc(hub.q)}" autocomplete="off" enterkeyhint="search"></label>
       <div id="hubResults">${searchResults()}</div>
 
-      <h3 class="group-title">Your DAYMATE</h3>
-      <div class="rows">
+      ${group('Account', `${pageRow('account', { title: 'Account details', sub: Account.user ? 'Photo, name, email and plan' : 'Your name and sign-in' })}${subscriptionRow(info)}`)}
+
+      ${group('Your DAYMATE', `
         ${row({ href: '#/money', icon: 'wallet', title: 'Money', sub: 'Budgets, bills and goals' })}
         ${row({ href: '#/notifications', icon: 'bell', title: 'Notification centre', sub: info.unread ? plural(info.unread, 'unread alert', 'unread alerts') : 'Reminders, alerts and history' })}
         ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask DAYMATE', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
-        ${row({ href: '#/memory', icon: 'sparkles', title: 'Memory', sub: `${plural(Store.state.memories.length, 'thing', 'things')} remembered` })}
-        ${row({ action: 'open-notify-prefs', icon: 'sliders', title: 'Notification settings', sub: 'Phone alerts, reminder times, morning summary' })}
-      </div>
+        ${row({ href: '#/memory', icon: 'sparkles', title: 'Memory', sub: `${plural(Store.state.memories.length, 'thing', 'things')} remembered` })}`)}
 
-      <h3 class="group-title">Settings</h3>
-      <div class="rows">${Object.entries(PAGES).map(([k, p]) => `<a class="row" href="#/more/${k}"><span class="row__icon">${icon(p.icon)}</span><span class="row__text"><strong>${esc(p.title)}</strong><small>${esc(p.desc)}</small></span>${valueFor(k) ? `<span class="row__val">${esc(valueFor(k))}</span>` : ''}${icon('chevron', 'row__chev')}</a>`).join('')}</div>
+      ${group('Preferences', `${pageRow('appearance')}${pageRow('weather')}${pageRow('notifications')}
+        ${row({ action: 'open-notify-prefs', icon: 'sliders', title: 'Notification settings', sub: 'Phone alerts, reminder times, morning summary' })}`)}
 
-      <h3 class="group-title">App</h3>
-      <div class="rows">
+      ${group('AI settings', pageRow('ai', { sub: 'Usage, memory and what the assistant can do' }))}
+
+      ${group('App settings', `${pageRow('privacy')}${pageRow('data')}${pageRow('help')}
         ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install DAYMATE', sub: 'Add it to your Home Screen like an app', chev: false })}
         ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
-        ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Save your data as a file', chev: false })}
-      </div>
+        ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Save your data as a file', chev: false })}`)}
+
+      ${Account.user ? group('Security', `
+        ${row({ action: 'change-password', icon: 'lock', title: 'Change password', sub: 'We email you a secure link to choose a new one', chev: false })}
+        ${row({ action: 'sign-out', icon: 'lock', title: 'Sign out', sub: 'Removes your data from this device. It stays safe in your account.', chev: false })}
+        ${row({ action: 'delete-account', icon: 'trash', title: 'Delete my account', sub: 'Permanently removes your account and all its data', danger: true, chev: false })}`) : ''}
+
       ${info.roadmap.length ? `<h3 class="group-title">What’s coming next</h3><ul class="features">${info.roadmap.map((r) => `<li class="feature"><span class="feature__icon">${icon(r.icon)}</span><span class="feature__text"><strong>${esc(r.title)}</strong><small>${esc(r.text)}</small></span><span class="feature__side"><span class="badge">Soon</span></span></li>`).join('')}</ul>` : ''}
       <p class="about"><strong>DAYMATE</strong><br>${esc(DM.APP.tagline)}<br>Version ${esc(DM.APP.version)} · Part ${esc(DM.APP.stage)}</p></div>`;
   }
 
   function subpage(p, info) {
     const meta = PAGES[p];
-    return `<div class="preview-wrap sp"><div class="sp-head"><button type="button" class="icon-btn sp-back" data-action="hub-back" aria-label="Back to More">${icon('chevron')}</button><div><h2>${esc(meta.title)}</h2><p>${esc(meta.desc)}</p></div></div>
+    return `<div class="preview-wrap sp"><div class="sp-head"><button type="button" class="icon-btn sp-back" data-action="hub-back" aria-label="Back to Settings">${icon('chevron')}</button><div><h2>${esc(meta.title)}</h2><p>${esc(meta.desc)}</p></div></div>
       <div class="sp-body" data-page="${p}">${content[p](info)}</div></div>`;
   }
 
@@ -231,6 +281,9 @@ export function initSettingsHub(DM) {
   window.addEventListener('daymate:prefs', () => { if (DM.route === 'more') { hub.keep = true; draw(); } });
   document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'hubSearch') { hub.q = e.target.value; hub.focus = true; const r = document.getElementById('hubResults'); if (r) r.innerHTML = searchResults(); }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'acctName') { Store.setSettings({ name: DM.helpers.cleanText(e.target.value, 30) }); DM.UI.toast('Name saved'); hub.keep = true; draw(); }
   });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-action="toggle-analytics"]')) setTimeout(() => { hub.keep = true; draw(); }, 50); });
 

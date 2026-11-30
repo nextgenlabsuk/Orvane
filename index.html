@@ -97,10 +97,10 @@
         <svg class="icon"><use href="#i-sofa"/></svg><span>Household</span>
       </a>
       <a class="nav__item" href="#/more" data-route="more">
-        <svg class="icon"><use href="#i-grid"/></svg><span>More</span>
+        <svg class="icon"><use href="#i-grid"/></svg><span>Settings</span>
       </a>
       <div class="nav__foot">
-        <button type="button" class="plan-chip" data-action="open-premium">
+        <button type="button" class="plan-chip" hidden data-action="open-premium">
           <svg class="icon"><use href="#i-sparkles"/></svg>
           <span><strong id="navPlan">Free plan</strong><small id="navPlanSub">Premium coming soon</small></span>
         </button>
@@ -237,7 +237,7 @@
               </section>
 
               <!-- Premium teaser -->
-              <button type="button" class="promo" data-action="open-premium">
+              <button type="button" class="promo" id="homePromo" hidden data-action="open-premium">
                 <span class="promo__icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>
                 <span class="promo__text"><strong>DAYMATE Premium</strong><small id="homePromoSub">No ads · smarter AI · memory · morning briefings</small></span>
                 <svg class="icon promo__chev"><use href="#i-chevron"/></svg>
@@ -251,7 +251,7 @@
         <section class="view" id="view-money" data-view="money" aria-label="Money" hidden></section>
         <section class="view" id="view-wellbeing" data-view="wellbeing" aria-label="Wellbeing" hidden></section>
         <section class="view" id="view-household" data-view="household" aria-label="Household" hidden></section>
-        <section class="view" id="view-more" data-view="more" aria-label="More" hidden></section>
+        <section class="view" id="view-more" data-view="more" aria-label="Settings" hidden></section>
         <section class="view" id="view-notifications" data-view="notifications" aria-label="Notification centre" hidden></section>
         <section class="view" id="view-memory" data-view="memory" aria-label="Memory" hidden></section>
         <section class="view" id="view-assistant" data-view="assistant" aria-label="Assistant" hidden></section>
@@ -565,7 +565,7 @@
             </div>
             <p class="field__hint">Auto follows your phone’s light or dark setting.</p>
           </div>
-          <div class="field">
+          <div class="field" id="settingsPlanField" hidden>
             <span class="field__label">Plan</span>
             <button type="button" class="row" data-action="open-premium">
               <span class="row__icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>

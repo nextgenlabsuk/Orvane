@@ -25,7 +25,7 @@ async function boot(browser, vp, theme, extra = {}) {
     const { ctx, page, errors } = await boot(browser, { width: w, height: 800 }, theme);
     const tag = `${theme} ${w}px`;
     if (w === 390) {
-      ok(`${tag}: nav order is Home, Planner, Wellbeing, Household, More`, (await page.$$eval('.nav__item span', (n) => n.map((x) => x.textContent))).join('|') === 'Home|Planner|Wellbeing|Household|More');
+      ok(`${tag}: nav order is Home, Planner, Wellbeing, Household, Settings`, (await page.$$eval('.nav__item span', (n) => n.map((x) => x.textContent))).join('|') === 'Home|Planner|Wellbeing|Household|Settings');
       ok(`${tag}: no Money tab in the nav`, !(await page.$('.nav__item[data-route="money"]')));
       const nav = await page.$eval('.nav', (n) => { const c = getComputedStyle(n), r = n.getBoundingClientRect(); return { pos: c.position, blur: c.backdropFilter || c.webkitBackdropFilter, radius: parseFloat(c.borderTopLeftRadius), floatsAbove: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right }; });
       ok(`${tag}: nav floats above the screen edge with rounded glass`, nav.pos === 'fixed' && nav.floatsAbove >= 8 && nav.radius >= 20 && /blur/.test(nav.blur || ''), JSON.stringify(nav));

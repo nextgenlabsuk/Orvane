@@ -181,7 +181,7 @@ export function initNotifications(DM) {
         ${premium
           ? `<div class="checks">${LEAD_OPTIONS.map(([v, l]) => `<label class="check-row"><input type="checkbox" data-lead="${v}" ${leads.includes(v) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div><p class="field__hint">Choose up to 4. Premium lets you be reminded more than once.</p>`
           : `<select class="input" id="leadSelect" aria-label="When to remind me">${LEAD_OPTIONS.map(([v, l]) => `<option value="${v}" ${leads[0] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-             <button type="button" class="link-btn" data-action="open-premium" data-feature="smart-reminders">${icon('lock')} Premium: get reminded more than once</button>`}
+             ${Account.showUpsell() ? `<button type="button" class="link-btn" data-action="open-premium" data-feature="smart-reminders">${icon('lock')} Premium: get reminded more than once</button>` : ''}`}
       </div>
       <div class="field">
         <label class="field__label" for="defaultTime">Time for items without a time</label>
@@ -200,14 +200,14 @@ export function initNotifications(DM) {
         ${premium
           ? `${toggle('morningSummary', 'Personalised morning briefing', n.morningSummary, 'A daily notification with what’s on today.')}
              <input class="input" id="morningTime" type="time" value="${esc(n.morningTime)}" aria-label="Morning summary time" ${n.morningSummary ? '' : 'disabled'}>`
-          : `<button type="button" class="row" data-action="open-premium" data-feature="morning-briefing"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Personalised morning briefing</strong><small>A daily summary of your day. Premium · coming soon</small></span>${icon('chevron', 'row__chev')}</button>`}
+          : (Account.showUpsell() ? `<button type="button" class="row" data-action="open-premium" data-feature="morning-briefing"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Personalised morning briefing</strong><small>A daily summary of your day. Premium · coming soon</small></span>${icon('chevron', 'row__chev')}</button>` : '<p class="field__hint">Checking your plan…</p>')}
       </div>
       <div class="field">
         <span class="field__label">Evening check-in</span>
         ${premium
           ? `${toggle('eveningSummary', 'Unfinished tasks summary', n.eveningSummary, 'Once an evening, only if something’s still to do today.')}
              <input class="input" id="eveningTime" type="time" value="${esc(n.eveningTime)}" aria-label="Evening check-in time" ${n.eveningSummary ? '' : 'disabled'}>`
-          : `<button type="button" class="row" data-action="open-premium" data-feature="morning-briefing"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Evening check-in</strong><small>Premium: a nudge about what’s still unfinished.</small></span></button>`}
+          : (Account.showUpsell() ? `<button type="button" class="row" data-action="open-premium" data-feature="morning-briefing"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Evening check-in</strong><small>Premium: a nudge about what’s still unfinished.</small></span></button>` : '<p class="field__hint">Checking your plan…</p>')}
       </div>
       <p class="fine">Settings are saved to your account${Account.user ? '' : ' once you sign in (for now they’re on this device)'}. Alerts are decided on the server, and Premium options are checked there too.</p>`;
   }

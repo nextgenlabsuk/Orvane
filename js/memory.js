@@ -100,10 +100,10 @@ export function initMemory(DM) {
 
         ${list}
 
-        <h3 class="group-title">With Premium</h3>
+        ${DM.Account.showUpsell() ? `        <h3 class="group-title">With Premium</h3>
         <ul class="features">
           <li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="ai-memory"><span class="feature__icon">${icon('sparkles')}</span><span class="feature__text"><strong>AI-powered memory</strong><small>Daymate AI suggests memories for your approval and uses them in its answers.</small></span><span class="feature__side"><span class="badge badge--premium">${icon('lock')}Premium</span></span></button></li>
-        </ul>
+        </ul>` : ''}
         <p class="fine">Memories are private to your account. DAYMATE never collects sensitive details on its own. Anything you mark as sensitive stays hidden until you tap it.</p>
       </div>`;
 
