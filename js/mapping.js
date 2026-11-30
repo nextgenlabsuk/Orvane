@@ -1,7 +1,7 @@
 /* ==========================================================================
    DAYMATE — local ⇄ cloud record mapping (pure functions, no DOM, no network)
 
-   Local collections:  tasks · reminders · shopping · memories · notifications
+   Local collections:  tasks · reminders · shopping · shoplists (saved lists) · memories · notifications
    Cloud tables:       tasks · appointments + reminders · shopping_items · memories · notifications
    A local "reminder" is stored in `appointments` when kind === 'event', otherwise in
    `reminders` (category 'bill' or 'general').
@@ -13,15 +13,17 @@ const hm = (t) => (typeof t === 'string' && t ? t.slice(0, 5) : '');
 const orNull = (v) => (v ? v : null);
 import { KINDS, encode, decode, normalise } from './household-logic.js';
 import { normalise as wbNormalise } from './wellbeing-logic.js';
+import { normaliseList as listNormalise } from './shoplists-logic.js';
 const iso = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
 
-export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'household', 'wellbeing', 'memories', 'notifications'];
+export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'household', 'wellbeing', 'memories', 'notifications'];
 
 export function tableFor(col, item) {
   switch (col) {
     case 'tasks': return 'tasks';
     case 'reminders': return item && item.kind === 'event' ? 'appointments' : 'reminders';
     case 'shopping': return 'shopping_items';
+    case 'shoplists': return 'shopping_lists';
     case 'household': return 'household_info';
     case 'wellbeing': return 'wellbeing_entries';
     case 'memories': return 'memories';
@@ -31,7 +33,7 @@ export function tableFor(col, item) {
 }
 
 export function colFor(tbl) {
-  const c = { tasks: 'tasks', appointments: 'reminders', reminders: 'reminders', shopping_items: 'shopping', household_info: 'household', wellbeing_entries: 'wellbeing', memories: 'memories', notifications: 'notifications' }[tbl];
+  const c = { tasks: 'tasks', appointments: 'reminders', reminders: 'reminders', shopping_items: 'shopping', shopping_lists: 'shoplists', household_info: 'household', wellbeing_entries: 'wellbeing', memories: 'memories', notifications: 'notifications' }[tbl];
   if (!c) throw new Error(`Unknown table ${tbl}`);
   return c;
 }
@@ -53,6 +55,8 @@ export function toRow(col, item, userId) {
         category_tag: item.category || 'personal', repeat_rule: item.repeat || '', important: !!item.important, ...stamps };
     case 'shopping':
       return { ...base, name: item.name, category: item.category || 'other', quantity: item.quantity || '', checked: !!item.checked, ...stamps };
+    case 'shoplists':
+      return { ...base, name: item.name, items: item.items, ...stamps };
     case 'household':
       return { ...base, label: item.title, category: item.kind, value: encode(item), ...stamps };
     case 'wellbeing':
@@ -83,6 +87,10 @@ export function fromRow(tbl, row) {
         category: row.category_tag || (row.category === 'bill' ? 'bills' : 'personal'), repeat: row.repeat_rule || '', important: !!row.important };
     case 'shopping_items':
       return { ...common, name: row.name, category: row.category || 'other', quantity: row.quantity || '', checked: !!row.checked };
+    case 'shopping_lists': {
+      const rec = listNormalise({ name: row.name, items: row.items }) || { name: String(row.name || '').slice(0, 60) || 'Saved list', items: [] };
+      return { ...common, ...rec };
+    }
     case 'household_info': {
       const kind = KINDS.includes(row.category) ? row.category : 'note';
       const rec = normalise({ kind, title: row.label, ...decode(kind, row.value || '') }) || { kind: 'note', title: String(row.label || '').slice(0, 80) || 'Note', text: String(row.value || '').slice(0, 500) };
@@ -115,6 +123,7 @@ export function fingerprint(col, item) {
     case 'tasks': return `t|${n(item.title)}|${item.date}|${item.time || ''}`;
     case 'reminders': return `r|${item.kind}|${n(item.title)}|${item.date}|${item.time || ''}`;
     case 'shopping': return `s|${n(item.name)}`;
+    case 'shoplists': return `l|${n(item.name)}`;
     case 'wellbeing': return `w|${item.kind}|${item.day}|${item.ref || ''}|${item.kind === 'note' ? String(item.text).trim().toLowerCase() : ''}`;
     case 'household': return `h|${item.kind}|${n(item.title)}|${item.date || ''}`;
     case 'memories': return `m|${item.category}|${n(item.content)}`;

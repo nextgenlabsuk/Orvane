@@ -515,6 +515,21 @@
     </section>
   </div>
 
+  <!-- Saved shopping list editor -->
+  <div class="modal" id="m-shoplist" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="slTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <div><h2 id="slTitle">Saved list</h2><p class="sheet__sub" id="slSub"></p></div>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__scroll" id="slBody"></div>
+    </section>
+  </div>
+
   <!-- Shopping list -->
   <div class="modal" id="m-shopping" hidden>
     <div class="modal__scrim" data-action="close-modal"></div>
