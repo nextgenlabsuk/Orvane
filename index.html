@@ -108,6 +108,12 @@
       </div>
     </nav>
 
+    <!-- Quick Add: a floating button that sits above the nav (not part of it) -->
+    <button type="button" class="qa-fab" id="qaFab" data-action="qa-open" aria-label="Quick add" aria-haspopup="dialog">
+      <span class="qa-fab__glow" aria-hidden="true"></span>
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>
+    </button>
+
     <div class="shell">
 
       <!-- ============ HEADER ============ -->
@@ -263,6 +269,22 @@
   <!-- ============ MODALS / SHEETS ============ -->
 
   <!-- Task -->
+  <div class="modal" id="m-quickadd" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="qaTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="qaTitle">Quick add</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__body">
+        <ul class="qa-grid" id="qaGrid"></ul>
+      </div>
+    </section>
+  </div>
+
   <div class="modal" id="m-task" hidden>
     <div class="modal__scrim" data-action="close-modal"></div>
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="taskSheetTitle">

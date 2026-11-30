@@ -12,6 +12,7 @@ import { initDashboard } from './dashboard.js';
 import { initWeather } from './weather.js';
 import { initSettingsHub } from './settings.js';
 import { initAvatar } from './avatar.js';
+import { initQuickAdd } from './quickadd.js';
 import { initShopping } from './shopping.js';
 import { initHousehold } from './household.js';
 import { initWellbeing } from './wellbeing.js';
@@ -35,5 +36,6 @@ ready().then((DM) => {
   try { initWellbeing(DM); } catch (err) { console.error('[DAYMATE] Wellbeing failed to start:', err); }
   try { initHousehold(DM); } catch (err) { console.error('[DAYMATE] Household failed to start:', err); }
   try { initShopping(DM); } catch (err) { console.error('[DAYMATE] Shopping upgrade failed to start:', err); }
+  try { initQuickAdd(DM); } catch (err) { console.error('[DAYMATE] Quick Add failed to start:', err); }
   try { initAuth(DM); } catch (err) { console.error('[DAYMATE] Accounts failed to start:', err); }
 }).catch((err) => console.error('[DAYMATE] Part 2 failed to start:', err));

@@ -39,6 +39,7 @@ const APP_SHELL = [
   './js/weather.js',
   './js/settings.js',
   './js/avatar.js',
+  './js/quickadd.js',
   './js/shopping.js',
   './js/household.js',
   './js/wellbeing.js',
