@@ -200,7 +200,7 @@ export function initAuth(DM) {
     if (!force && safeLS.get(skipKey(session.user.id)) === found.fingerprint) return;
     const c = found.counts;
     const parts = [c.tasks && plural(c.tasks, 'task', 'tasks'), c.reminders && plural(c.reminders, 'reminder or appointment', 'reminders and appointments'),
-      c.shopping && plural(c.shopping, 'shopping item', 'shopping items'), c.household && plural(c.household, 'household note, date or chore', 'household notes, dates and chores'), c.wellbeing && plural(c.wellbeing, 'wellbeing entry', 'wellbeing entries'), c.memories && plural(c.memories, 'memory', 'memories')].filter(Boolean);
+      c.shopping && plural(c.shopping, 'shopping item', 'shopping items'), c.shoplists && plural(c.shoplists, 'saved shopping list', 'saved shopping lists'), c.household && plural(c.household, 'household note, date or chore', 'household notes, dates and chores'), c.wellbeing && plural(c.wellbeing, 'wellbeing entry', 'wellbeing entries'), c.memories && plural(c.memories, 'memory', 'memories')].filter(Boolean);
     $('#migrateList').innerHTML = parts.length ? parts.map((p) => `<li>${esc(p)}</li>`).join('') : '<li>Your name and settings</li>';
     setMigrateView('ask');
     Modal.open('m-migrate');

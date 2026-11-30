@@ -33,7 +33,7 @@
   const APP = {
     name: 'DAYMATE',
     tagline: 'Your Life, Better Organised.',
-    version: '0.18.0',
+    version: '0.19.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -175,7 +175,7 @@
   ];
   const MEMORY_KEYS = MEMORY_CATEGORIES.map((c) => c.key);
   const NOTIF_TYPES = ['task', 'appointment', 'reminder', 'bill', 'missed', 'summary', 'system', 'evening', 'date', 'chore'];
-  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'household', 'wellbeing', 'memories', 'notifications'];
+  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'household', 'wellbeing', 'memories', 'notifications'];
   const REMINDER_KINDS = ['reminder', 'event', 'bill'];
 
   /* ======================================================================
@@ -219,6 +219,21 @@
   };
   const nowISO = () => new Date().toISOString();
   const SHOP_CAT_KEYS = ['produce', 'dairy', 'bakery', 'meat', 'frozen', 'pantry', 'drinks', 'household', 'health', 'other'];
+  /** Saved shopping list (template) sanitiser. Mirrors js/shoplists-logic.js, which can't be imported here. */
+  function shopListNormalise(l) {
+    if (!l || typeof l !== 'object') return null;
+    const name = cleanText(l.name, 60);
+    if (!name) return null;
+    const items = []; const seen = new Set();
+    (Array.isArray(l.items) ? l.items : []).forEach((it) => {
+      if (!it || typeof it !== 'object' || items.length >= 100) return;
+      const n = cleanText(it.name, 80); if (!n) return;
+      const k = n.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim().replace(/(?<=.{3})s$/, '');
+      if (seen.has(k)) return; seen.add(k);
+      items.push({ id: typeof it.id === 'string' && it.id ? it.id : uid(), name: n, quantity: cleanText(it.quantity, 30), category: SHOP_CAT_KEYS.includes(it.category) ? it.category : 'other' });
+    });
+    return { name, items };
+  }
   const cleanText = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
   const cleanMultiline = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
@@ -276,7 +291,7 @@
     let tracking = false;               // true while signed in: record dirty ids + tombstones for sync
     const subs = new Set();
 
-    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], household: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
+    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], shoplists: [], household: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
 
     function blank() {
       return {
@@ -285,6 +300,7 @@
         tasks: [],
         reminders: [],
         shopping: [],
+        shoplists: [],
         household: [],
         wellbeing: [],
         memories: [],
@@ -402,6 +418,12 @@
           if (!name) return;
           const category = SHOP_CAT_KEYS.includes(i.category) ? i.category : 'other';
           s.shopping.push({ id: id(i.id), name, quantity: cleanText(i.quantity, 30), category, checked: i.checked === true, createdAt: stamp(i.createdAt), updatedAt: stamp(i.updatedAt) });
+        });
+      }
+      if (Array.isArray(raw.shoplists)) {
+        raw.shoplists.forEach((l) => {
+          const rec = shopListNormalise(l);
+          if (rec) s.shoplists.push({ id: id(l.id), ...rec, createdAt: stamp(l.createdAt), updatedAt: stamp(l.updatedAt) });
         });
       }
       if (Array.isArray(raw.memories)) {
