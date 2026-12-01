@@ -1,0 +1,210 @@
+/* ==========================================================================
+   DAYMATE — Personalisation: pure logic (no DOM, no storage; tests/look_logic_test.mjs)
+   A "look" is { mode: 'auto'|'light'|'dark', palette, accent: ''|'#rrggbb', bg }.
+   buildTokens(look, variant) turns it into a flat map of CSS custom properties that are applied on <html>; every pair that
+   carries text (text/page, muted/card, accent-text/page, on-accent/accent, text over a background scene) is nudged until it
+   reaches WCAG AA (4.5:1), so a theme or a custom accent can't make something unreadable.
+   ========================================================================== */
+export const PALETTES = {
+  default:  { name: 'DAYMATE', note: 'The original blue', accent: '#2f7bff' },
+  ocean:    { name: 'Ocean Blue', note: 'Clean blue, light and airy', accent: '#0b7fd6', dark: { top: '#06263d', bottom: '#041a2b', tint: '150,205,255', accent: '#4bb4ff' }, light: { top: '#eaf6ff', bottom: '#d6ebff', ink: '#082a45', accent: '#0b6fc0' } },
+  midnight: { name: 'Midnight', note: 'Deep navy and dark blue', accent: '#6f8cff', dark: { top: '#070d26', bottom: '#030616', tint: '140,160,255', accent: '#7b95ff' }, light: { top: '#eef0fb', bottom: '#dfe3f6', ink: '#12183a', accent: '#3a4fd0' } },
+  sunset:   { name: 'Sunset', note: 'Warm orange, peach and cream', accent: '#e8641e', dark: { top: '#2a1410', bottom: '#190b0a', tint: '255,190,150', accent: '#ff8f55' }, light: { top: '#fff4ea', bottom: '#ffe1cc', ink: '#431c0c', accent: '#c4480f' } },
+  forest:   { name: 'Forest', note: 'Natural greens', accent: '#2f9a63', dark: { top: '#0b2418', bottom: '#06150d', tint: '160,230,190', accent: '#4fd68c' }, light: { top: '#eff7ee', bottom: '#d9ecd7', ink: '#10301f', accent: '#1f7a49' } },
+  lavender: { name: 'Lavender Dream', note: 'Soft purple', accent: '#8a62f0', dark: { top: '#1c1440', bottom: '#100a2a', tint: '200,180,255', accent: '#ab8bff' }, light: { top: '#f5f1ff', bottom: '#e6dcff', ink: '#2a1860', accent: '#6a3fd8' } },
+  rose:     { name: 'Rose', note: 'Pink and warm neutrals', accent: '#d9427a', dark: { top: '#2b1220', bottom: '#190a13', tint: '255,185,205', accent: '#ff7aa8' }, light: { top: '#fff2f4', bottom: '#fbe0e4', ink: '#4a1428', accent: '#c02362' } },
+  minimal:  { name: 'Minimal', note: 'Monochrome and distraction-free', accent: '#3a3a3a', dark: { top: '#141414', bottom: '#0a0a0a', tint: '230,230,230', accent: '#e8e8e8' }, light: { top: '#f7f7f7', bottom: '#ececec', ink: '#161616', accent: '#2b2b2b' } },
+};
+export const PALETTE_IDS = Object.keys(PALETTES);
+export const MODES = ['auto', 'light', 'dark'];
+export const BACKGROUNDS = {
+  default: { name: 'Default glow' },
+  clouds: { name: 'Clouds' }, mountains: { name: 'Mountains' }, ocean: { name: 'Ocean' }, forest: { name: 'Forest' },
+  aurora: { name: 'Aurora' }, sunset: { name: 'Sunset' }, plain: { name: 'Plain' },
+};
+export const BG_IDS = Object.keys(BACKGROUNDS);
+export const DEFAULT_LOOK = { mode: 'auto', palette: 'default', accent: '', bg: 'default' };
+export const ACCENT_SWATCHES = ['#2f7bff', '#0b9bd6', '#14a37f', '#6bb23a', '#f0a020', '#e8641e', '#e0457b', '#8a62f0'];
+
+/* ---------------- colour helpers ---------------- */
+export const HEX = /^#[0-9a-f]{6}$/i;
+export const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+export const rgbToHex = (c) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+export const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+export const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+export function toHsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;
+  if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+  return [h, s, l];
+}
+export function fromHsl([h, s, l]) {
+  h = ((h % 360) + 360) % 360; const k = (n) => (n + h / 30) % 12; const a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+const shiftL = (c, d) => { const [h, s, l] = toHsl(c); return fromHsl([h, s, Math.max(0, Math.min(1, l + d))]); };
+const shiftH = (c, d) => { const [h, s, l] = toHsl(c); return fromHsl([h + d, s, l]); };
+const rgba = (c, a) => `rgba(${c.map(Math.round).join(', ')}, ${a})`;
+const rgbStr = (c) => c.map(Math.round).join(', ');
+/** Move `fg` lighter or darker (in the direction away from `bg`) until it reaches `min` contrast against every colour in `bgs`. */
+export function fit(fg, bgs, min) {
+  const list = Array.isArray(bgs[0]) ? bgs : [bgs];
+  const ok = (c) => list.every((b) => contrast(c, b) >= min);
+  if (ok(fg)) return fg;
+  const avg = list.reduce((s, b) => s + lum(b), 0) / list.length; const dir = avg > 0.4 ? -1 : 1;
+  let c = fg;
+  for (let i = 0; i < 60; i++) { c = shiftL(c, dir * 0.02); if (ok(c)) return c; }
+  const end = dir > 0 ? [255, 255, 255] : [0, 0, 0]; return ok(end) ? end : (dir > 0 ? [0, 0, 0] : [255, 255, 255]);
+}
+const WHITE = [255, 255, 255], INK = [11, 16, 32];
+
+/* ---------------- accent ---------------- */
+/** Everything derived from one accent colour, for one variant. Button fill + its text, link-coloured text and focus colour all clear AA. */
+export function accentTokens(hex, variant, page, card) {
+  const surf = card ? [page, card] : [page];
+  const base = hexToRgb(HEX.test(hex) ? hex : '#2f7bff'); const dark = variant === 'dark';
+  const lightAccent = lum(base) > 0.42;                                 // a light accent gets dark text on its buttons
+  const onAccent = lightAccent ? INK : WHITE;
+  let a1 = fit(base, [onAccent], 4.6); let a2 = fit(shiftH(shiftL(base, dark ? 0.04 : -0.03), 28), [onAccent], 4.6);
+  if (lightAccent) { a1 = fit(base, [onAccent], 4.6); a2 = fit(shiftH(base, 28), [onAccent], 4.6); }
+  const accentText = fit(dark ? shiftL(base, 0.12) : base, surf, 4.6);
+  const focus = fit(dark ? shiftL(base, 0.18) : shiftL(base, 0.04), surf, 3.2);
+  const sec = shiftH(base, -28);
+  return {
+    '--blue': rgbToHex(fit(base, [page], 3)), '--blue-rgb': rgbStr(fit(base, [page], 3)), '--blue2-rgb': rgbStr(shiftH(fit(base, [page], 3), 14)),
+    '--blue-400': rgbToHex(focus), '--cyan': rgbToHex(dark ? shiftL(sec, 0.12) : shiftL(sec, 0.02)), '--violet': rgbToHex(shiftH(base, 30)), '--lavender': rgbToHex(shiftL(shiftH(base, 40), dark ? 0.18 : 0.1)),
+    '--ov-1': rgbToHex(fit(shiftL(base, -0.03), [WHITE], 4.6)), '--ov-2': rgbToHex(fit(shiftH(base, 18), [WHITE], 4.6)), '--ov-3': rgbToHex(fit(shiftH(shiftL(base, -0.05), 40), [WHITE], 4.6)),
+    '--accent-text': rgbToHex(accentText), '--on-accent': rgbToHex(onAccent), '--chip-on-text': rgbToHex(onAccent), '--ring-1': rgbToHex(shiftL(fit(base, [page], 3), 0.14)),
+    '--grad-accent': `linear-gradient(145deg, ${rgbToHex(a1)} 0%, ${rgbToHex(a2)} 100%)`,
+    '--chip-on-bg': `linear-gradient(135deg, ${rgbToHex(a1)}, ${rgbToHex(a2)})`,
+    '--sel-bg': dark ? `linear-gradient(145deg, ${rgba(a1, 0.62)}, ${rgba(a2, 0.4)})` : `linear-gradient(145deg, ${rgbToHex(a1)}, ${rgbToHex(a2)})`,
+    _fill: [a1, a2], _on: onAccent, _text: accentText, _focus: focus,
+  };
+}
+
+/* ---------------- surfaces ---------------- */
+function surfaces(pal, variant) {
+  const d = pal[variant]; if (!d) return null;
+  if (variant === 'dark') {
+    const top = hexToRgb(d.top), bottom = hexToRgb(d.bottom), tint = d.tint.split(',').map(Number);
+    const page = mix(top, bottom, 0.5); const cardBg = mix(page, tint, 0.115 + 0.03);
+    const text = WHITE; const soft = fit(mix(WHITE, tint, 0.2), [cardBg, page], 7); const muted = fit(mix(WHITE, page, 0.3), [cardBg, page], 4.8); const faint = fit(mix(WHITE, page, 0.38), [cardBg, page], 4.6);
+    return {
+      page, cardBg, text, muted, faint,
+      vars: {
+        '--navy-950': rgbToHex(shiftL(bottom, -0.012)), '--navy-900': rgbToHex(bottom), '--navy-850': rgbToHex(shiftL(bottom, 0.03)), '--navy-800': rgbToHex(shiftL(bottom, 0.055)), '--navy-700': rgbToHex(shiftL(bottom, 0.11)),
+        '--page-bg': `linear-gradient(180deg, ${d.top} 0%, ${d.bottom} 100%)`,
+        '--card-a': rgba(tint, 0.115), '--card-b': rgba(mix(tint, [120, 135, 235], 0.4), 0.06), '--line': rgba(mix(tint, WHITE, 0.4), 0.14), '--line-strong': rgba(mix(tint, WHITE, 0.4), 0.26),
+        '--sheet-bg': `linear-gradient(180deg, ${rgba(shiftL(top, 0.1), 0.88)} 0%, ${rgba(shiftL(bottom, 0.03), 0.95)} 100%)`,
+        '--toast-bg': rgba(shiftL(top, 0.08), 0.9), '--bar-bg': rgba(shiftL(page, 0.02), 0.7), '--inset': rgba(shiftL(bottom, -0.02), 0.42),
+        '--text': rgbToHex(text), '--text-soft': rgbToHex(soft), '--muted': rgbToHex(muted), '--faint': rgbToHex(faint),
+        '--glow-1': rgba(d.glow || fit(hexToRgb(d.accent), [page], 1), 0.3), '--glow-2': rgba(shiftH(hexToRgb(d.accent), -30), 0.1), '--glow-3': rgba(shiftH(hexToRgb(d.accent), 40), 0.2), '--glow-4': rgba(shiftL(hexToRgb(d.accent), 0.15), 0.1),
+      },
+    };
+  }
+  const top = hexToRgb(d.top), bottom = hexToRgb(d.bottom), ink = hexToRgb(d.ink); const page = mix(top, bottom, 0.5); const cardBg = mix(page, WHITE, 0.7);
+  const text = fit(ink, [cardBg, page], 9); const soft = fit(mix(ink, page, 0.2), [cardBg, page], 7); const muted = fit(mix(ink, page, 0.42), [cardBg, page], 4.8); const faint = fit(mix(ink, page, 0.5), [cardBg, page], 4.6);
+  return {
+    page, cardBg, text, muted, faint,
+    vars: {
+      '--navy-950': rgbToHex(shiftL(bottom, -0.02)), '--navy-900': rgbToHex(top), '--navy-850': '#ffffff', '--navy-800': '#ffffff', '--navy-700': rgbToHex(shiftL(bottom, 0.0)),
+      '--page-bg': `linear-gradient(165deg, ${d.top} 0%, ${rgbToHex(page)} 50%, ${d.bottom} 100%)`,
+      '--line': rgba(ink, 0.13), '--line-strong': rgba(ink, 0.22), '--ov': rgbStr(ink),
+      '--sheet-bg': `linear-gradient(180deg, rgba(255,255,255,0.93) 0%, ${rgba(mix(top, WHITE, 0.5), 0.97)} 100%)`, '--toast-bg': rgba(shiftL(ink, -0.02), 0.92), '--inset': rgba(ink, 0.06),
+      '--text': rgbToHex(text), '--text-soft': rgbToHex(soft), '--muted': rgbToHex(muted), '--faint': rgbToHex(faint),
+      '--shadow-card': `0 14px 32px -18px ${rgba(ink, 0.32)}, inset 0 1px 0 var(--glass-hi)`, '--shadow-soft': `0 8px 18px -14px ${rgba(ink, 0.3)}, inset 0 1px 0 var(--glass-hi)`, '--pop-shadow': `0 18px 50px ${rgba(ink, 0.22)}`,
+      '--glow-1': rgba(hexToRgb(d.accent), 0.18), '--glow-2': rgba(shiftH(hexToRgb(d.accent), -30), 0.12), '--glow-3': rgba(shiftH(hexToRgb(d.accent), 40), 0.16), '--glow-4': rgba(shiftL(hexToRgb(d.accent), 0.15), 0.08),
+    },
+  };
+}
+
+/* ---------------- background scenes (tiny inline SVGs: no image files, so nothing to download and they work offline) ---------------- */
+const SCENES = {
+  clouds: { dark: ['#1b3b6b', '#30609e', '#8fb4e6'], light: ['#9fd0ff', '#d6ecff', '#ffffff'] },
+  mountains: { dark: ['#1a2a55', '#2a3f6e', '#455d8c', '#6a80a8'], light: ['#bcd7f5', '#8fb0d6', '#6f93bd', '#4f739c'] },
+  ocean: { dark: ['#073a5c', '#0a5c86', '#1585b0', '#4cb8dd'], light: ['#bfe6f7', '#7fcbe8', '#3fa7d0', '#1e86b3'] },
+  forest: { dark: ['#0d3320', '#14522f', '#1f7a46', '#34a368'], light: ['#cfe8cf', '#9fd1a4', '#5fae72', '#2f8a50'] },
+  aurora: { dark: ['#06142e', '#0d6a5a', '#27c2a0', '#7c5cff'], light: ['#cfe6f5', '#8fe0c8', '#6fd3b4', '#b59cff'] },
+  sunset: { dark: ['#3a1747', '#8a2f58', '#e0653a', '#ffb25a'], light: ['#ffd6b0', '#ffb089', '#f58a6b', '#d8607e'] },
+};
+function sceneSvg(id, v) {
+  if (!SCENES[id]) return '';
+  const c = SCENES[id][v];
+  const wrap = (inner, defs = '') => `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'><defs>${defs}</defs>${inner}</svg>`;
+  const grad = (n, a, b) => `<linearGradient id='${n}' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient>`;
+  switch (id) {
+    case 'clouds': return wrap(`<rect width='400' height='800' fill='url(#s)'/><g fill='${c[2]}' opacity='.55'><ellipse cx='90' cy='150' rx='90' ry='28'/><ellipse cx='150' cy='130' rx='60' ry='30'/><ellipse cx='320' cy='320' rx='100' ry='30'/><ellipse cx='260' cy='300' rx='60' ry='28'/><ellipse cx='70' cy='520' rx='100' ry='28'/><ellipse cx='140' cy='500' rx='55' ry='26'/><ellipse cx='330' cy='680' rx='90' ry='26'/></g>`, grad('s', c[0], c[1]));
+    case 'mountains': return wrap(`<rect width='400' height='800' fill='url(#s)'/><path d='M0 520 L90 400 L170 500 L260 360 L400 520 V800 H0Z' fill='${c[1]}' opacity='.8'/><path d='M0 620 L110 480 L200 600 L300 470 L400 600 V800 H0Z' fill='${c[2]}' opacity='.85'/><path d='M0 720 L120 610 L230 700 L330 620 L400 700 V800 H0Z' fill='${c[3]}'/>`, grad('s', c[0], c[1]));
+    case 'ocean': return wrap(`<rect width='400' height='800' fill='url(#s)'/><path d='M0 430 Q100 400 200 430 T400 430 V800 H0Z' fill='${c[1]}' opacity='.7'/><path d='M0 520 Q100 490 200 520 T400 520 V800 H0Z' fill='${c[2]}' opacity='.8'/><path d='M0 620 Q100 590 200 620 T400 620 V800 H0Z' fill='${c[3]}' opacity='.9'/>`, grad('s', c[0], c[1]));
+    case 'forest': return wrap(`<rect width='400' height='800' fill='url(#s)'/><g fill='${c[1]}' opacity='.8'><path d='M20 560 L60 440 L100 560Z M90 580 L140 430 L190 580Z M230 560 L275 440 L320 560Z M300 590 L350 430 L400 590Z'/></g><g fill='${c[2]}' opacity='.9'><path d='M-10 700 L40 540 L90 700Z M70 720 L130 520 L190 720Z M170 700 L230 530 L290 700Z M270 720 L335 520 L400 720Z'/></g><rect y='700' width='400' height='100' fill='${c[3]}'/>`, grad('s', c[0], c[1]));
+    case 'aurora': return wrap(`<rect width='400' height='800' fill='${c[0]}'/><path d='M-20 260 C80 140 160 380 260 240 S380 160 420 220 V420 C340 360 260 520 160 400 S40 330 -20 400Z' fill='${c[1]}' opacity='.6'/><path d='M-20 340 C90 240 170 460 270 330 S390 280 420 330 V520 C330 470 250 610 150 500 S30 440 -20 500Z' fill='${c[2]}' opacity='.45'/><path d='M-20 180 C60 100 140 260 230 170 S360 90 420 150 V300 C330 250 250 360 150 280 S20 240 -20 290Z' fill='${c[3]}' opacity='.4'/>`);
+    case 'sunset': return wrap(`<rect width='400' height='800' fill='url(#s)'/><circle cx='200' cy='520' r='80' fill='${c[3]}' opacity='.9'/><path d='M0 560 Q100 540 200 560 T400 560 V800 H0Z' fill='${c[0]}' opacity='.9'/><path d='M0 660 Q100 640 200 660 T400 660 V800 H0Z' fill='${c[1]}' opacity='.95'/>`, `<linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${c[0]}'/><stop offset='.55' stop-color='${c[1]}'/><stop offset='1' stop-color='${c[2]}'/></linearGradient>`);
+    default: return '';
+  }
+}
+export const sceneUrl = (id, variant) => { const s = sceneSvg(id, variant); return s ? `url("data:image/svg+xml,${encodeURIComponent(s).replace(/'/g, '%27')}")` : 'none'; };
+export const sceneSize = (id, variant) => (sceneSvg(id, variant) || '').length;
+export const sceneColors = (id, variant) => (SCENES[id] ? SCENES[id][variant].map(hexToRgb) : []);
+/** Smallest overlay opacity (0.5–0.92) at which muted text still clears 4.5:1 on a card over the brightest/darkest scene colour. */
+export function scrimAlpha(id, variant, s) {
+  const cols = sceneColors(id, variant); if (!cols.length) return 0;
+  for (let a = 0.5; a <= 0.921; a += 0.02) {
+    const ok = cols.every((c) => { const under = mix(c, s.page, a); const card = variant === 'dark' ? mix(under, s.cardBg, 0.5) : mix(under, WHITE, 0.6); return contrast(s.muted, card) >= 4.5 && contrast(s.text, card) >= 4.5 && (!s.accent || contrast(s.accent, card) >= 4.5); });
+    if (ok) return Math.round(a * 100) / 100;
+  }
+  return 0.92;
+}
+
+/* ---------------- the look ---------------- */
+export function normaliseLook(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    mode: MODES.includes(r.mode) ? r.mode : DEFAULT_LOOK.mode,
+    palette: PALETTE_IDS.includes(r.palette) ? r.palette : 'default',
+    accent: typeof r.accent === 'string' && HEX.test(r.accent) ? r.accent.toLowerCase() : '',
+    bg: BG_IDS.includes(r.bg) ? r.bg : 'default',
+  };
+}
+export const isDefaultLook = (l) => l.mode === 'auto' && l.palette === 'default' && !l.accent && l.bg === 'default';
+export const paletteAccent = (id, variant) => { const p = PALETTES[id] || PALETTES.default; return (p[variant] && p[variant].accent) || p.accent; };
+
+/** All CSS variables to set on <html> for this look in this variant ('light' | 'dark'). Empty for the stock look. */
+export function buildTokens(look, variant) {
+  const l = normaliseLook(look); const out = {}; const pal = PALETTES[l.palette];
+  let s = l.palette !== 'default' ? surfaces(pal, variant) : null;
+  const pageRgb = s ? s.page : (variant === 'dark' ? [10, 18, 48] : [238, 244, 255]);
+  if (s) Object.assign(out, s.vars);
+  const accent = l.accent || (l.palette !== 'default' ? paletteAccent(l.palette, variant) : '');
+  const cardRgb = s ? s.cardBg : (variant === 'dark' ? mix(pageRgb, [168, 190, 255], 0.14) : mix(pageRgb, WHITE, 0.7));
+  if (accent) { const a = accentTokens(accent, variant, pageRgb, cardRgb); Object.keys(a).forEach((k) => { if (k[0] !== '_') out[k] = a[k]; }); }
+  if (!s && (l.bg !== 'default')) s = { page: pageRgb, cardBg: variant === 'dark' ? mix(pageRgb, [168, 190, 255], 0.14) : mix(pageRgb, WHITE, 0.7), muted: variant === 'dark' ? [179, 191, 226] : [85, 100, 143], text: variant === 'dark' ? WHITE : [14, 26, 61] };
+  if (l.bg !== 'default') {
+    if (accent) s.accent = accentTokens(accent, variant, pageRgb, cardRgb)._text;
+    if (l.bg === 'plain') { out['--scene'] = 'none'; out['--scene-scrim'] = 'transparent'; out['--glow-off'] = '1'; }
+    else { out['--scene'] = sceneUrl(l.bg, variant); out['--scrim-rgb'] = rgbStr(s.page); out['--scene-scrim'] = `rgba(${rgbStr(s.page)}, ${scrimAlpha(l.bg, variant, s)})`; out['--glow-off'] = '1'; }
+  }
+  return out;
+}
+/** Used by tests: every text/background pair that matters for this look in this variant. */
+export function contrastReport(look, variant) {
+  const l = normaliseLook(look); const pal = PALETTES[l.palette]; const s = l.palette !== 'default' ? surfaces(pal, variant) : null;
+  const page = s ? s.page : (variant === 'dark' ? [10, 18, 48] : [238, 244, 255]);
+  const card = s ? s.cardBg : (variant === 'dark' ? mix(page, [168, 190, 255], 0.14) : mix(page, WHITE, 0.7));
+  const t = buildTokens(l, variant); const get = (k, d) => (t[k] && /^#/.test(t[k]) ? hexToRgb(t[k]) : d);
+  const dText = variant === 'dark' ? WHITE : [14, 26, 61], dMuted = variant === 'dark' ? [179, 191, 226] : [85, 100, 143];
+  const acc = l.accent || (l.palette !== 'default' ? paletteAccent(l.palette, variant) : (variant === 'dark' ? '#2f7bff' : '#2f7bff'));
+  const A = accentTokens(acc, variant, page, card);
+  const rows = [
+    ['text on page', contrast(get('--text', dText), page)], ['text on card', contrast(get('--text', dText), card)],
+    ['muted on card', contrast(get('--muted', dMuted), card)], ['muted on page', contrast(get('--muted', dMuted), page)],
+    ['accent text on page', contrast(A._text, page)], ['accent text on card', contrast(A._text, card)],
+    ['button text on fill 1', contrast(A._on, A._fill[0])], ['button text on fill 2', contrast(A._on, A._fill[1])], ['focus ring on page', Math.max(0, contrast(A._focus, page) - 0.0)],
+  ];
+  if (l.bg !== 'default' && l.bg !== 'plain') {
+    const cols = sceneColors(l.bg, variant); const a = scrimAlpha(l.bg, variant, { page, cardBg: card, muted: get('--muted', dMuted), text: get('--text', dText), accent: A._text });
+    const worst = (fg) => Math.min(...cols.map((c) => { const under = mix(c, page, a); const cd = variant === 'dark' ? mix(under, card, 0.5) : mix(under, WHITE, 0.6); return contrast(fg, cd); }));
+    rows.push(['muted over scene', worst(get('--muted', dMuted))], ['text over scene', worst(get('--text', dText))], ['accent text over scene', worst(A._text)]);
+  }
+  return rows.map(([name, ratio]) => ({ name, ratio: Math.round(ratio * 100) / 100, min: name === 'focus ring on page' ? 3 : 4.5 }));
+}

@@ -7,6 +7,9 @@
    ========================================================================== */
 import { LIMITS, DAY_ORDER, DAY_SHORT, STARTERS, newStepId, normalise, scheduledOn, progress, doneIds, withStep, withAll, history, streak, summaryToday, describeSchedule } from './routines-logic.js';
 
+/** Set once initRoutines has run, so the Home dashboard can show the same card. */
+export let routinesApi = null;
+
 export function initRoutines(DM) {
   const { Store, UI, Modal, confirmDialog } = DM;
   const { $, esc, icon, plural, todayStr } = DM.helpers;
@@ -50,15 +53,15 @@ export function initRoutines(DM) {
   }
 
   /* ---------------- Wellbeing card ---------------- */
-  function card() {
+  function card(idp = 'rt-h') {
     const day = todayStr(); const all = list(); const due = all.filter((r) => scheduledOn(r, day));
-    if (!all.length) return `<section class="card rt-card" aria-labelledby="rt-h"><div class="wb-today__top"><span class="wb-ico wb-ico--rt">${icon('list')}</span><div><h2 id="rt-h">Routines</h2><p>Small steps, in order, one tap each.</p></div></div>
+    if (!all.length) return `<section class="card rt-card" aria-labelledby="${idp}"><div class="wb-today__top"><span class="wb-ico wb-ico--rt">${icon('list')}</span><div><h2 id="${idp}">Routines</h2><p>Small steps, in order, one tap each.</p></div></div>
       <p class="wb-muted">Build a morning, evening or bedtime routine and tick it off through the day.</p>
       <div class="rt-card__foot"><button type="button" class="btn btn--primary" data-action="rt-new">${icon('plus')}Create routine</button></div></section>`;
     const s = summaryToday(all, day);
     const firstOpen = (due.find((r) => r.steps.length && !progress(r, day).complete) || {}).id || '';
     const sub = !due.length ? 'Nothing scheduled today' : s.routines && s.complete === s.routines ? 'All done today — well done' : `${s.complete} of ${plural(s.routines, 'routine', 'routines')} done today`;
-    return `<section class="card rt-card" aria-labelledby="rt-h"><div class="wb-today__top"><span class="wb-ico wb-ico--rt">${icon('list')}</span><div><h2 id="rt-h">Routines</h2><p>${esc(sub)}</p></div></div>
+    return `<section class="card rt-card" aria-labelledby="${idp}"><div class="wb-today__top"><span class="wb-ico wb-ico--rt">${icon('list')}</span><div><h2 id="${idp}">Routines</h2><p>${esc(sub)}</p></div></div>
       ${due.length ? `<ul class="rt-list">${due.map((r) => block(r, { day, firstOpenId: firstOpen })).join('')}</ul>` : '<p class="wb-muted">Rest day. Your other routines are on the Routines page.</p>'}
       <div class="rt-card__foot"><a class="btn btn--ghost" href="#/wellbeing/routines">Manage routines</a><button type="button" class="btn btn--ghost" data-action="rt-new">${icon('plus')}New</button></div></section>`;
   }
@@ -160,5 +163,6 @@ export function initRoutines(DM) {
     'rt-time-clear': () => { readDraft(); draft.time = ''; drawEditor(); },
   });
 
-  return { card, page, isPage: () => /^#\/wellbeing\/routines/.test(location.hash) };
+  routinesApi = { card, page, isPage: () => /^#\/wellbeing\/routines/.test(location.hash) };
+  return routinesApi;
 }

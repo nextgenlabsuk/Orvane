@@ -10,6 +10,8 @@ import { getThemePref, setThemePref } from './theme.js';
 import { settingsHtml as weatherSettings, state as wx } from './weather.js';
 import { avatarInner } from './avatar.js';
 import { describePlan } from './billing.js';
+import { lookSettingsHtml, lookSummary } from './look.js';
+import { widgetsSettingsHtml } from './homewidgets.js';
 
 const RELEASES = [
   ['0.9', 'Settings hub, weather on Home, Google and Apple Maps buttons for appointments, appointment locations the AI can read from pasted text.'],
@@ -36,7 +38,7 @@ export function initSettingsHub(DM) {
     notifications: { title: 'Notifications', icon: 'bell', desc: 'Alerts, reminder times, morning summary' },
     ai:            { title: 'AI & Assistant', icon: 'sparkles', desc: 'Daymate AI, memory and what it can do' },
     weather:       { title: 'Weather & Location', icon: 'target', desc: 'Your location, units and Home card' },
-    appearance:    { title: 'Appearance & Home', icon: 'grid', desc: 'Light or dark, and what Home shows' },
+    appearance:    { title: 'Personalisation', icon: 'grid', desc: 'Themes, colours, backgrounds and your Home dashboard' },
     privacy:       { title: 'Privacy & Permissions', icon: 'shield', desc: 'Analytics, permissions and your data' },
     data:          { title: 'Data & Backup', icon: 'download', desc: 'Sync status, backup and erasing data' },
     help:          { title: 'Help & About', icon: 'info', desc: 'FAQs, contact, version and what’s new' },
@@ -54,8 +56,12 @@ export function initSettingsHub(DM) {
     ['ai', 'Memory suggestions', 'memory remember suggest pause approve'],
     ['weather', 'Weather location', 'weather location postcode town city current location gps'],
     ['weather', 'Temperature unit', 'celsius fahrenheit temperature unit degrees'],
-    ['appearance', 'Light and dark mode', 'theme appearance light dark auto system colour'],
-    ['appearance', 'Home screen widgets', 'home screen widgets weather schedule shopping show hide customise'],
+    ['appearance', 'Light and dark mode', 'theme appearance light dark auto automatic system colour mode'],
+    ['appearance', 'Themes', 'theme themes ocean midnight sunset forest lavender rose minimal palette personalise personalisation customise'],
+    ['appearance', 'Accent colour', 'accent colour color picker custom highlight'],
+    ['appearance', 'Background', 'background wallpaper clouds mountains ocean forest aurora sunset plain'],
+    ['appearance', 'Home screen widgets', 'home dashboard widgets weather schedule shopping show hide add remove reorder layout edit customise'],
+    ['appearance', 'Reset customisation', 'reset default theme layout restore personalisation'],
     ['privacy', 'Usage analytics', 'analytics privacy tracking consent'],
     ['privacy', 'Permissions', 'permissions location notifications camera privacy policy'],
     ['data', 'Download a backup', 'backup export download data save'],
@@ -142,15 +148,11 @@ export function initSettingsHub(DM) {
     },
     weather() { return weatherSettings(); },
     appearance() {
-      const t = getThemePref();
-      return `<h3 class="group-title">Colour</h3>
-      <div class="seg" role="radiogroup" aria-label="Appearance">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" class="seg__opt${t === v ? ' is-on' : ''}" role="radio" aria-checked="${t === v}" data-action="hub-theme" data-v="${v}"><span>${l}</span></button>`).join('')}</div>
-      <p class="field__hint">Auto follows your phone’s light or dark setting.</p>
-      <h3 class="group-title">Home screen</h3>
+      return `${lookSettingsHtml(DM)}${widgetsSettingsHtml(DM)}
+      <h3 class="group-title">Reset customisation</h3>
       <div class="rows">
-        ${sw({ action: 'weather-toggle-home', on: getPref('showWeather'), icon: 'target', title: 'Weather', sub: 'Today’s forecast card' })}
-        ${sw({ action: 'hub-pref', attrs: ' data-k="showSchedule"', on: getPref('showSchedule'), icon: 'calendar', title: 'Today’s schedule', sub: 'Timeline with “next up”' })}
-        ${sw({ action: 'hub-pref', attrs: ' data-k="showShopping"', on: getPref('showShopping'), icon: 'basket', title: 'Shopping list overview', sub: 'What’s left to buy' })}
+        <button type="button" class="row" data-action="look-reset-theme"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Back to the DAYMATE theme</strong><small>Theme, accent colour and background. Your layout stays.</small></span></button>
+        <button type="button" class="row row--danger" data-action="look-reset-all"><span class="row__icon">${icon('trash')}</span><span class="row__text"><strong>Reset everything</strong><small>Theme, accent, background and dashboard layout</small></span></button>
       </div>`;
     },
     privacy() {
@@ -196,7 +198,7 @@ export function initSettingsHub(DM) {
   /* ---------- the landing page ---------- */
   function valueFor(key) {
     if (key === 'weather') return wx.loc ? wx.loc.name : 'Not set';
-    if (key === 'appearance') return { auto: 'Auto', light: 'Light', dark: 'Dark' }[getThemePref()];
+    if (key === 'appearance') return lookSummary(DM);
     if (key === 'notifications') return notify().push ? 'On' : 'Off';
     return '';
   }

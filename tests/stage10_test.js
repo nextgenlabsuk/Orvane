@@ -174,9 +174,9 @@ const png = async (page, w, h) => Buffer.from((await page.evaluate(({ w, h }) =>
       for (const a of ['open-notify-prefs', 'export-data', 'check-updates', 'sign-out', 'delete-account', 'change-password']) ok(`hub action present: ${a}`, !!(await page.$(`#view-more [data-action="${a}"]`)));
       for (const href of ['#/money', '#/notifications', '#/assistant', '#/memory']) ok(`hub link present: ${href}`, !!(await page.$(`#view-more a[href="${href}"]`)));
       await go(page, '#/more/data'); ok('data page: reset-data kept', !!(await page.$('[data-action="reset-data"]')));
-      await go(page, '#/more/appearance'); await page.click('[data-action="hub-theme"][data-v="light"]'); await page.waitForTimeout(200);
+      await go(page, '#/more/appearance'); await page.click('label.seg__opt:has(input[name="lookmode"][value="light"])'); await page.waitForTimeout(200);
       ok('appearance theme switch still works', await page.evaluate(() => document.documentElement.dataset.theme === 'light' || !!document.querySelector('.seg__opt.is-on')));
-      await page.click('[data-action="hub-theme"][data-v="dark"]');
+      await page.click('label.seg__opt:has(input[name="lookmode"][value="dark"])');
       await go(page, '#/more/ai'); ok('AI page: usage info (Premium 100)', /100/.test(await page.innerText('.sp-body')));
       await go(page, '#/more/account');
       const body = await page.innerText('.sp-body');

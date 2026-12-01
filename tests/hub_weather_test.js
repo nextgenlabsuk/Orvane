@@ -55,11 +55,11 @@ let base;
   ok('Fahrenheit shown on the card (7.4°C = 45°F)', /45°F|45°/.test(await page.textContent('.wxcard')) && /F/.test(await page.textContent('.wxcard__temp')));
   /* hide widget */
   await page.evaluate(() => { location.hash = '#/more/appearance'; }); await page.waitForTimeout(300);
-  await page.click('[data-action="weather-toggle-home"]'); await page.waitForTimeout(200);
+  await page.click('[data-action="hw-toggle"][data-id="weather"]'); await page.waitForTimeout(200);
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(300);
   ok('Home weather can be hidden', await page.isHidden('.wxsec'));
   await page.evaluate(() => { location.hash = '#/more/appearance'; }); await page.waitForTimeout(300);
-  await page.click('[data-action="weather-toggle-home"]');
+  await page.click('[data-action="hw-toggle"][data-id="weather"]');
   /* manual postcode */
   await page.evaluate(() => { location.hash = '#/more/weather'; }); await page.waitForTimeout(300);
   await page.fill('#wxInput', 'ls6 1aa'); await page.click('[data-action="weather-search"]'); await page.waitForTimeout(400);
@@ -95,10 +95,10 @@ let base;
   ({ ctx, page, errors } = await boot(browser));
   await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(400);
   const landing = await page.textContent('#view-more');
-  for (const t of ['Account details', 'Notifications', 'AI & Assistant', 'Weather & Location', 'Appearance & Home', 'Privacy & Permissions', 'Data & Backup', 'Help & About']) ok(`hub: category "${t}" listed`, landing.includes(t));
+  for (const t of ['Account details', 'Notifications', 'AI & Assistant', 'Weather & Location', 'Personalisation', 'Privacy & Permissions', 'Data & Backup', 'Help & About']) ok(`hub: category "${t}" listed`, landing.includes(t));
   for (const t of ['Notification centre', 'Ask DAYMATE', 'Memory', 'Check for updates', 'Download a backup', 'DAYMATE Premium', 'Set up your profile'].map((x) => x)) ok(`hub: existing option kept — ${t}`, landing.includes(t) || (t === 'Set up your profile' && /Luke/.test(landing)));
   ok('hub: sync status line kept', !!(await page.$('#view-more .sync-line')));
-  const pages = { account: 'open-settings', notifications: 'open-notify-prefs', ai: 'hub-memory-suggest', weather: 'weather-locate', appearance: 'hub-theme', privacy: 'Privacy policy', data: 'export-data', help: 'Contact support' };
+  const pages = { account: 'open-settings', notifications: 'open-notify-prefs', ai: 'hub-memory-suggest', weather: 'weather-locate', appearance: 'look-palette', privacy: 'Privacy policy', data: 'export-data', help: 'Contact support' };
   for (const [p, needle] of Object.entries(pages)) {
     await page.evaluate((p) => { location.hash = '#/more/' + p; }, p); await page.waitForTimeout(250);
     const html = await page.innerHTML('#view-more');
@@ -116,15 +116,15 @@ let base;
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   /* appearance persistence */
   await page.evaluate(() => { location.hash = '#/more/appearance'; }); await page.waitForTimeout(250);
-  await page.click('[data-action="hub-theme"][data-v="light"]'); await page.waitForTimeout(200);
+  await page.click('label.seg__opt:has(input[name="lookmode"][value="light"])'); await page.waitForTimeout(200);
   ok('theme: Light applies and persists', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'light' && (await page.evaluate(() => localStorage.getItem('daymate:theme'))) === 'light');
-  await page.click('[data-action="hub-theme"][data-v="dark"]'); await page.waitForTimeout(200);
+  await page.click('label.seg__opt:has(input[name="lookmode"][value="dark"])'); await page.waitForTimeout(200);
   ok('theme: Dark applies', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
-  await page.click('[data-action="hub-pref"][data-k="showSchedule"]'); await page.waitForTimeout(200);
+  await page.click('[data-action="hw-toggle"][data-id="schedule"]'); await page.waitForTimeout(200);
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(300);
   ok('Home: Today’s schedule can be hidden', await page.isHidden('[aria-labelledby="schedHeading"]'));
   await page.evaluate(() => { location.hash = '#/more/appearance'; }); await page.waitForTimeout(250);
-  await page.click('[data-action="hub-pref"][data-k="showSchedule"]');
+  await page.click('[data-action="hw-toggle"][data-id="schedule"]');
   /* memory suggestion switch writes the real setting */
   await page.evaluate(() => { location.hash = '#/more/ai'; }); await page.waitForTimeout(250);
   const was = await page.evaluate(() => DAYMATE.Store.state.settings.memoryPaused);
