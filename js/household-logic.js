@@ -27,7 +27,7 @@ export const addMonths = (s, n) => {
 const utc = (s) => { const d = parse(s); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
 export const daysBetween = (a, b) => Math.round((utc(b) - utc(a)) / 86400000);
 
-const clean = (s, max) => String(s ?? '').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim().slice(0, max);
+const clean = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
 /* ---- storage form ⇄ cloud row ---- */
 export function encode(item) {

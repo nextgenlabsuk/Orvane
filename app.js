@@ -33,7 +33,7 @@
   const APP = {
     name: 'DAYMATE',
     tagline: 'Your Life, Better Organised.',
-    version: '0.19.0',
+    version: '0.20.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -175,7 +175,7 @@
   ];
   const MEMORY_KEYS = MEMORY_CATEGORIES.map((c) => c.key);
   const NOTIF_TYPES = ['task', 'appointment', 'reminder', 'bill', 'missed', 'summary', 'system', 'evening', 'date', 'chore'];
-  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'household', 'wellbeing', 'memories', 'notifications'];
+  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'wellbeing', 'memories', 'notifications'];
   const REMINDER_KINDS = ['reminder', 'event', 'bill'];
 
   /* ======================================================================
@@ -234,6 +234,30 @@
     });
     return { name, items };
   }
+  /** Wellbeing routine sanitiser. Mirrors js/routines-logic.js, which can't be imported here. */
+  function routineNormalise(r) {
+    if (!r || typeof r !== 'object') return null;
+    const name = cleanText(r.name, 40); if (!name) return null;
+    const steps = []; const ids = new Set();
+    (Array.isArray(r.steps) ? r.steps : []).forEach((s) => {
+      if (steps.length >= 12) return;
+      const text = cleanText(s && typeof s === 'object' ? s.text : s, 60); if (!text) return;
+      let sid = s && typeof s === 'object' && typeof s.id === 'string' && /^[\w-]{1,12}$/.test(s.id) ? s.id : '';
+      if (!sid || ids.has(sid)) { do { sid = 's' + Math.random().toString(36).slice(2, 8); } while (ids.has(sid)); }
+      ids.add(sid); steps.push({ id: sid, text });
+    });
+    const repeat = r.repeat === 'weekly' ? 'weekly' : 'daily';
+    let days = [...new Set((Array.isArray(r.days) ? r.days : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+    if (repeat === 'weekly' && !days.length) return null;
+    if (repeat === 'daily') days = [];
+    const log = {};
+    if (r.log && typeof r.log === 'object') Object.keys(r.log).sort().slice(-120).forEach((d) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      const done = [...new Set((Array.isArray(r.log[d]) ? r.log[d] : []).filter((x) => ids.has(x)))];
+      if (done.length) log[d] = done;
+    });
+    return { name, repeat, days, time: typeof r.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) ? r.time : '', steps, paused: r.paused === true, log };
+  }
   const cleanText = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
   const cleanMultiline = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
@@ -291,7 +315,7 @@
     let tracking = false;               // true while signed in: record dirty ids + tombstones for sync
     const subs = new Set();
 
-    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], shoplists: [], household: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
+    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], shoplists: [], routines: [], household: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
 
     function blank() {
       return {
@@ -301,6 +325,7 @@
         reminders: [],
         shopping: [],
         shoplists: [],
+        routines: [],
         household: [],
         wellbeing: [],
         memories: [],
@@ -370,7 +395,7 @@
             kind: REMINDER_KINDS.includes(r.kind) ? r.kind : 'reminder',
             date: isValidDate(r.date) ? r.date : today,
             time: isValidTime(r.time) ? r.time : '',
-            note: cleanText(r.note, 200),
+            note: cleanMultiline(r.note, 200),
             location: cleanText(r.location, 200),
             category: CATEGORY_KEYS.includes(r.category) ? r.category : (r.kind === 'bill' ? 'bills' : 'personal'),
             repeat: REPEATS.includes(r.repeat) ? r.repeat : '',
@@ -424,6 +449,12 @@
         raw.shoplists.forEach((l) => {
           const rec = shopListNormalise(l);
           if (rec) s.shoplists.push({ id: id(l.id), ...rec, createdAt: stamp(l.createdAt), updatedAt: stamp(l.updatedAt) });
+        });
+      }
+      if (Array.isArray(raw.routines)) {
+        raw.routines.forEach((r) => {
+          const rec = routineNormalise(r);
+          if (rec) s.routines.push({ id: id(r.id), ...rec, createdAt: stamp(r.createdAt), updatedAt: stamp(r.updatedAt) });
         });
       }
       if (Array.isArray(raw.memories)) {
@@ -1473,7 +1504,7 @@
     const title = cleanText($('#reminderTitle').value, 120);
     const date = $('#reminderDate').value;
     const time = $('#reminderTime').value;
-    const note = cleanText($('#reminderNote').value, 200);
+    const note = cleanMultiline($('#reminderNote').value, 200);
     const locationRaw = cleanText($('#reminderLocation').value, 200);
     let ok = true;
     if (!title) { showError('reminderTitle', 'reminderTitleError', 'What should we remind you about?'); ok = false; }

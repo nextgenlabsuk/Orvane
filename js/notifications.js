@@ -7,6 +7,7 @@
    notifications while the app is closed are sent by the server.
    ========================================================================== */
 import { computeNotifications, computeEveningSummary, computeKeyDateNotifications, computeChoreNotifications } from './schedule.js';
+import { computeRoutineNotifications } from './routines-logic.js';
 import { session } from './session.js';
 import * as push from './push.js';
 
@@ -40,6 +41,7 @@ export function initNotifications(DM) {
       ...computeEveningSummary({ now, tasks: st.tasks, reminders: st.reminders, prefs, premium, existingKeys: [...known] }),
       ...computeKeyDateNotifications({ now, household: st.household, prefs, existingKeys: [...known] }),
       ...computeChoreNotifications({ now, household: st.household, prefs, existingKeys: [...known] }),
+      ...computeRoutineNotifications({ now, routines: st.routines, existingKeys: [...known] }),
     ];
     more.forEach((n) => { if (!known.has(n.dedupeKey)) { known.add(n.dedupeKey); fresh.push(n); } });
     if (!fresh.length) return;
