@@ -36,7 +36,7 @@ async function boot(browser, vp, theme, seed = true) {
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     ok(`${tag}: Home has no horizontal overflow`, m.sw <= m.cw, JSON.stringify(m));
     if (w === 390) {
-      const order = await page.$$eval('#view-home .col:first-child > *', (n) => n.filter((e) => !e.hidden).map((e) => e.classList.contains('overview') ? 'overview' : e.classList.contains('wxsec') ? 'weather' : e.classList.contains('quick') ? 'quick' : e.classList.contains('askbar') ? 'ask' : e.getAttribute('aria-labelledby') === 'schedHeading' ? 'schedule' : e.getAttribute('aria-labelledby') === 'myDayHeading' ? 'myday' : '?'));
+      const order = await page.$$eval('#homeWidgets > .hw-item', (n) => n.filter((e) => !e.hidden).map((e) => ({ overview: 'overview', weather: 'weather', quick: 'quick', ask: 'ask', schedule: 'schedule', tasks: 'myday' }[e.dataset.wid])).filter(Boolean));
       ok(`${tag}: Home order is overview, weather, quick actions, ask bar, schedule, my day`, order.join(',') === 'overview,weather,quick,ask,schedule,myday', order.join(','));
       ok(`${tag}: weather card still shows the forecast`, /7°/.test(await page.textContent('.wxcard')));
       ok(`${tag}: weather card opens the forecast sheet`, await (async () => { await page.click('.wxcard'); await page.waitForTimeout(400); const o = await page.isVisible('#m-weather .sheet'); await page.keyboard.press('Escape'); await page.waitForTimeout(400); if (await page.isVisible('#m-weather .sheet')) await page.evaluate(() => DAYMATE.UI && DAYMATE.UI.closeModal && DAYMATE.UI.closeModal('m-weather')); return o; })());
@@ -57,7 +57,7 @@ async function boot(browser, vp, theme, seed = true) {
       ok(`${tag}: overview numbers still update`, /\d/.test(await page.textContent('#ovRemaining')) && /%/.test(await page.textContent('#ovPct')));
       // widget settings still hide/show
       await page.evaluate(() => { location.hash = '#/more/appearance'; }); await page.waitForTimeout(300);
-      for (const sel of ['[data-action="weather-toggle-home"]', '[data-action="hub-pref"][data-k="showSchedule"]', '[data-action="hub-pref"][data-k="showShopping"]']) { const b = await page.$(sel); if (b) { await b.click(); await page.waitForTimeout(100); } }
+      for (const sel of ['weather', 'schedule', 'shopping'].map((w) => `[data-action="hw-toggle"][data-id="${w}"]`)) { const b = await page.$(sel); if (b) { await b.click(); await page.waitForTimeout(100); } }
       await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(300);
       ok(`${tag}: widget settings hide weather, schedule and shopping`, await page.evaluate(() => ['.wxsec', '[aria-labelledby="schedHeading"]', '[aria-labelledby="shopHeading"]'].every((s) => { const e = document.querySelector(s); return !e || e.hidden || getComputedStyle(e).display === 'none'; })));
       const promo = await page.textContent('.promo'); ok(`${tag}: Premium card no longer says "coming soon"`, !/coming soon/i.test(promo), promo);

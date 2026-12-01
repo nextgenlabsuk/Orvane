@@ -8,6 +8,8 @@ import { initAssistant } from './assistant.js';
 import { initBilling } from './billing.js';
 import { initAds } from './ads.js';
 import { initTheme } from './theme.js';
+import { initLook } from './look.js';
+import { initHomeWidgets } from './homewidgets.js';
 import { initDashboard } from './dashboard.js';
 import { initWeather } from './weather.js';
 import { initSettingsHub } from './settings.js';
@@ -23,6 +25,7 @@ const ready = () => (window.DAYMATE ? Promise.resolve(window.DAYMATE)
 
 ready().then((DM) => {
   try { initTheme(DM); } catch (err) { console.error('[DAYMATE] Appearance failed to start:', err); }
+  try { initLook(DM); } catch (err) { console.error('[DAYMATE] Personalisation failed to start:', err); }
   try { initDashboard(DM); } catch (err) { console.error('[DAYMATE] Dashboard failed to start:', err); }
   try { initWeather(DM); } catch (err) { console.error('[DAYMATE] Weather failed to start:', err); }
   try { initPlanner(DM); } catch (err) { console.error('[DAYMATE] Planner failed to start:', err); }
@@ -39,5 +42,6 @@ ready().then((DM) => {
   try { initShopping(DM); } catch (err) { console.error('[DAYMATE] Shopping upgrade failed to start:', err); }
   try { initShoplists(DM); } catch (err) { console.error('[DAYMATE] Saved lists failed to start:', err); }
   try { initQuickAdd(DM); } catch (err) { console.error('[DAYMATE] Quick Add failed to start:', err); }
+  try { initHomeWidgets(DM); } catch (err) { console.error('[DAYMATE] Home dashboard layout failed to start:', err); }
   try { initAuth(DM); } catch (err) { console.error('[DAYMATE] Accounts failed to start:', err); }
 }).catch((err) => console.error('[DAYMATE] Part 2 failed to start:', err));

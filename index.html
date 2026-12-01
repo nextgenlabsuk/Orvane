@@ -23,7 +23,8 @@
   <script>/* Apply the saved appearance before first paint (no flash). Kept in step by js/theme.js. */
     (function () { try { var p = localStorage.getItem('daymate:theme'); var l = p === 'light' || (p !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
       var r = document.documentElement; r.dataset.theme = l ? 'light' : 'dark';
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', l ? '#f3f6fc' : '#0a1230'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', l ? 'light' : 'dark'); } catch (e) { document.documentElement.dataset.theme = 'dark'; } })();
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', l ? '#f3f6fc' : '#0a1230'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', l ? 'light' : 'dark');
+      var k = JSON.parse(localStorage.getItem('daymate:look') || 'null'); if (k && k.css) { var c = k.css[l ? 'light' : 'dark'] || {}; for (var n in c) r.style.setProperty(n, c[n]); r.dataset.palette = k.p; r.dataset.bg = k.bg; if (c['--navy-900']) document.querySelector('meta[name="theme-color"]').setAttribute('content', c['--navy-900']); } } catch (e) { document.documentElement.dataset.theme = 'dark'; } })();
   </script>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assistant.css">
@@ -75,6 +76,7 @@
   </svg>
 
   <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-scene" aria-hidden="true"></div>
 
   <div class="app" id="app">
 
@@ -527,6 +529,32 @@
         </div>
       </div>
       <div class="sheet__scroll" id="slBody"></div>
+    </section>
+  </div>
+
+  <!-- Home dashboard: edit bar + widget library -->
+  <div class="hw-bar" id="hwBar" hidden role="region" aria-label="Editing your dashboard">
+    <p class="hw-bar__help" id="hwHelp">Drag the handle to reorder, or use the arrows. Nothing changes until you tap Save.</p>
+    <div class="hw-bar__btns">
+      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-library">Add widgets</button>
+      <button type="button" class="btn btn--ghost btn--sm" id="hwPreview" data-action="hw-preview" aria-pressed="false">Preview</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-reset-draft">Reset</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-cancel">Cancel</button>
+      <button type="button" class="btn btn--primary btn--sm" data-action="hw-save">Save</button>
+    </div>
+    <p class="sr-only" id="hwLive" role="status" aria-live="polite"></p>
+  </div>
+  <div class="modal" id="m-widgets" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="hwLibTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="hwLibTitle">Add widgets</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__scroll" id="hwLibBody"></div>
     </section>
   </div>
 

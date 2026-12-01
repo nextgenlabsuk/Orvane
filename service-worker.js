@@ -6,7 +6,7 @@
    IMPORTANT: bump VERSION every time you deploy changed files. That creates
    a fresh cache and tells installed copies of the app that an update exists.
    ========================================================================== */
-const VERSION = 'v0.20.0';
+const VERSION = 'v0.21.0';
 const CACHE = `daymate-${VERSION}`;
 
 const APP_SHELL = [
@@ -42,6 +42,10 @@ const APP_SHELL = [
   './js/quickadd.js',
   './js/shoplists.js',
   './js/shoplists-logic.js',
+  './js/look.js',
+  './js/look-logic.js',
+  './js/homewidgets.js',
+  './js/widgets-logic.js',
   './js/routines.js',
   './js/routines-logic.js',
   './js/shopping.js',

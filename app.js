@@ -33,7 +33,7 @@
   const APP = {
     name: 'DAYMATE',
     tagline: 'Your Life, Better Organised.',
-    version: '0.20.0',
+    version: '0.21.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -258,6 +258,21 @@
     });
     return { name, repeat, days, time: typeof r.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) ? r.time : '', steps, paused: r.paused === true, log };
   }
+  /** Theme / background / Home layout preferences. Structural clean-up only (the full validation lives in js/look-logic.js and js/widgets-logic.js,
+      which app.js can't import): a plain JSON object with known keys and small values, capped well under the database's 4KB limit. */
+  function personalisationNormalise(p) {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return {};
+    const out = {};
+    ['mode', 'palette', 'bg'].forEach((k) => { if (typeof p[k] === 'string' && /^[a-z]{1,20}$/.test(p[k])) out[k] = p[k]; });
+    if (typeof p.accent === 'string' && (p.accent === '' || /^#[0-9a-fA-F]{6}$/.test(p.accent))) out.accent = p.accent.toLowerCase();
+    const l = p.layout;
+    if (l && typeof l === 'object' && !Array.isArray(l)) {
+      const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && /^[a-z]{1,20}$/.test(x)).slice(0, 40) : []);
+      const sizes = {}; if (l.sizes && typeof l.sizes === 'object') Object.keys(l.sizes).slice(0, 40).forEach((k) => { if (/^[a-z]{1,20}$/.test(k) && ['s', 'm', 'l'].includes(l.sizes[k])) sizes[k] = l.sizes[k]; });
+      out.layout = { order: ids(l.order), hidden: ids(l.hidden), sizes };
+    }
+    return JSON.stringify(out).length <= 3000 ? out : {};
+  }
   const cleanText = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
   const cleanMultiline = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
@@ -320,7 +335,7 @@
     function blank() {
       return {
         schemaVersion: APP.schemaVersion,
-        settings: { name: '', onboarded: false, premiumInterest: false, memoryPaused: true, notify: { ...NOTIFY_DEFAULTS, leadMinutes: [0] }, updatedAt: '' },
+        settings: { name: '', onboarded: false, premiumInterest: false, memoryPaused: true, personalisation: {}, notify: { ...NOTIFY_DEFAULTS, leadMinutes: [0] }, updatedAt: '' },
         tasks: [],
         reminders: [],
         shopping: [],
@@ -363,6 +378,7 @@
       s.settings.premiumInterest = set.premiumInterest === true;
       s.settings.memoryPaused = set.memoryPaused !== false;       // paused unless explicitly switched on
       s.settings.notify = sanitizeNotify(set.notify);
+      s.settings.personalisation = personalisationNormalise(set.personalisation);
       s.settings.updatedAt = optStamp(set.updatedAt);
 
       if (Array.isArray(raw.tasks)) {

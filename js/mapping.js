@@ -148,7 +148,7 @@ export function settingsToRows(settings, timezone) {
   const stamp = settings.updatedAt || new Date().toISOString();
   return {
     profile: { display_name: settings.name || '', timezone, updated_at: stamp },
-    prefs: { onboarded: !!settings.onboarded, premium_interest: !!settings.premiumInterest, memory_collection_paused: settings.memoryPaused !== false, updated_at: stamp },
+    prefs: { onboarded: !!settings.onboarded, premium_interest: !!settings.premiumInterest, memory_collection_paused: settings.memoryPaused !== false, personalisation: settings.personalisation && Object.keys(settings.personalisation).length ? settings.personalisation : null, updated_at: stamp },
     notify: {
       push_enabled: !!n.push, tasks_enabled: !!n.tasks, appointments_enabled: !!n.appointments, reminders_enabled: !!n.reminders, bills_enabled: !!n.bills,
       lead_minutes: n.leadMinutes, default_time: n.defaultTime, morning_summary_enabled: !!n.morningSummary, morning_summary_time: n.morningTime,
@@ -164,6 +164,7 @@ export function rowsToSettings({ profile, prefs, notify }, current) {
     out.onboarded = !!prefs.onboarded || !!(profile && profile.display_name);
     out.premiumInterest = !!prefs.premium_interest;
     out.memoryPaused = prefs.memory_collection_paused !== false;
+    if (prefs.personalisation && typeof prefs.personalisation === 'object' && !Array.isArray(prefs.personalisation)) out.personalisation = prefs.personalisation;   // null = never customised: keep what this device has
   }
   if (notify) {
     out.notify = {
