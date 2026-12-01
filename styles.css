@@ -1374,10 +1374,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .hh-badge--overdue { color: #fff; background: rgba(255, 61, 107, 0.55); border-color: rgba(255, 61, 107, 0.7); }
 .hh-badge--today { color: var(--on-accent); background: var(--sel-bg); }
 .hh-badge--soon { color: var(--on-accent); background: rgba(255, 181, 77, 0.28); border-color: rgba(255, 181, 77, 0.55); }
-.hh-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hh-notes { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) { .hh-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hh-note__btn strong { line-height: 1.3; }
 .hh-note__btn { display: grid; gap: 4px; align-content: start; width: 100%; height: 100%; min-height: 84px; padding: 12px 14px; text-align: left; font: inherit; color: inherit; border-radius: 16px; background: var(--inset); border: 1px solid var(--line); box-shadow: var(--shadow-soft); cursor: pointer; }
 .hh-note__btn strong { overflow-wrap: anywhere; }
-.hh-note__btn span { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+.hh-note__btn span { font-size: 13.5px; line-height: 1.45; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
 .hh-note__empty { font-style: italic; color: var(--faint) !important; }
 .hh-empty { display: grid; gap: 12px; }
 .hh-empty p { margin: 0; color: var(--muted); font-size: 14.5px; }
@@ -1450,7 +1452,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .wb-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .wb-notes button { display: grid; gap: 4px; width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: inherit; border-radius: 16px; background: var(--inset); border: 1px solid var(--line); box-shadow: var(--shadow-soft); cursor: pointer; }
 .wb-notes small { font-size: 12px; font-weight: 650; color: var(--muted); }
-.wb-notes span { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.wb-notes span { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; line-height: 1.5; }
 .wb-empty { margin: 0; }
 .wb-empty p { margin: 0; color: var(--muted); font-size: 14.5px; }
 .wb-foot { display: grid; gap: 10px; justify-items: start; }
@@ -1557,3 +1559,46 @@ body.is-locked .qa-fab, body.ai-open .qa-fab, body:has(#consentBanner:not([hidde
 .slitem__main small { width: 100%; color: var(--muted); font-size: 12px; }
 @media (max-width: 340px) { .slcard { flex-basis: 92%; } }
 #slBody .sheet__actions { padding-inline: 0; margin-top: 10px; border-top: 0; background: none; }
+
+/* ---------- Wellbeing routines ---------- */
+.rt-card { display: grid; gap: 14px; padding: 16px; }
+.wb-ico--rt { background: linear-gradient(145deg, var(--blue), var(--cyan)); }
+.rt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rt { display: grid; gap: 10px; padding: 12px 14px; border-radius: 18px; background: var(--inset); border: 1px solid var(--line); min-width: 0; }
+.rt.is-complete { border-color: var(--blue-400); }
+.rt.is-paused { opacity: 0.75; }
+.rt__top { display: block; width: 100%; padding: 0; margin: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; min-height: 44px; }
+.rt__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.rt__name { display: grid; gap: 2px; min-width: 0; }
+.rt__name strong { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.rt__name small { font-size: 12.5px; color: var(--muted); }
+.rt__count { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(var(--ov), 0.08); }
+.rt__count .icon { width: 14px; height: 14px; stroke-width: 3; }
+.rt__count.is-done { color: var(--on-accent); background: var(--grad-accent); }
+.rt-bar { height: 8px; border-radius: 4px; background: rgba(var(--ov), 0.1); overflow: hidden; }
+.rt-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--blue), var(--cyan)); transition: width 0.3s var(--ease); }
+.rt-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rt-step { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 2px 4px; }
+.rt-step span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; font-size: 15px; }
+.rt-step.is-done span { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.rt-step--plain { min-height: 34px; padding-left: 8px; color: var(--muted); }
+.rt__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rt-del { color: var(--high); }
+.rt-card__foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.rt-card__foot .btn { text-decoration: none; }
+.rt-hist { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.rt-dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(var(--ov), 0.12); border: 1.5px solid transparent; }
+.rt-dot.is-done { background: var(--blue); }
+.rt-dot.is-part { background: linear-gradient(90deg, var(--blue) 50%, rgba(var(--ov), 0.12) 50%); }
+.rt-dot.is-miss { background: transparent; border-color: var(--faint); }
+.rt-dot.is-off { opacity: 0.35; width: 8px; height: 8px; }
+.rt-pagehead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rt-title { margin: 4px 0 0; font-size: 24px; font-weight: 780; letter-spacing: -0.02em; }
+.rt-empty { display: grid; gap: 12px; justify-items: start; padding: 20px 16px; }
+.rt-empty h2 { margin: 0; font-size: 20px; }
+.rt-edsteps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.rt-edsteps li { display: flex; gap: 6px; align-items: center; }
+.rt-edsteps .input { flex: 1; min-width: 0; }
+.rt-days { margin-top: 8px; }
+.chip[aria-pressed="true"] { background: var(--grad-accent); color: var(--on-accent); border-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .rt-bar i { transition: none; } }

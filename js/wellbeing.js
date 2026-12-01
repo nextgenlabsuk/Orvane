@@ -6,12 +6,15 @@
    ========================================================================== */
 import { MOODS, HABIT_STARTERS, LIMITS, DEFAULT_GOALS, entryFor, duplicatesOf, habits, notes, today as todayView, history, fmtSleep, splitSleep, moodLabel, normalise, rounded } from './wellbeing-logic.js';
 import { getPref, setPref } from './prefs.js';
+import { initRoutines } from './routines.js';
 
 export function initWellbeing(DM) {
   const { Store, UI, Modal } = DM;
   const { $, esc, icon, cleanText, cleanMultiline, todayStr, plural } = DM.helpers;
   const form = $('#wbForm');
   if (!form) return;
+  let rt = { card: () => '', page: () => '', isPage: () => false };
+  try { rt = initRoutines(DM); } catch (err) { console.error('[DAYMATE] Routines failed to start:', err); }
   let sheet = null;                                  // { mode, id }
   const col = () => Store.state.wellbeing;
   const clampInt = (v, [lo, hi], d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
@@ -66,6 +69,7 @@ export function initWellbeing(DM) {
   }
 
   function render(host) {
+    if (rt.isPage()) { host.innerHTML = rt.page(); return; }
     const day = todayStr();
     const t = todayView(col(), day);
     const hs = habits(col());
@@ -77,6 +81,7 @@ export function initWellbeing(DM) {
     const nts = notes(col());
     const noteList = nts.length ? `<ul class="wb-notes">${nts.slice(0, 20).map((n) => `<li data-id="${esc(n.id)}"><button type="button" data-action="wb-note-edit" aria-label="Edit note from ${esc(fmtDay(n.day, { day: 'numeric', month: 'short' }))}"><small>${esc(fmtDay(n.day, { weekday: 'short', day: 'numeric', month: 'short' }))}</small><span>${esc(n.text)}</span></button></li>`).join('')}</ul>${nts.length > 20 ? `<p class="fine">Showing your latest 20 notes.</p>` : ''}` : `<div class="card wb-empty"><p>A private place to jot down how things are going. Only you can see it.</p></div>`;
     host.innerHTML = `<div class="wb">
+      ${rt.card()}
       <section class="card wb-today" aria-label="Today">
         <div class="wb-today__top"><span class="wb-ico">${icon('heart')}</span><div><h2>How are you today?</h2><p>${esc(fmtDay(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div></div>
         <div class="wb-moods" role="group" aria-label="Mood">${moodRow}</div>
