@@ -1688,3 +1688,10 @@ body.is-editing-home .main { padding-bottom: 190px; }
 /* Settings rows: long value text must never widen the row on small phones */
 .row__val { flex: 0 1 auto; min-width: 0; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
 @media (max-width: 360px) { .row__val { display: none; } }
+
+/* Brand logo: one image per theme (dark-background and light-background versions of the same logo) */
+.logo { display: inline-flex; line-height: 0; }
+.logo img { display: block; height: auto; max-width: 100%; }
+.logo .on-light { display: none; }
+:root[data-theme="light"] .logo .on-dark { display: none; }
+:root[data-theme="light"] .logo .on-light { display: block; }
