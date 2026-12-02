@@ -123,7 +123,7 @@ export function initPlanner(DM) {
           </span>
         </button>
         ${icon('chevron', 'pl-chev')}
-        ${r.type === 'event' ? locHtml(it.location) : ''}
+        ${r.type === 'event' ? locHtml(it.location) + DM.helpers.apptHtml(it) : ''}
       </li>`;
   }
 

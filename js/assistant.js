@@ -40,11 +40,15 @@ const STARTERS = [
   { label: 'Create a shopping list', fill: 'Add to my shopping list: ' },
 ];
 
+const EDIT_FIELDS = ['title', 'time', 'organisation', 'building', 'location', 'phone', 'parking', 'note'];
+
 export function initAssistant(DM) {
   const { Store, Account, UI, confirmDialog, CATEGORIES, PRIORITY_LABEL } = DM;
   // Waits for a tap: an appointment with an address, anything the server flagged (deletes, wellbeing), and — checked again here — every wellbeing write.
   const isWellbeing = (p) => WELLBEING_KINDS.includes(p.kind) || (p.target && p.target.kind === 'habit');
-  const needsConfirm = (p) => p.requires_confirm === true || isWellbeing(p) || ((p.op || 'add') === 'add' && p.kind === 'event' && !!p.location);
+  // A pasted appointment (address, phone, parking, organisation or building) is shown as an editable preview and never added until the person taps Add.
+  const isRich = (p) => (p.op || 'add') === 'add' && p.kind === 'event' && !!(p.location || p.phone || p.parking || p.organisation || p.building);
+  const needsConfirm = (p) => p.requires_confirm === true || isWellbeing(p) || isRich(p);
   const { $, esc, icon, plural, todayStr, parseDate, isValidDate, isValidTime, cleanText, safeLS, nowISO } = helpers(DM);
   const ui = {
     mode: 'loading', consent: null, convId: '', messages: [], busy: false, history: null, showHistory: false, skipped: new Set(), memDone: new Set(),
@@ -198,6 +202,12 @@ export function initAssistant(DM) {
         if (ch.priority && col === 'tasks') patch.priority = ok(ch.priority, ['low', 'medium', 'high', 'urgent'], item.priority);
         if (ch.note && col === 'reminders') patch.note = cleanText(ch.note, 200);
         if (ch.location && col === 'reminders') patch.location = cleanText(ch.location, 200);
+        if (col === 'reminders' && item.kind === 'event') {
+          if (ch.phone) patch.phone = cleanText(ch.phone, 30);
+          if (ch.parking) patch.parking = cleanText(ch.parking, 300);
+          if (ch.organisation) patch.organisation = cleanText(ch.organisation, 80);
+          if (ch.building) patch.building = cleanText(ch.building, 80);
+        }
       }
       if (!Object.keys(patch).length) return fail('Nothing to change. Pick a date first.');
       const prev = {}; Object.keys(patch).forEach((k) => { prev[k] = item[k]; });
@@ -315,7 +325,8 @@ export function initAssistant(DM) {
     if (dupe) return { ok: true, text: 'That’s already in your planner' };
     const item = isTask
       ? Store.add('tasks', { title, priority, category, repeat, date, time, completed: false, completedOn: '', completedAt: '' })
-      : Store.add('reminders', { title, kind: ok(p.kind, ['event', 'reminder', 'bill'], 'reminder'), category, repeat, important: !!p.important, date, time, note: cleanText(p.note, 200), location: p.kind === 'event' ? cleanText(p.location, 200) : '', done: false });
+      : Store.add('reminders', { title, kind: ok(p.kind, ['event', 'reminder', 'bill'], 'reminder'), category, repeat, important: !!p.important, date, time, note: cleanText(p.note, 200), location: p.kind === 'event' ? cleanText(p.location, 200) : '',
+        organisation: p.kind === 'event' ? cleanText(p.organisation, 80) : '', building: p.kind === 'event' ? cleanText(p.building, 80) : '', phone: p.kind === 'event' ? cleanText(p.phone, 30) : '', parking: p.kind === 'event' ? cleanText(p.parking, 300) : '', done: false });
     return { ok: true, text: `Added “${title}” on ${dateLabel(date)}`, undo: () => Store.remove(col, item.id) };
   }
 
@@ -344,8 +355,9 @@ export function initAssistant(DM) {
   }
 
   /** Run action i of a message and remember the result (for the card and the Undo button). */
-  function apply(msgId, i, dateOverride, confirmed) {
-    const m = ui.messages.find((x) => x.id === msgId); const p = m && m.proposals && m.proposals[i];
+  function apply(msgId, i, dateOverride, confirmed, edits) {
+    const m = ui.messages.find((x) => x.id === msgId); const base = m && m.proposals && m.proposals[i];
+    const p = base && edits ? { ...base, ...edits } : base;   // the person's own edits from the preview win over the AI's text
     if (!p || isDone(msgId, i)) return null;
     let r;
     try { r = runAction(p, dateOverride, confirmed); } catch (err) { console.warn('[DAYMATE] AI action failed:', err); r = fail('Something went wrong with that one.'); }
@@ -406,6 +418,25 @@ export function initAssistant(DM) {
     } else if (op === 'add' && WELLBEING_KINDS.includes(p.kind)) {
       main = `<strong class="ai-prop__title">${esc(p.title)}</strong>
         <p class="ai-prop__when">${p.date && p.date !== todayStr() ? esc(dateLabel(p.date)) : 'Today'} · log in Wellbeing</p>`;
+    } else if (op === 'add' && isRich(p)) {
+      const f = (id, label, val, extra = '') => `<label class="ai-ed__f"><span>${label}</span>${extra.startsWith('area') ? `<textarea class="input" rows="2" data-f="${id}" maxlength="${extra.slice(4)}"${done ? ' disabled' : ''}>${esc(val || '')}</textarea>` : `<input class="input${id === 'date' ? ' ai-prop__date' : ''}" ${extra || 'type="text"'} data-f="${id}" value="${esc(val || '')}"${done ? ' disabled' : ''}>`}</label>`;
+      main = `<strong class="ai-prop__title">${icon('calendar')} Appointment to check</strong>
+        ${p.needs_clarification ? `<p class="ai-prop__q">${esc(p.needs_clarification)}</p>` : ''}
+        ${!p.time && !p.needs_clarification ? '<p class="ai-prop__q">No start time was given. Add one if you know it.</p>' : ''}
+        ${p.check_location ? `<p class="ai-prop__q">${esc(p.check_location)}</p>` : ''}
+        ${p.conflict ? `<p class="ai-prop__warn">${esc(p.conflict)}</p>` : ''}
+        <div class="ai-ed">
+          ${f('title', 'Title', p.title, 'type="text" maxlength="120"')}
+          ${f('date', 'Date', needsDate ? '' : p.date, `type="date" min="${todayStr()}"`)}
+          ${f('time', 'Start time', p.time, 'type="time"')}
+          ${f('organisation', 'Organisation', p.organisation, 'type="text" maxlength="80"')}
+          ${f('building', 'Building', p.building, 'type="text" maxlength="80"')}
+          ${f('location', 'Address', p.location, 'type="text" maxlength="200"')}
+          ${f('phone', 'Telephone', p.phone, 'type="tel" inputmode="tel" maxlength="30"')}
+          ${f('parking', 'Parking', p.parking, 'area300')}
+          ${f('note', 'Notes', p.note, 'area200')}
+        </div>
+        ${p.location ? `<div class="ai-loc"><p class="ai-prop__q">Check the address on the map, then add.</p>${DM.helpers.locHtml(p.location)}</div>` : ''}`;
     } else if (op === 'add') {
       main = `<strong class="ai-prop__title">${p.important ? '★ ' : ''}${esc(p.title)}</strong>
         ${needsDate
@@ -426,6 +457,11 @@ export function initAssistant(DM) {
       if (ch.repeat) lines.push(`${icon('repeat')} Repeats ${esc(ch.repeat)}`);
       if (ch.note) lines.push(t.kind === 'home_note' ? `Add to the note: “${esc(ch.note)}”` : `Note: ${esc(ch.note)}`);
       if (ch.location) lines.push(`${icon('pin')} Where: ${esc(ch.location)}`);
+      if (ch.phone) lines.push(`${icon('phone')} Telephone: ${esc(ch.phone)}`);
+      if (ch.parking) lines.push(`Parking: ${esc(ch.parking)}`);
+      if (ch.organisation) lines.push(`Organisation: ${esc(ch.organisation)}`);
+      if (ch.building) lines.push(`Building: ${esc(ch.building)}`);
+      if (ch.check_location) lines.push(`<em>${esc(ch.check_location)}</em>`);
       main = `<strong class="ai-prop__title">${esc(t.title || p.title)}</strong>
         ${whenLine(t) ? `<p class="ai-prop__was">Currently ${esc(whenLine(t))}</p>` : ''}
         ${op === 'update' ? `<p class="ai-prop__when">${lines.join('<br>') || ''}</p>` : ''}
@@ -538,7 +574,7 @@ export function initAssistant(DM) {
         ${ui.error ? `<p class="field__error ai-error" role="alert">${esc(ui.error)}</p>` : ''}
         <form class="ai-form" id="aiForm" novalidate>
           <label class="sr-only" for="aiInput">Message Daymate AI</label>
-          <textarea class="input" id="aiInput" rows="1" maxlength="1000" placeholder="Ask or tell Daymate AI something…" enterkeyhint="send" ${ui.busy ? 'disabled' : ''}></textarea>
+          <textarea class="input" id="aiInput" rows="1" maxlength="2500" placeholder="Ask or tell Daymate AI something…" enterkeyhint="send" ${ui.busy ? 'disabled' : ''}></textarea>
           <button type="submit" class="btn btn--primary ai-send" ${ui.busy ? 'disabled' : ''} aria-label="Send">${icon('send')}</button>
         </form>
         <p class="fine ai-note">${ui.plan === 'premium' ? 'Premium: smarter suggestions use your saved memories.' : 'Free plan: 10 messages a day. Premium allows 100 a day, memory-aware suggestions and a 30-day view.'} AI can make mistakes. Check dates.</p>`;
@@ -659,7 +695,9 @@ export function initAssistant(DM) {
     'ai-add': (el) => {
       const c = ctx(el); if (!c) return;
       const dateInput = c.li.querySelector('.ai-prop__date');
-      const r = apply(c.msg, c.i, dateInput ? dateInput.value : '', true);   // the tap is the confirmation
+      const edits = {}; c.li.querySelectorAll('[data-f]').forEach((f) => { if (EDIT_FIELDS.includes(f.dataset.f)) edits[f.dataset.f] = f.value; });
+      if (edits.time === '') edits.time = null;
+      const r = apply(c.msg, c.i, dateInput ? dateInput.value : '', true, Object.keys(edits).length ? edits : undefined);   // the tap is the confirmation
       if (r && r.ok) say(r.text, view('View'));
       else if (r) say(r.msg);
       DM.views.renderAll();

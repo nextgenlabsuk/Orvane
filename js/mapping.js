@@ -49,7 +49,7 @@ export function toRow(col, item, userId) {
         completed: !!item.completed, completed_on: orNull(item.completedOn), completed_at: orNull(item.completedAt), ...stamps };
     case 'reminders':
       if (item.kind === 'event') {
-        return { ...base, title: item.title, appt_date: item.date, appt_time: orNull(item.time), note: item.note || '', location: orNull(item.location), done: !!item.done,
+        return { ...base, title: item.title, appt_date: item.date, appt_time: orNull(item.time), note: item.note || '', location: orNull(item.location), organisation: orNull(item.organisation), building: orNull(item.building), phone: orNull(item.phone), parking: orNull(item.parking), done: !!item.done,
           category: item.category || 'personal', repeat_rule: item.repeat || '', important: !!item.important, ...stamps };
       }
       return { ...base, title: item.title, category: item.kind === 'bill' ? 'bill' : 'general',
@@ -83,7 +83,7 @@ export function fromRow(tbl, row) {
       return { ...common, title: row.title, priority: row.priority, category: row.category || 'personal', repeat: row.repeat_rule || '', date: row.due_date, time: hm(row.due_time),
         completed: !!row.completed, completedOn: row.completed_on || '', completedAt: row.completed_at ? iso(row.completed_at) : '' };
     case 'appointments':
-      return { ...common, title: row.title, kind: 'event', date: row.appt_date, time: hm(row.appt_time), note: row.note || '', location: row.location || '', done: !!row.done, tbl: 'appointments',
+      return { ...common, title: row.title, kind: 'event', date: row.appt_date, time: hm(row.appt_time), note: row.note || '', location: row.location || '', organisation: row.organisation || '', building: row.building || '', phone: row.phone || '', parking: row.parking || '', done: !!row.done, tbl: 'appointments',
         category: row.category || 'personal', repeat: row.repeat_rule || '', important: !!row.important };
     case 'reminders':
       return { ...common, title: row.title, kind: row.category === 'bill' ? 'bill' : 'reminder', date: row.remind_date, time: hm(row.remind_time),

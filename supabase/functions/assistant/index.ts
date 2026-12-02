@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_) { return json({ error: "bad_request" }, 400); }
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message) return json({ error: "empty_message" }, 400);
-  if (message.length > 1000) return json({ error: "too_long", max: 1000 }, 400);
+  if (message.length > 2500) return json({ error: "too_long", max: 2500 }, 400);
   const convIn = typeof body.conversationId === "string" && /^[0-9a-f-]{36}$/i.test(body.conversationId) ? body.conversationId : "";
 
   const provider = getProvider(Deno.env);
@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
   const parsed = parseModelJson(text);
   const reply = (parsed?.reply || "").trim().slice(0, 3000) || "Sorry, I couldn't put that together. Could you try rephrasing?";
   const proposals = parsed ? markConflicts(
-    sanitizeProposals(parsed.proposals, today, refs),
+    sanitizeProposals(parsed.proposals, today, refs, message),
     items.filter((i) => i.kind === "appointment" && !i.done && i.time).map((i) => ({ date: i.date, time: i.time, title: i.label })),
   ) : [];
 

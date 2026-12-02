@@ -33,7 +33,7 @@
   const APP = {
     name: 'DAYMATE',
     tagline: 'Your Life, Better Organised.',
-    version: '0.21.0',
+    version: '0.22.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -413,6 +413,7 @@
             time: isValidTime(r.time) ? r.time : '',
             note: cleanMultiline(r.note, 200),
             location: cleanText(r.location, 200),
+            organisation: cleanText(r.organisation, 80), building: cleanText(r.building, 80), phone: cleanText(r.phone, 30), parking: cleanText(r.parking, 300),
             category: CATEGORY_KEYS.includes(r.category) ? r.category : (r.kind === 'bill' ? 'bills' : 'personal'),
             repeat: REPEATS.includes(r.repeat) ? r.repeat : '',
             important: r.important === true,
@@ -891,7 +892,7 @@
     const items = [];
     Store.state.reminders.forEach((r) => {
       if (r.done) return;
-      items.push({ type: r.kind, id: r.id, title: r.title, date: r.date, time: r.time, note: r.note, location: r.kind === 'event' ? r.location : '', overdue: isReminderOverdue(r, today, hm) });
+      items.push({ type: r.kind, id: r.id, title: r.title, date: r.date, time: r.time, note: r.note, location: r.kind === 'event' ? r.location : '', organisation: r.organisation, building: r.building, phone: r.phone, parking: r.parking, overdue: isReminderOverdue(r, today, hm) });
     });
     Store.state.tasks.forEach((t) => {
       if (t.completed || t.date <= today) return;
@@ -921,9 +922,18 @@
     return `<div class="loc"><span class="loc__addr">${icon('pin')}<span>${esc(a)}</span></span>
       <span class="loc__btns"><a class="mapbtn" href="${esc(u.google)}" target="_blank" rel="noopener noreferrer" aria-label="Directions in Google Maps to ${esc(a)}" title="Google Maps">Google</a><a class="mapbtn mapbtn--apple" href="${esc(u.apple)}" target="_blank" rel="noopener noreferrer" aria-label="Directions in Apple Maps to ${esc(a)}" title="Apple Maps">Apple</a></span></div>`;
   }
+  /** The phone number as a tel: link target (digits and a leading +). */
+  const telHref = (ph) => { const t = String(ph || '').trim(); const d = t.replace(/[^\d]/g, ''); return d.length >= 7 ? `tel:${t.startsWith('+') ? '+' : ''}${d}` : ''; };
+  /** Call and Details buttons for an appointment that has structured details. Empty when it has none. */
+  function apptHtml(it) {
+    if (!it || (!it.phone && !it.parking && !it.organisation && !it.building)) return '';
+    const tel = telHref(it.phone);
+    return `<div class="appt-actions">${tel ? `<a class="mapbtn" href="${esc(tel)}" aria-label="Call ${esc(it.phone)}">${icon('phone')} Call</a>` : ''}<button type="button" class="mapbtn mapbtn--apple" data-action="appt-open" data-id="${esc(it.id)}" aria-label="Appointment details: ${esc(it.title)}">Details</button></div>`;
+  }
   function syncLocationField() {
     const f = $('#locationField'); if (!f) return;
     f.hidden = getRadio($('#reminderForm'), 'kind') !== 'event';
+    const d = $('#apptDetailsField'); if (d) d.hidden = f.hidden;
   }
 
   const kindLabel = (k) => (k === 'event' ? 'Appointment' : k === 'bill' ? 'Bill' : 'Reminder');
@@ -1078,7 +1088,7 @@
         </button>
         ${it.type === 'task' ? '' : `<button type="button" class="tick" data-action="toggle-reminder" aria-pressed="false" aria-label="Mark done: ${esc(it.title)}">${icon('check')}</button>`}
         <button type="button" class="icon-btn icon-btn--danger" data-action="${delAction}" aria-label="Delete: ${esc(it.title)}">${icon('trash')}</button>
-        ${it.type === 'event' ? locHtml(it.location) : ''}
+        ${it.type === 'event' ? locHtml(it.location) + apptHtml(it) : ''}
       </li>`;
   }
 
@@ -1505,6 +1515,8 @@
     $('#reminderTime').value = r ? r.time : '';
     $('#reminderNote').value = r ? r.note : '';
     $('#reminderLocation').value = r ? (r.location || '') : '';
+    $('#reminderOrg').value = r ? (r.organisation || '') : ''; $('#reminderBuilding').value = r ? (r.building || '') : '';
+    $('#reminderPhone').value = r ? (r.phone || '') : ''; $('#reminderParking').value = r ? (r.parking || '') : '';
     syncLocationField();
     $('#reminderCategory').value = r ? r.category : 'personal';
     $('#reminderRepeat').value = r ? r.repeat : '';
@@ -1533,8 +1545,11 @@
     const repeat = REPEATS.includes($('#reminderRepeat').value) ? $('#reminderRepeat').value : '';
     const important = $('#reminderImportant').checked;
     const location = kind === 'event' ? locationRaw : '';
-    if (form.dataset.id) Store.update('reminders', form.dataset.id, { title, kind, category, repeat, important, date, time, note, location, done: false });
-    else Store.add('reminders', { title, kind, category, repeat, important, date, time, note, location, done: false });
+    const ev = kind === 'event';
+    const organisation = ev ? cleanText($('#reminderOrg').value, 80) : '', building = ev ? cleanText($('#reminderBuilding').value, 80) : '';
+    const phone = ev ? cleanText($('#reminderPhone').value, 30) : '', parking = ev ? cleanText($('#reminderParking').value, 300) : '';
+    if (form.dataset.id) Store.update('reminders', form.dataset.id, { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false });
+    else Store.add('reminders', { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false });
     Modal.close('m-reminder');
   }
 
@@ -1933,7 +1948,7 @@
       APP, Store, Account, Entitlements, UI, Modal, confirmDialog,
       MEMORY_CATEGORIES, CATEGORIES, PRIORITY_LABEL, PRIORITY_RANK, REPEATS, NOTIF_TYPES, NOTIFY_DEFAULTS, FEATURES, COLLECTIONS, REMINDER_KINDS,
       helpers: { $, $$, esc, icon, plural, cleanText, cleanMultiline, uid, nowISO, pad, todayStr, nowHM, addDays, parseDate, toDateStr,
-                 dayLabel, longDate, isValidDate, isValidTime, isStandalone, isIOS, emptyState, kindLabel, kindIcon, safeLS, mapUrls, locHtml },
+                 dayLabel, longDate, isValidDate, isValidTime, isStandalone, isIOS, emptyState, kindLabel, kindIcon, safeLS, mapUrls, locHtml, apptHtml, telHref },
       storage: { localAdapter, userCacheKey, safeLS },
       views: { upcomingItems, isReminderOverdue, openPremium, openTaskSheet, openReminderSheet, renderAll },
       setPremiumRenderer(fn) { premiumRenderer = fn; },

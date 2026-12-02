@@ -86,7 +86,10 @@ export type ShopEntry = { name: string; quantity: string; category: string };
 
 export type Proposal = {
   op: string; kind: string; title: string; date: string | null; time: string | null; priority: string; category: string;
-  repeat: string; important: boolean; note: string; location: string; date_basis: string; needs_clarification: string | null; conflict: string | null;
+  repeat: string; important: boolean; note: string; location: string;
+  organisation: string; building: string; phone: string; parking: string;   // appointment details (event adds only)
+  check_location: string;                // non-empty = the address could not be matched to the person's text: they must check it
+  date_basis: string; needs_clarification: string | null; conflict: string | null;
   items: string[];                       // shopping: names to add
   entries: ShopEntry[];                  // shopping: the same items with a quantity and an aisle (validated)
   every: string;                         // chore: how often ("" = just once)
@@ -128,9 +131,72 @@ export function todayIn(tz: string, now = new Date()): string {
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 const oneOf = <T extends readonly string[]>(list: T, v: unknown, fallback: T[number]): T[number] => (typeof v === "string" && (list as readonly string[]).includes(v) ? v : fallback);
 
+/** ---- Appointment details: validation helpers (Calendar AI extraction) ---- */
+const UK_PC = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/gi;
+/** UK postcodes found in some text, normalised ("ls10 2ap" -> "LS10 2AP"). */
+export function ukPostcodes(text: unknown): string[] {
+  if (typeof text !== "string") return [];
+  return [...text.matchAll(UK_PC)].map((m) => `${m[1]} ${m[2]}`.toUpperCase());
+}
+const digitsOf = (s: string) => s.replace(/\D/g, "");
+const local = (d: string) => (d.startsWith("0044") ? "0" + d.slice(4) : d.startsWith("44") && d.length >= 12 ? "0" + d.slice(2) : d);
+/** A usable telephone number, or "". UK numbers are spaced the usual way (0113 350 2400); anything else is kept tidy but untouched. Never guesses. */
+export function cleanPhone(v: unknown): string {
+  if (typeof v !== "string") return "";
+  const raw = v.replace(/[^\d+()\-\s.]/g, " ").replace(/\s+/g, " ").trim();
+  const d = digitsOf(raw);
+  if (d.length < 7 || d.length > 15) return "";
+  const l = local(d);
+  if (/^0\d{10}$/.test(l) || (/^0\d{9}$/.test(l) && /^01/.test(l))) {
+    const cut = /^02/.test(l) ? [3, 4, 4] : /^07/.test(l) ? [5, 6] : /^0[389]/.test(l) || /^011\d|^01\d1/.test(l) ? [4, 3, 4] : [5, 6];
+    const out: string[] = []; let i = 0;
+    for (const n of cut) { out.push(l.slice(i, i + n)); i += n; }
+    if (i < l.length) out.push(l.slice(i));
+    return out.join(" ");
+  }
+  return raw.slice(0, 30);
+}
+const words = (s: string) => (s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
+/** Share of the meaningful words of `text` that really appear in `source` (0..1). Used to catch invented details. */
+export function grounding(text: string, source: string): number {
+  const w = [...new Set(words(text))]; if (!w.length) return 1;
+  const src = new Set(words(source));
+  return w.filter((x) => src.has(x)).length / w.length;
+}
+/** Keep an extracted detail only if it is really in what the person wrote. */
+function groundedText(v: unknown, n: number, source: string | undefined, min: number): string {
+  const t = clip(v, n); if (!t) return "";
+  return source === undefined || grounding(t, source) >= min ? t : "";
+}
+function groundedPhone(v: unknown, source: string | undefined): string {
+  const ph = cleanPhone(v); if (!ph) return "";
+  if (source === undefined) return ph;
+  const d = local(digitsOf(ph)); const all = local(digitsOf(source));
+  return digitsOf(source).includes(d) || all.includes(d) ? ph : "";
+}
+/** The address as the person wrote it. Dropped when its postcode is not in their text; flagged when it only partly matches. */
+function checkedLocation(v: unknown, source: string | undefined): { location: string; check: string } {
+  const loc = clip(v, 200); if (!loc) return { location: "", check: "" };
+  if (source === undefined) return { location: loc, check: "" };
+  const have = ukPostcodes(source); const want = ukPostcodes(loc);
+  if (want.some((pc) => !have.includes(pc))) return { location: "", check: "" };       // a postcode that was never written = invented
+  if (grounding(loc, source) < 0.4) return { location: "", check: "" };
+  return { location: loc, check: grounding(loc, source) < 0.75 ? "I wasn't sure about this address, so please check it." : "" };
+}
+const WD = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+/** "Wed 20 Jan" where the 20th is not a Wednesday in the chosen year: the person must say which they meant. */
+export function weekdayClash(source: string | undefined, date: string | null): string | null {
+  if (!source || !date) return null;
+  const day = Number(date.slice(8, 10)); const actual = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, day)).getUTCDay();
+  for (const m of source.matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?[\s,\-]*(\d{1,2})(?:st|nd|rd|th)?\b/gi)) {
+    if (Number(m[2]) === day && WD.indexOf(m[1].toLowerCase()) !== actual) return `You wrote ${m[0].trim()}, but ${weekdayName(date)} is the ${day}${["th", "st", "nd", "rd"][day % 10 > 3 || [11, 12, 13].includes(day) ? 0 : day % 10]}. Which date did you mean?`;
+  }
+  return null;
+}
+
 const blank = (): Proposal => ({
   op: "add", kind: "task", title: "", date: null, time: null, priority: "medium", category: "personal", repeat: "", important: false,
-  note: "", location: "", date_basis: "", needs_clarification: null, conflict: null, items: [], entries: [], every: "", value: null, requires_confirm: false,
+  note: "", location: "", organisation: "", building: "", phone: "", parking: "", check_location: "", date_basis: "", needs_clarification: null, conflict: null, items: [], entries: [], every: "", value: null, requires_confirm: false,
   target: null, changes: null, ask_date: false,
 });
 
@@ -142,7 +208,7 @@ const futureDate = (v: unknown, today: string): string | null => (isRealDate(v) 
 /** Turn the model's raw proposals into safe ones. Never invents a date or an item: anything doubtful becomes a question,
  *  and a reference to an item that was not in the context is dropped. Deletes and wellbeing writes always carry
  *  requires_confirm, so the app can never apply them without a tap. */
-export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap): Proposal[] {
+export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, source?: string): Proposal[] {
   if (!Array.isArray(raw)) return [];
   const out: Proposal[] = [];
   for (const r of raw.slice(0, 12)) {
@@ -187,7 +253,13 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap): P
           if (isValidTime(o.time)) ch.time = o.time;
           if (typeof o.priority === "string" && (PRIORITIES as readonly string[]).includes(o.priority) && k === "task") ch.priority = o.priority;
           const n = clip(o.note, 200); if (n && k !== "task") ch.note = n;
-          const loc = clip(o.location, 200); if (loc && k === "event") ch.location = loc;
+          if (k === "event") {
+            const lc = checkedLocation(o.location, source); if (lc.location) { ch.location = lc.location; if (lc.check) ch.check_location = lc.check; }
+            const ph = groundedPhone(o.phone, source); if (ph) ch.phone = ph;
+            const pk = groundedText(o.parking, 300, source, 0.4); if (pk) ch.parking = pk;
+            const og = groundedText(o.organisation, 80, source, 0.5); if (og) ch.organisation = og;
+            const bd = groundedText(o.building, 80, source, 0.5); if (bd) ch.building = bd;
+          }
           if (o.date !== undefined && o.date !== null && o.date !== "") {
             if (isRealDate(o.date) && o.date >= today && o.date <= addDays(today, 3660)) ch.date = o.date;
             else { p.ask_date = true; p.needs_clarification = "Which day should I move this to?"; }
@@ -285,14 +357,22 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap): P
       continue;
     }
     const time = isValidTime(o.time) ? o.time : null;
+    const isEvent = kind === "event";
+    const lc = isEvent ? checkedLocation(o.location, source) : { location: "", check: "" };
+    if (isEvent && date) { const clash = weekdayClash(source, date); if (clash) { date = null; question = clash; } }
     out.push({
       ...blank(), kind, title, date, time: date ? time : null,
+      organisation: isEvent ? groundedText(o.organisation, 80, source, 0.5) : "",
+      building: isEvent ? groundedText(o.building, 80, source, 0.5) : "",
+      phone: isEvent ? groundedPhone(o.phone, source) : "",
+      parking: isEvent ? groundedText(o.parking, 300, source, 0.4) : "",
+      check_location: lc.check,
       priority: oneOf(PRIORITIES, o.priority, "medium"),
       category: oneOf(CATEGORIES, o.category, kind === "bill" ? "bills" : "personal"),
       repeat: oneOf(REPEATS, o.repeat, ""),
       important: o.important === true,
       note: clip(o.note, 200),
-      location: kind === "event" ? clip(o.location, 200) : "",
+      location: lc.location,
       date_basis: clip(o.date_basis, 120),
       needs_clarification: date ? null : question,
     });
@@ -456,7 +536,14 @@ DATES (very important)
 - Dates are YYYY-MM-DD. Times are 24-hour HH:MM.
 
 LOCATIONS
-- For an appointment (kind "event"), if the person gave or pasted a place or address (for example an appointment letter or text message), put it in "location" exactly as written, including street, town and postcode. Never invent or guess an address: leave location null when none was given. Planner lines show an appointment's address after "@"; use it to answer "where is…?". DAYMATE shows the address with map buttons and asks the person to confirm it before adding.
+- For an appointment (kind "event"), when the person pastes or types an appointment letter, email, text or reminder, split it into fields instead of putting everything in one box:
+  - title: what it is, short ("Dental appointment"). organisation: the business or clinic ("Trinity House Orthodontic"). building: the building or site name if different ("Trinity House Leeds").
+  - location: ONLY the address where the appointment takes place, exactly as written, with street, town and postcode. If several addresses appear, the appointment address is the one for the appointment itself; a car park or "parking at" address belongs in parking, never in location.
+  - phone: the telephone number for the appointment, digits as written. parking: any parking instructions, in the person's words, kept short (include the car park address there). note: other useful details only (type of appointment, what to bring, an end time or length such as "Ends 12:00"); never repeat the fields above in it.
+  - Ignore signatures, marketing, legal text and anything else that is not about the appointment.
+  - Never invent or guess an address, phone number, parking detail, organisation or building: leave the field null when it was not given. If you are not sure which address is the appointment's, put needs_clarification asking the person, and leave location null.
+  - Dates: if the year is missing, use the next time that date occurs only when that is clear; if the format could be read two ways or the date is unclear, set date null and ask. Never change a date the person wrote. If no start time is given, leave time null and mention it in your reply.
+  - Planner lines show an appointment's address after "@"; use it to answer "where is…?". DAYMATE shows the fields for the person to review, edit and confirm before adding.
 
 Categories: personal, family, work, shopping, bills. Priority: low, medium (normal), high, urgent. repeat: "", daily, weekly, monthly, yearly (chores also fortnightly; key dates only yearly or monthly). Set important=true for birthdays/renewals.
 
@@ -506,6 +593,10 @@ export const RESPONSE_SCHEMA = {
           important: { type: "BOOLEAN", nullable: true },
           note: { type: "STRING", nullable: true },
           location: { type: "STRING", nullable: true },
+          organisation: { type: "STRING", nullable: true },
+          building: { type: "STRING", nullable: true },
+          phone: { type: "STRING", nullable: true },
+          parking: { type: "STRING", nullable: true },
           date_basis: { type: "STRING", nullable: true },
           needs_clarification: { type: "STRING", nullable: true },
         },

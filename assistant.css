@@ -256,3 +256,24 @@ button.seg__opt.is-on span { color: var(--on-accent); background: var(--sel-bg);
 .sw.is-on { background: var(--blue); } .sw.is-on::after { transform: translateX(20px); }
 @media (prefers-reduced-motion: reduce) { .sw, .sw::after { transition: none; } }
 @media (min-width: 900px) { .sp .rows { max-width: 640px; } }
+
+/* Appointment details: editable AI preview, action row and detail sheet */
+.ai-ed { display: grid; gap: 8px; margin-top: 8px; }
+.ai-ed__f { display: grid; gap: 3px; min-width: 0; }
+.ai-ed__f > span { font-size: 12px; font-weight: 650; color: var(--muted); }
+.ai-ed .input { min-height: 40px; width: 100%; max-width: 100%; font-size: 15px; }
+.ai-ed textarea.input { resize: vertical; }
+.appt-actions { flex-basis: 100%; order: 21; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.appt-actions .mapbtn .icon { width: 14px; height: 14px; margin-right: 4px; }
+.timeline__item > .appt-actions { grid-column: 3; }
+.ad-title { margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.ad-when { display: flex; align-items: center; gap: 6px; margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
+.ad-when .icon { width: 16px; height: 16px; }
+.ad-sec { margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(160deg, var(--card-a), var(--card-b)); border: 1px solid var(--line); }
+.ad-sec h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.ad-sec p { margin: 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.ad-sec p + p { margin-top: 6px; }
+.ad-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
+.ad-btns .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; text-decoration: none; }
+.ad-btns .btn .icon { width: 16px; height: 16px; }
+.ad-foot { display: grid; }
