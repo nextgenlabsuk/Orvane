@@ -80,6 +80,22 @@
   <div class="bg-glow" aria-hidden="true"></div>
   <div class="bg-scene" aria-hidden="true"></div>
 
+  <!-- ============ LOG-IN GATE: covers the app until someone is signed in (see js/auth.js, CONFIG.requireLogin) ============ -->
+  <div class="gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="gate__card">
+      <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="220" height="54"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="220" height="54"></span>
+      <h1 id="gateTitle">Your day. Organised.</h1>
+      <p class="gate__lead" id="gateLead">Log in to open DAYMATE, or create a free account in under a minute.</p>
+      <div class="gate__actions" id="gateActions" hidden>
+        <button type="button" class="btn btn--primary" data-action="open-auth" data-mode="signin">Log in</button>
+        <button type="button" class="btn btn--ghost" data-action="open-auth" data-mode="signup">Create free account</button>
+      </div>
+      <p class="gate__status" id="gateStatus" role="status"></p>
+      <button type="button" class="btn btn--ghost" id="gateRetry" hidden>Try again</button>
+      <p class="gate__fine"><button type="button" class="link-btn" data-action="install-app" id="gateInstall">Install DAYMATE</button><span aria-hidden="true"> · </span><a href="../privacy.html">Privacy</a><span aria-hidden="true"> · </span><a href="../terms.html">Terms</a></p>
+    </div>
+  </div>
+
   <div class="app" id="app">
 
     <!-- ============ NAVIGATION: bottom tab bar on mobile, sidebar on desktop ============ -->

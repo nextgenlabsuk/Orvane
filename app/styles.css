@@ -1698,3 +1698,16 @@ body.is-editing-home .main { padding-bottom: 190px; }
 
 /* Appointment detail fields: breathing room between each label and the box above it */
 #apptDetailsField .input + .field__label { margin-top: 14px; }
+
+/* Log-in gate: a full-screen page shown instead of the app until someone is signed in */
+.gate { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow-y: auto; padding: calc(24px + var(--safe-t)) 24px calc(24px + var(--safe-b));
+  background: radial-gradient(120% 80% at 50% 0%, rgba(47, 107, 255, 0.28), transparent 60%), var(--navy-900, #0a1230); }
+.gate[hidden] { display: none; }
+.gate__card { width: 100%; max-width: 380px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.gate__card .logo { margin-bottom: 8px; }
+.gate h1 { margin: 6px 0 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+.gate__lead { margin: 0; color: var(--muted); max-width: 32ch; }
+.gate__actions { display: grid; gap: 10px; width: 100%; margin-top: 8px; }
+.gate__status { margin: 0; min-height: 1.2em; color: var(--muted); font-size: 14px; }
+.gate__fine { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
+.gate__fine a, .gate__fine .link-btn { color: var(--blue-400); }

@@ -7,7 +7,7 @@ const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); (f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res));
 });
 const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 const FAKE_SDK = `
@@ -28,8 +28,8 @@ async function newPage(browser, base, { configured }) {
   await ctx.route(/supabase\.co|googletagmanager/, (r) => r.abort());
   await ctx.route(/pagead2\.googlesyndication\.com/, (r) => { adReq.push(r.request().url()); r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }); });
   await ctx.route(/cdn\.jsdelivr\.net/, (r) => { cdn.push(r.request().url()); r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_SDK }); });
-  if (!configured) await ctx.route('**/js/config.js', async (r) => { const body = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'); r.fulfill({ status: 200, contentType: 'text/javascript', body: body.replace(/webPublicKey: '[^']*'/, "webPublicKey: ''") }); });
-  if (configured) await ctx.route('**/js/config.js', async (r) => { const body = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'); r.fulfill({ status: 200, contentType: 'text/javascript', body: CONFIGURED(body) }); });
+  if (!configured) await ctx.route('**/js/config.js', async (r) => { const body = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'); r.fulfill({ status: 200, contentType: 'text/javascript', body: body.replace('requireLogin: true', 'requireLogin: false').replace(/webPublicKey: '[^']*'/, "webPublicKey: ''") }); });
+  if (configured) await ctx.route('**/js/config.js', async (r) => { const body = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'); r.fulfill({ status: 200, contentType: 'text/javascript', body: CONFIGURED(body.replace('requireLogin: true', 'requireLogin: false')) }); });
   await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);

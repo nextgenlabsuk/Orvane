@@ -1656,6 +1656,8 @@
 
   function maybeWelcome() {
     if (Store.state.settings.onboarded || ui.welcomed) return;
+    const gate = document.getElementById('authGate');
+    if (gate && !gate.hidden) { setTimeout(maybeWelcome, 700); return; }      // the log-in page comes first
     ui.welcomed = true;
     $('#welcomeName').value = '';
     Modal.open('m-welcome', { focus: '#welcomeName' });

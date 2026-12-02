@@ -8,6 +8,7 @@ import { session } from './session.js';
 import { createSync } from './sync.js';
 import { detectLocalData, migrate, skipKey } from './migration.js';
 import * as push from './push.js';
+import { CONFIG } from './config.js';
 
 const MIN_PASSWORD = 8;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -270,19 +271,44 @@ export function initAuth(DM) {
   DM.onSettingsOpen(renderAccountSection);
   DM.onRender(() => { if (Modal.isOpen('m-settings')) renderAccountSection(); });
 
+  /* ----------------------------- log-in gate ----------------------------- */
+  // The app is closed until someone is signed in. A person who was signed in before (a hint on this device) goes straight in,
+  // so DAYMATE still opens offline. The gate is only a front door: your data is protected by your account, not by this screen.
+  const gateEl = $('#authGate');
+  const gateOn = () => CONFIG.requireLogin !== false && Account.configured;
+  const gate = { phase: 'checking', opened: false };
+  function applyGate() {
+    if (!gateEl) return;
+    const up = gateOn() && !Account.user && (gate.phase !== 'checking' || !readHint());
+    const phase = !Account.authResolved && gate.phase !== 'offline' ? 'checking' : gate.phase === 'offline' ? 'offline' : 'login';
+    gateEl.hidden = !up;
+    const app = $('#app'); if (app) app.inert = up;
+    document.documentElement.classList.toggle('is-gated', up);
+    if (!up) { gate.opened = false; return; }
+    $('#gateActions').hidden = phase !== 'login';
+    $('#gateRetry').hidden = phase !== 'offline';
+    $('#gateStatus').textContent = phase === 'checking' ? 'Loading…' : phase === 'offline' ? 'Couldn’t reach DAYMATE. Check your connection. You need to be online to log in.' : '';
+    $('#gateLead').hidden = phase === 'offline';
+    if (phase === 'login' && !gate.opened && !Modal.isOpen('m-auth') && !Modal.isOpen('m-migrate')) { gate.opened = true; openAuth('signin'); }
+  }
+  DM.onRender(applyGate);
+  $('#gateRetry').addEventListener('click', () => { gate.phase = 'checking'; applyGate(); window.dispatchEvent(new Event('online')); });
+  applyGate();
+
   /* ----------------------------- start ----------------------------- */
   (async function boot() {
     const hint = readHint();
     if (!Account.configured) {
       if (hint) await onSignedOutLocal({ wipeCache: false });     // config removed: fall back to device data, keep the cache
       Account.set({ authResolved: true });
+      applyGate();
       return;
     }
     if (hint) { Store.setTracking(true); Account.set({ user: { id: hint.id, email: hint.email || '' }, syncState: 'syncing' }); }   // show their cached data straight away
     const start = async () => {
       let client;
       try { client = await getClient(); }
-      catch (err) { if (hint) Account.set({ syncState: 'offline' }); else Account.set({ authResolved: true }); window.addEventListener('online', start, { once: true }); return; }
+      catch (err) { if (hint) Account.set({ syncState: 'offline' }); else { gate.phase = 'offline'; Account.set({ authResolved: true }); applyGate(); } window.addEventListener('online', start, { once: true }); return; }
       session.client = client;
       client.auth.onAuthStateChange((event, sess) => {
         // Don't call Supabase from inside this callback synchronously: defer.
@@ -297,7 +323,7 @@ export function initAuth(DM) {
       if (error && hint) { Account.set({ syncState: 'offline' }); return; }
       if (data && data.session) { if (!session.sync) await onSignedIn(data.session.user); }
       else if (hint) await onSignedOutLocal({ wipeCache: false });         // session expired/revoked: keep their cache for next sign-in
-      else Account.set({ authResolved: true });
+      else { gate.phase = 'login'; Account.set({ authResolved: true }); applyGate(); }
     };
     start();
   })();
