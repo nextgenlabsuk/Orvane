@@ -14,6 +14,7 @@ import { lookSettingsHtml, lookSummary } from './look.js';
 import { widgetsSettingsHtml } from './homewidgets.js';
 
 const RELEASES = [
+  ['0.22', 'Paste an appointment letter or text and Daymate AI fills in the title, organisation, address, telephone, parking and notes for you to check. Call, Maps and Copy address buttons.'],
   ['0.9', 'Settings hub, weather on Home, Google and Apple Maps buttons for appointments, appointment locations the AI can read from pasted text.'],
   ['0.8', 'Location & weather settings (postcode or town). Daymate AI can answer weather questions.'],
   ['0.7', 'AI memory suggestions you approve before anything is saved (Premium).'],

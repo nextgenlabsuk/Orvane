@@ -69,6 +69,8 @@
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></symbol>
       <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H18"/></symbol>
       <symbol id="i-device" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.8"/><path d="M11 18h2"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.4 4-2 1.4a11 11 0 0 0 5.1 5.1l1.4-2 4 1.4v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.6 5.7 2 2 0 0 1 6.6 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
       <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
       <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
@@ -384,6 +386,16 @@
             <input class="input" id="reminderLocation" type="text" maxlength="200" placeholder="Address or postcode" autocomplete="street-address" enterkeyhint="done">
             <p class="field__hint">Shows Google Maps and Apple Maps directions buttons.</p>
           </div>
+          <div class="field" id="apptDetailsField" hidden>
+            <label class="field__label" for="reminderOrg">Organisation <span class="field__opt">(optional)</span></label>
+            <input class="input" id="reminderOrg" type="text" maxlength="80" placeholder="e.g. Trinity House Orthodontic" autocomplete="off">
+            <label class="field__label" for="reminderBuilding">Building <span class="field__opt">(optional)</span></label>
+            <input class="input" id="reminderBuilding" type="text" maxlength="80" placeholder="e.g. Trinity House Leeds" autocomplete="off">
+            <label class="field__label" for="reminderPhone">Telephone <span class="field__opt">(optional)</span></label>
+            <input class="input" id="reminderPhone" type="tel" maxlength="30" placeholder="e.g. 0113 350 2400" autocomplete="off" inputmode="tel">
+            <label class="field__label" for="reminderParking">Parking <span class="field__opt">(optional)</span></label>
+            <textarea class="input" id="reminderParking" rows="2" maxlength="300" placeholder="e.g. No onsite parking. Morrisons car park nearby."></textarea>
+          </div>
           <div class="field">
             <span class="field__label">When</span>
             <div class="chips">
@@ -600,6 +612,21 @@
           <button type="button" class="btn btn--primary" data-action="close-modal">Done</button>
         </div>
       </div>
+    </section>
+  </div>
+
+  <!-- Appointment details -->
+  <div class="modal" id="m-appt" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="apptTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="apptTitle">Appointment</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__scroll" id="apptBody"></div>
     </section>
   </div>
 

@@ -12,6 +12,7 @@ import { initLook } from './look.js';
 import { initHomeWidgets } from './homewidgets.js';
 import { initDashboard } from './dashboard.js';
 import { initWeather } from './weather.js';
+import { initAppt } from './appt.js';
 import { initSettingsHub } from './settings.js';
 import { initAvatar } from './avatar.js';
 import { initQuickAdd } from './quickadd.js';
@@ -27,6 +28,7 @@ ready().then((DM) => {
   try { initTheme(DM); } catch (err) { console.error('[DAYMATE] Appearance failed to start:', err); }
   try { initLook(DM); } catch (err) { console.error('[DAYMATE] Personalisation failed to start:', err); }
   try { initDashboard(DM); } catch (err) { console.error('[DAYMATE] Dashboard failed to start:', err); }
+  try { initAppt(DM); } catch (err) { console.error('[DAYMATE] Appointment details failed to start:', err); }
   try { initWeather(DM); } catch (err) { console.error('[DAYMATE] Weather failed to start:', err); }
   try { initPlanner(DM); } catch (err) { console.error('[DAYMATE] Planner failed to start:', err); }
   try { initAssistant(DM); } catch (err) { console.error('[DAYMATE] Assistant failed to start:', err); }

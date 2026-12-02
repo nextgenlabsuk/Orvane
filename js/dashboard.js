@@ -35,7 +35,7 @@ export function initDashboard(DM) {
   function todays() {
     const today = todayStr();
     const out = [];
-    Store.state.reminders.forEach((r) => { if (r.date === today) out.push({ type: r.kind, title: r.title, time: r.time, done: !!r.done, location: r.kind === 'event' ? r.location : '' }); });
+    Store.state.reminders.forEach((r) => { if (r.date === today) out.push({ type: r.kind, title: r.title, time: r.time, done: !!r.done, id: r.id, location: r.kind === 'event' ? r.location : '', organisation: r.organisation, building: r.building, phone: r.phone, parking: r.parking }); });
     Store.state.tasks.forEach((t) => { if (t.date === today && t.time) out.push({ type: 'task', title: t.title, time: t.time, done: !!t.completed }); });
     out.sort((a, b) => (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title));
     return out;
@@ -52,7 +52,7 @@ export function initDashboard(DM) {
             <span class="timeline__dot" aria-hidden="true"></span>
             <span class="timeline__card"><span class="timeline__ico">${icon(i.type === 'task' ? 'list' : kindIcon(i.type))}</span>
               <span class="timeline__txt"><strong>${esc(i.title)}</strong><small>${i.type === 'task' ? 'Task' : esc(kindLabel(i.type))}${n === nextIdx ? ' · Next up' : ''}</small></span></span>
-            ${i.type === 'event' ? locHtml(i.location) : ''}
+            ${i.type === 'event' ? locHtml(i.location) + DM.helpers.apptHtml(i) : ''}
           </li>`).join('')}</ol>${items.length > SCHED_MAX[sizeOf('schedule')] ? `<a class="link-btn" href="#/planner">${plural(items.length - SCHED_MAX[sizeOf('schedule')], 'more', 'more')} today</a>` : ''}`
       : `<div class="card mini-empty"><span class="mini-empty__ico">${icon('calendar-check')}</span><div><strong>Nothing scheduled today</strong><p>Enjoy the space, or ask Daymate AI to help plan your day.</p></div></div>`;
     sched.innerHTML = `<div class="section__head"><h2 id="schedHeading">Today’s schedule</h2><a class="chip-btn" href="#/planner">${icon('calendar')}Planner</a></div>${body}`;
