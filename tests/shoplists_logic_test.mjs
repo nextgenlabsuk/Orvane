@@ -1,6 +1,6 @@
 // Pure logic for saved shopping lists. Run: node tests/shoplists_logic_test.mjs
-import { nameKey, cleanItems, normaliseList, itemsFromShopping, uniqueName, planAdd, LIMITS } from '../js/shoplists-logic.js';
-import { toRow, fromRow, tableFor, colFor, fingerprint, SYNC_COLLECTIONS } from '../js/mapping.js';
+import { nameKey, cleanItems, normaliseList, itemsFromShopping, uniqueName, planAdd, LIMITS } from '../app/js/shoplists-logic.js';
+import { toRow, fromRow, tableFor, colFor, fingerprint, SYNC_COLLECTIONS } from '../app/js/mapping.js';
 let pass = 0, fail = 0;
 const ok = (n, c, d = '') => { if (c) pass++; else { fail++; console.log('FAIL', n, d); } };
 const eq = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} != ${JSON.stringify(b)}`);

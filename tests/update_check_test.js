@@ -1,7 +1,7 @@
 // Browser tests: update checking. Run: node tests/update_check_test.js
 const { chromium } = require('playwright');
 const http = require('http'); const fs = require('fs'); const path = require('path');
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', 'app');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let swVersionOverride = null; let swHits = 0;
 const server = http.createServer((req, res) => {

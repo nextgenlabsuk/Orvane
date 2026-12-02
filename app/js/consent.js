@@ -88,7 +88,7 @@ export function initConsent(DM) {
         <button type="button" class="btn btn--primary" data-consent="yes">Allow analytics</button>
         <button type="button" class="btn btn--ghost" data-consent="no">No thanks</button>
       </div>
-      <a class="consent__link" href="privacy.html">Read the privacy policy</a>`;
+      <a class="consent__link" href="../privacy.html">Read the privacy policy</a>`;
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-consent]');
       if (!b) return;
@@ -117,7 +117,7 @@ export function initConsent(DM) {
         <span class="row__icon"><svg class="icon"><use href="#i-sliders"/></svg></span>
         <span class="row__text"><strong>Usage analytics: ${on ? 'On' : 'Off'}</strong><small>${on ? 'Tap to turn off' : 'Tap to allow anonymous screen counts'}</small></span>
       </button>` : ''}
-      <a class="row" href="privacy.html">
+      <a class="row" href="../privacy.html">
         <span class="row__icon"><svg class="icon"><use href="#i-lock"/></svg></span>
         <span class="row__text"><strong>Privacy policy</strong><small>What DAYMATE stores and why</small></span>
       </a>`;

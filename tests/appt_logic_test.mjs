@@ -1,6 +1,6 @@
 // Unit tests: appointment extraction validation (server logic) + detail helpers. Run: node --experimental-strip-types tests/appt_logic_test.mjs
 import * as L from '../supabase/functions/assistant/logic.ts';
-import * as A from '../js/appt-logic.js';
+import * as A from '../app/js/appt-logic.js';
 let bad = 0, n = 0; const t = (name, cond, d = '') => { n++; if (!cond) { bad++; console.log('FAIL', name, d); } };
 const TODAY = '2026-12-01';
 const DENTAL = `This is a reminder that you have a dental appointment at Trinity House Leeds, on Wed 20 Jan at 11:00AM

@@ -7,7 +7,7 @@
    a fresh cache and tells installed copies of the app that an update exists.
    ========================================================================== */
 const VERSION = 'v0.22.3';
-const CACHE = `daymate-${VERSION}`;
+const CACHE = `daymate-app-${VERSION}`;
 
 const APP_SHELL = [
   './',
@@ -20,10 +20,10 @@ const APP_SHELL = [
   './js/auth.js',
   './js/billing.js',
   './js/ads.js',
-  './terms.html',
+  '../terms.html',
   './js/config.js',
   './js/consent.js',
-  './privacy.html',
+  '../privacy.html',
   './js/mapping.js',
   './js/memory.js',
   './js/migration.js',

@@ -229,7 +229,7 @@ export function initBilling(DM) {
       <div class="pterms">
         <h3 class="psub">Subscription terms</h3>
         <p class="fine">${PRICE_LABEL} per month, charged to your Apple ID, Google Play account or card at confirmation. The subscription renews automatically each month unless you cancel at least 24 hours before the end of the current period. Cancel any time in your store’s subscription settings — you keep Premium until the period ends and aren’t charged again. Subscriptions are linked to your DAYMATE account, so sign in to restore them on a new device.</p>
-        <p class="fine"><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a></p>
+        <p class="fine"><a href="../privacy.html">Privacy policy</a> · <a href="../terms.html">Terms of use</a></p>
       </div>`;
     scroll.scrollTop = top;
 

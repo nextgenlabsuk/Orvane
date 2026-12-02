@@ -528,7 +528,7 @@ export function initAssistant(DM) {
           <li>on Premium, the memories you’ve saved, <strong>except any marked Sensitive</strong>.</li>
         </ul>
         <p><strong>Please note:</strong> while DAYMATE uses Google’s free developer tier, Google may use this content to improve its products. Don’t type anything you wouldn’t want a person at Google to read. The assistant can add and change things in your planner for you, always with an Undo, and it asks you to confirm before it deletes anything.</p>
-        <p class="fine">You can delete any chat afterwards, and nothing is sent unless you press Send. <a href="privacy.html">Privacy policy</a></p>
+        <p class="fine">You can delete any chat afterwards, and nothing is sent unless you press Send. <a href="../privacy.html">Privacy policy</a></p>
         <div class="ai-consent__btns"><button type="button" class="btn btn--primary" data-action="ai-consent">I understand, turn it on</button><a class="btn btn--ghost" href="#/more" data-action="ai-close">Not now</a></div>
       </section>`;
   }

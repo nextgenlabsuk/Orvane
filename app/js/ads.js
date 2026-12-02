@@ -63,7 +63,7 @@ export function initAds(DM) {
           <button type="button" class="btn btn--primary" data-ads-choice="allow">Allow ads</button>
           <button type="button" class="btn btn--ghost" data-ads-choice="deny">No thanks</button>
         </div>
-        <a class="consent__link" href="privacy.html#ads">How ads work</a>
+        <a class="consent__link" href="../privacy.html#ads">How ads work</a>
       </div>`;
   }
 

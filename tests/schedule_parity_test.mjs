@@ -1,5 +1,5 @@
-import { computeNotifications, leadBody, activeLeads } from '../js/schedule.js';
-import { fingerprint, toRow, fromRow, isUuid } from '../js/mapping.js';
+import { computeNotifications, leadBody, activeLeads } from '../app/js/schedule.js';
+import { fingerprint, toRow, fromRow, isUuid } from '../app/js/mapping.js';
 let pass = 0, fail = 0; const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS' : 'FAIL') + ' | ' + n + (c ? '' : ' | ' + d)); };
 const prefs = { tasks: true, appointments: true, reminders: true, bills: true, leadMinutes: [0, 15, 60], defaultTime: '09:00' };
 const D = '2026-11-23';

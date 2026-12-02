@@ -1,4 +1,4 @@
-import { guessCategory, parseQuantity, parseItem, groupItems, SHOP_CATEGORY_KEYS, describe } from '../js/shopping-logic.js';
+import { guessCategory, parseQuantity, parseItem, groupItems, SHOP_CATEGORY_KEYS, describe } from '../app/js/shopping-logic.js';
 let pass = 0, fail = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? pass++ : (fail++, console.log('FAIL', m, JSON.stringify(a), '!=', JSON.stringify(b))); };
 
