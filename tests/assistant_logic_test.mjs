@@ -175,7 +175,7 @@ globalThis.fetch = realFetch;
   t('prompt: weather rule changes with data', /ONLY the WEATHER FORECAST/.test(L.buildSystemPrompt({ today: TODAY, tz: 'Europe/London', name: '', plan: 'free', hasWeather: true })) && /set their home town in Settings/.test(L.buildSystemPrompt({ today: TODAY, tz: 'Europe/London', name: '', plan: 'free' })));
   // --- locations ---
   const lp = L.sanitizeProposals([{ op: 'add', kind: 'event', title: 'Dentist', date: '2026-11-30', time: '10:40', location: '  Trinity House, 5 High St, Leeds LS1 4AB  ' }, { op: 'add', kind: 'task', title: 'Call', date: '2026-11-30', location: 'nowhere' }], TODAY);
-  t('location kept (tidied) for appointments only', lp[0].location === 'Trinity House, 5 High St, Leeds LS1 4AB' && lp[1].location === '');
+  t('location kept (tidied) for appointments only', lp[0].location === 'Trinity House, 5 High St, Leeds, LS1 4AB' && lp[1].location === '');
   const lu = L.sanitizeProposals([{ op: 'update', kind: 'event', ref: 'a1', location: '1 New Rd, Leeds' }], TODAY, new Map([['a1', { id: 'x', kind: 'event', title: 'Dentist', date: TODAY, time: '10:00' }]]));
   t('update can change an appointment address', lu.length === 1 && lu[0].changes.location === '1 New Rd, Leeds');
   t('context shows an appointment address after @', L.buildContext({ today: TODAY, items: [{ id: 'i', tkind: 'event', date: TODAY, time: '10:00', label: 'Dentist', kind: 'appointment', category: 'personal', location: 'LS1 4AB' }], memories: [], plan: 'free' }).includes('Dentist @ LS1 4AB'));

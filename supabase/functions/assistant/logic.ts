@@ -194,6 +194,78 @@ export function weekdayClash(source: string | undefined, date: string | null): s
   return null;
 }
 
+/** ---- Dates written in the person's own text: resolved here, not left to the model ---- */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MON_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const WD_RE = "(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?)";
+const ymd = (y: number, m: number, d: number) => `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+const wdOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+type Found = { day: number; month: number; year: number | null; wd: number | null; ambiguous: boolean };
+/** Every explicit calendar date in some text: "Wed 20 Jan", "20th January 2027", "January 20th", "20/01/27". */
+export function datesInText(text: string): Found[] {
+  const out: Found[] = [];
+  const wdIdx = (w?: string) => (w ? WD.indexOf(w.slice(0, 3).toLowerCase()) : null);
+  const yr = (y?: string) => (y ? (y.length === 2 ? 2000 + Number(y) : Number(y)) : null);
+  const seen = new Set<number>();
+  const add = (idx: number, f: Found) => { if (f.day >= 1 && f.day <= 31 && f.month >= 1 && f.month <= 12 && !seen.has(idx)) { seen.add(idx); out.push(f); } };
+  // 20 Jan / 20th of January 2027 (weekday before or after)
+  const a = new RegExp(`(?:\\b${WD_RE}\\.?,?\\s+)?\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MON_RE}\\b\\.?(?:,?\\s+(\\d{4}))?(?:\\s*\\(?${WD_RE}\\)?)?`, "gi");
+  for (const m of text.matchAll(a)) add(m.index ?? 0, { day: Number(m[2]), month: MONTHS.indexOf(m[3].slice(0, 3).toLowerCase()) + 1, year: yr(m[4]), wd: wdIdx(m[1] ?? m[5]), ambiguous: false });
+  // January 20th, 2027
+  const b = new RegExp(`(?:\\b${WD_RE}\\.?,?\\s+)?\\b${MON_RE}\\b\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4}))?`, "gi");
+  for (const m of text.matchAll(b)) { const idx = (m.index ?? 0) + 0.5; add(idx, { day: Number(m[3]), month: MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1, year: yr(m[4]), wd: wdIdx(m[1]), ambiguous: false }); }
+  // 20/01/27, 20-01-2027, 20.1.27 (UK: day first; both parts <= 12 could be read either way)
+  for (const m of text.matchAll(/(?:\b(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s+)?\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})\b/gi)) {
+    const d1 = Number(m[1]), d2 = Number(m[2]);
+    add((m.index ?? 0) + 0.25, { day: d1, month: d2, year: yr(m[3]), wd: wdIdx(m[0].match(new RegExp(`^${WD_RE}`, "i"))?.[1]), ambiguous: d1 <= 12 && d2 <= 12 && d1 !== d2 });
+  }
+  return out;
+}
+export type DateFromText = { status: "none" } | { status: "ok"; date: string } | { status: "ask"; question: string };
+/** The one date the person wrote, worked out from TODAY. A missing year means the next time that date comes round (and the weekday, if given, must fit). Several different dates, or an unclear one, are left to the model. */
+export function dateFromText(source: string | undefined, today: string): DateFromText {
+  if (!source) return { status: "none" };
+  const found = datesInText(source).filter((f) => f.month >= 1 && f.month <= 12);
+  if (!found.length) return { status: "none" };
+  const keys = new Set(found.map((f) => `${f.day}-${f.month}-${f.year ?? ""}`));
+  if (keys.size !== 1) return { status: "none" };            // an email with several dates: do not guess which is the appointment
+  const f = found[0];
+  if (f.ambiguous) return { status: "none" };
+  const ty = Number(today.slice(0, 4));
+  const real = (y: number) => { const d = ymd(y, f.month, f.day); return isRealDate(d) && new Date(`${d}T00:00:00Z`).getUTCDate() === f.day ? d : null; };
+  const label = `${f.day} ${MONTHS[f.month - 1][0].toUpperCase()}${MONTHS[f.month - 1].slice(1)}`;
+  if (f.year !== null) {
+    const d = real(f.year);
+    if (!d) return { status: "ask", question: `I couldn't read that date (${label} ${f.year}). Which day did you mean?` };
+    if (f.wd !== null && wdOf(d) !== f.wd) return { status: "ask", question: `You wrote ${WD[f.wd][0].toUpperCase()}${WD[f.wd].slice(1)} ${label} ${f.year}, but that is a ${weekdayName(d)}. Which date did you mean?` };
+    return { status: "ok", date: d };
+  }
+  for (let y = ty; y <= ty + (f.month === 2 && f.day === 29 ? 4 : 1); y++) {
+    const d = real(y); if (!d || d < today) continue;
+    if (f.wd !== null && wdOf(d) !== f.wd) return { status: "ask", question: `You wrote ${WD[f.wd][0].toUpperCase()}${WD[f.wd].slice(1)} ${label}, but ${label} ${y} is a ${weekdayName(d)}. Which date did you mean?` };
+    return { status: "ok", date: d };
+  }
+  return { status: "ask", question: `I couldn't work out which year ${label} is in. Which date did you mean?` };
+}
+/** Tidy an address: the organisation's own name is not part of it, and the postcode sits after a comma. */
+export function tidyAddress(loc: string, ...names: string[]): string {
+  let t = loc.replace(/\s+/g, " ").trim().replace(/[.;]+$/, "");
+  for (const n of names.filter(Boolean)) {
+    const re = new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[,;-]?\\s*`, "i");
+    if (re.test(t) && t.replace(re, "").length > 8) t = t.replace(re, "");
+  }
+  return t.replace(/\s*,?\s*(\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b)\s*$/i, (_m, pc) => `, ${String(pc).toUpperCase().replace(/^(\S+?)\s*(\d[A-Z]{2})$/, "$1 $2")}`).replace(/^,\s*/, "");
+}
+/** True when a note is just the pasted message again. */
+export function isSourceDump(note: string, source: string | undefined): boolean {
+  if (!source || note.length < 80) return false;
+  const flat = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
+  if (flat(source).includes(flat(note).slice(0, 120)) && note.length >= 120) return true;       // a chunk copied straight out of the message
+  const w = [...new Set(words(source))]; if (w.length < 12) return false;
+  const have = new Set(words(note));
+  return w.filter((x) => have.has(x)).length / w.length > 0.55;
+}
+
 const blank = (): Proposal => ({
   op: "add", kind: "task", title: "", date: null, time: null, priority: "medium", category: "personal", repeat: "", important: false,
   note: "", location: "", organisation: "", building: "", phone: "", parking: "", check_location: "", date_basis: "", needs_clarification: null, conflict: null, items: [], entries: [], every: "", value: null, requires_confirm: false,
@@ -334,6 +406,10 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
     let date: string | null = isRealDate(o.date) ? o.date : null;
     let question = clip(o.needs_clarification, 200) || null;
     let passed = false;
+    // A date the person actually wrote is worked out here from TODAY, so it never depends on the model getting the year right.
+    const ft = dateFromText(source, today);
+    if (ft.status === "ok" && date !== ft.date) { if (!date) question = null; date = ft.date; }
+    else if (ft.status === "ask") { date = null; question = ft.question; passed = true; }
     if (date && date < today) { date = null; question = "That date has already passed. Which day did you mean?"; passed = true; }
     if (date && date > addDays(today, 3660)) { date = null; question = "That date is a long way off. Which day did you mean?"; passed = true; }
     if (kind === "chore") {
@@ -359,11 +435,12 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
     const time = isValidTime(o.time) ? o.time : null;
     const isEvent = kind === "event";
     const lc = isEvent ? checkedLocation(o.location, source) : { location: "", check: "" };
+    const orgName = isEvent ? groundedText(o.organisation, 80, source, 0.5) : "", bldName = isEvent ? groundedText(o.building, 80, source, 0.5) : "";
+    if (lc.location) lc.location = tidyAddress(lc.location, orgName, bldName);
     if (isEvent && date) { const clash = weekdayClash(source, date); if (clash) { date = null; question = clash; } }
     out.push({
       ...blank(), kind, title, date, time: date ? time : null,
-      organisation: isEvent ? groundedText(o.organisation, 80, source, 0.5) : "",
-      building: isEvent ? groundedText(o.building, 80, source, 0.5) : "",
+      organisation: orgName, building: bldName,
       phone: isEvent ? groundedPhone(o.phone, source) : "",
       parking: isEvent ? groundedText(o.parking, 300, source, 0.4) : "",
       check_location: lc.check,
@@ -371,7 +448,7 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
       category: oneOf(CATEGORIES, o.category, kind === "bill" ? "bills" : "personal"),
       repeat: oneOf(REPEATS, o.repeat, ""),
       important: o.important === true,
-      note: clip(o.note, 200),
+      note: isSourceDump(String(o.note ?? ""), source) ? "" : clip(o.note, 200),
       location: lc.location,
       date_basis: clip(o.date_basis, 120),
       needs_clarification: date ? null : question,
@@ -543,6 +620,8 @@ LOCATIONS
   - Ignore signatures, marketing, legal text and anything else that is not about the appointment.
   - Never invent or guess an address, phone number, parking detail, organisation or building: leave the field null when it was not given. If you are not sure which address is the appointment's, put needs_clarification asking the person, and leave location null.
   - Dates: if the year is missing, use the next time that date occurs only when that is clear; if the format could be read two ways or the date is unclear, set date null and ask. Never change a date the person wrote. If no start time is given, leave time null and mention it in your reply.
+  - Never copy the pasted message into note, and never ask for a date the message already states ("Wed 20 Jan" is a date: use the next 20 Jan from TODAY whose weekday fits, and put it in date).
+  - Worked example. Message: "Reminder: dental appointment at Elm House on Wed 20 Jan at 11:00AM. Address: Elm Dental, 5 High St, Leeds LS1 2AB. No onsite parking; use Central Car Park, Leeds LS1 3CD. Tel: 01131234567". Proposal: title "Dental appointment", organisation "Elm Dental", building "Elm House", date the next 20 Jan that is a Wednesday, time "11:00", location "5 High St, Leeds, LS1 2AB", phone "01131234567", parking "No onsite parking. Central Car Park, Leeds, LS1 3CD.", note "Dental appointment reminder."
   - Planner lines show an appointment's address after "@"; use it to answer "where is…?". DAYMATE shows the fields for the person to review, edit and confirm before adding.
 
 Categories: personal, family, work, shopping, bills. Priority: low, medium (normal), high, urgent. repeat: "", daily, weekly, monthly, yearly (chores also fortnightly; key dates only yearly or monthly). Set important=true for birthdays/renewals.

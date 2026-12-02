@@ -55,8 +55,8 @@ const clashSrc = DENTAL.replace('Wed 20 Jan', 'Tue 20 Jan');
 p = one(good, clashSrc); t('weekday/date clash asks instead of guessing', p.date === null && /Which date/.test(p.needs_clarification || ''), JSON.stringify([p.date, p.needs_clarification]));
 t('matching weekday is fine', one(good).date === '2027-01-20');
 // Ambiguous / missing date
-p = one({ ...good, date: null, needs_clarification: 'Which year did you mean?' }); t('missing date asks', p.date === null && !!p.needs_clarification);
-p = one({ ...good, date: '2026-01-20' }); t('a past date is a question, never silently moved', p.date === null && /passed/.test(p.needs_clarification));
+p = one({ ...good, date: null, needs_clarification: 'Which year did you mean?' }, DENTAL.replace('Wed 20 Jan', 'on the 20th')); t('a date that cannot be read asks', p.date === null && !!p.needs_clarification);
+p = one({ ...good, date: '2026-01-20' }, DENTAL.replace('Wed 20 Jan', 'the 20th')); t('a past date is a question, never silently moved', p.date === null && /passed/.test(p.needs_clarification));
 // Multiple addresses: parking address must not become the location (model mistake still lands in review)
 p = one({ ...good, location: 'Morrisons Car Park Penny Hill Hunslet, Leeds, LS10 2AP' }); t('multiple addresses: still only text that was written', p.location.includes('LS10 2AP'));
 // Irrelevant email text: details still only come from the message
@@ -78,9 +78,48 @@ p = L.sanitizeProposals([good], TODAY)[0]; t('no source: still validated, format
 t('schema has the new fields', ['organisation', 'building', 'phone', 'parking'].every((k) => k in L.RESPONSE_SCHEMA.properties.proposals.items.properties));
 const sys = L.buildSystemPrompt({ today: TODAY, tz: 'Europe/London', name: 'Luke', plan: 'free' });
 t('prompt: split fields + never invent', /parking/.test(sys) && /Never invent or guess an address, phone number/.test(sys));
+
+// ---- The reported failure: the exact message, with what a model might plausibly send back ----
+const EXACT = `This is a reminder that you have a dental appointment at Trinity House Leeds, on Wed 20 Jan at 11:00AM.
+
+The address is: Trinity House Orthodontic, Unit 15 Penny Hill Centre, Church Street Leeds LS10 2AP.
+
+We do not have onsite parking but there is parking available within short walking distance at Morrisons Car Park Penny Hill Hunslet, Leeds, LS10 2AP.
+
+Telephone: 01133502400
+
+Add this to my calendar.`;
+const TODAY2 = '2026-12-02';
+const run = (o, src = EXACT, today = TODAY2) => L.sanitizeProposals([o], today, undefined, src)[0];
+// (a) the old failure: model gave no date and asked for one
+p = run({ op: 'add', kind: 'event', title: 'Dental appointment', date: null, time: '11:00', needs_clarification: 'What date is this?', note: EXACT });
+t('exact text: date comes from the text even when the model gave none', p.date === '2027-01-20' && p.needs_clarification === null, JSON.stringify([p.date, p.needs_clarification]));
+t('exact text: whole message in note is discarded', p.note === '', p.note);
+// (b) model picked the current year (in the past)
+p = run({ ...good, date: '2026-01-20' }); t('exact text: wrong year corrected to 2027', p.date === '2027-01-20' && !p.needs_clarification);
+// (c) model got a different date altogether: the person's own date wins
+p = run({ ...good, date: '2027-01-27' }); t('exact text: the written date wins over a different model date', p.date === '2027-01-20');
+// (d) organisation repeated inside the address, no commas
+p = run({ ...good, location: 'Trinity House Orthodontic, Unit 15 Penny Hill Centre, Church Street Leeds LS10 2AP' });
+t('exact text: address without the organisation, postcode after a comma', p.location === 'Unit 15 Penny Hill Centre, Church Street Leeds, LS10 2AP', p.location);
+t('exact text: every field separate', p.title === 'Dental Appointment' && p.organisation === 'Trinity House Orthodontic' && p.building === 'Trinity House Leeds' && p.time === '11:00' && p.phone === '0113 350 2400' && /^No onsite parking/.test(p.parking) && !/Morrisons/.test(p.location) && /Morrisons Car Park/.test(p.parking));
+// no year / explicit year / mismatch / other formats
+t('no year -> next occurrence', run(good, 'Dentist Wed 20 Jan at 11', TODAY2).date === '2027-01-20');
+t('explicit year used', run({ ...good, date: null }, 'Dentist Wed 20 Jan 2027 at 11').date === '2027-01-20');
+p = run({ ...good, date: null }, 'Dentist Tue 20 Jan 2027 at 11'); t('explicit year + wrong weekday asks, never saves', p.date === null && /Wednesday/.test(p.needs_clarification));
+p = run({ ...good, date: null }, 'Dentist Tue 20 Jan at 11'); t('wrong weekday without a year asks', p.date === null && /Which date/.test(p.needs_clarification));
+for (const [txt, d] of [['20th January at 11', '2027-01-20'], ['January 20th, 11am', '2027-01-20'], ['20/01/27 at 11am', '2027-01-20'], ['20.1.2027', '2027-01-20'], ['Wednesday, 20th of January', '2027-01-20']])
+  t(`date format: ${txt}`, run({ ...good, date: null }, txt).date === d, txt);
+p = run({ ...good, date: null }, '03/04/27 at 11'); t('ambiguous numeric date is not guessed', p.date === null);
+p = run({ ...good, date: '2026-12-10' }, 'Dentist next Thursday at 11'); t('relative dates still come from the model', p.date === '2026-12-10');
+p = run({ ...good, date: '2027-01-20' }, 'Dental Wed 20 Jan at 11. Offer ends 5 Feb. Registered 2019.'); t('email with another date: the model keeps the choice', p.date === '2027-01-20');
+// only some details, no time
+p = run({ op: 'add', kind: 'event', title: 'Dentist', date: null, time: null, location: null }, 'Dentist on Wed 20 Jan'); t('some details, no time: date set, time blank, nothing invented', p.date === '2027-01-20' && p.time === null && p.location === '' && p.phone === '');
+// the time is never made up by the date resolver
+t('date resolver never sets a time', run({ ...good, time: null }).time === null);
 // Detail helpers
 const it = { title: 'Dental', date: '2027-01-20', time: '11:00', organisation: 'Trinity House Orthodontic', building: 'Trinity House Leeds', location: 'Unit 15, LS10 2AP', phone: '0113 350 2400', parking: 'No onsite parking', note: 'Orthodontic appointment.' };
-t('sections in order', A.sections(it).map((s) => s.key).join() === 'who,address,phone,parking,note');
+t('sections in order', A.sections(it).map((s) => s.key).join() === 'who,address,postcode,phone,parking,note');
 t('empty sections are left out', A.sections({ title: 'x', location: 'Leeds' }).map((s) => s.key).join() === 'address' && A.sections({ title: 'x' }).length === 0);
 t('tel link', A.telHref('0113 350 2400') === 'tel:01133502400' && A.telHref('+44 113 350 2400') === 'tel:+441133502400' && A.telHref('abc') === '' && A.telHref('') === '');
 t('copy address text', A.addressText(it) === 'Trinity House Leeds, Unit 15, LS10 2AP' && A.addressText({ location: 'A' }) === 'A' && A.addressText(null) === '');
