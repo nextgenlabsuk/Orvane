@@ -25,6 +25,7 @@ export function sections(it) {
   const who = [it.organisation, it.building].map((x) => String(x || '').trim()).filter(Boolean);
   if (who.length) out.push({ key: 'who', label: 'Where', lines: who });
   if (it.location) out.push({ key: 'address', label: 'Address', lines: [it.location] });
+  const pc = postcodeOf(it.location); if (pc) out.push({ key: 'postcode', label: 'Postcode', lines: [pc] });
   if (it.phone) out.push({ key: 'phone', label: 'Telephone', lines: [it.phone] });
   if (it.parking) out.push({ key: 'parking', label: 'Parking', lines: [it.parking] });
   if (it.note) out.push({ key: 'note', label: 'Notes', lines: String(it.note).split(/\n+/).filter(Boolean) });
