@@ -1695,3 +1695,6 @@ body.is-editing-home .main { padding-bottom: 190px; }
 .logo .on-light { display: none; }
 :root[data-theme="light"] .logo .on-dark { display: none; }
 :root[data-theme="light"] .logo .on-light { display: block; }
+
+/* Appointment detail fields: breathing room between each label and the box above it */
+#apptDetailsField .input + .field__label { margin-top: 14px; }
