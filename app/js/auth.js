@@ -277,6 +277,18 @@ export function initAuth(DM) {
   const gateEl = $('#authGate');
   const gateOn = () => CONFIG.requireLogin !== false && Account.configured;
   const gate = { phase: 'checking', opened: false };
+  /** The website's "Get started" and "Log in" buttons say which form to show first (kept briefly in daymate:intent by app.js). */
+  function takeMode() {
+    try {
+      const i = JSON.parse(localStorage.getItem('daymate:intent') || 'null');
+      if (i && (i.mode === 'signup' || i.mode === 'signin') && Date.now() - (i.ts || 0) < 3600000) {
+        const mode = i.mode; delete i.mode;
+        if (Object.keys(i).some((k) => k !== 'ts')) localStorage.setItem('daymate:intent', JSON.stringify(i)); else localStorage.removeItem('daymate:intent');
+        return mode;
+      }
+    } catch (_) { /* ignore */ }
+    return 'signin';
+  }
   function applyGate() {
     if (!gateEl) return;
     const up = gateOn() && !Account.user && (gate.phase !== 'checking' || !readHint());
@@ -289,7 +301,7 @@ export function initAuth(DM) {
     $('#gateRetry').hidden = phase !== 'offline';
     $('#gateStatus').textContent = phase === 'checking' ? 'Loading…' : phase === 'offline' ? 'Couldn’t reach DAYMATE. Check your connection. You need to be online to log in.' : '';
     $('#gateLead').hidden = phase === 'offline';
-    if (phase === 'login' && !gate.opened && !Modal.isOpen('m-auth') && !Modal.isOpen('m-migrate')) { gate.opened = true; openAuth('signin'); }
+    if (phase === 'login' && !gate.opened && !Modal.isOpen('m-auth') && !Modal.isOpen('m-migrate')) { gate.opened = true; openAuth(takeMode()); }
   }
   DM.onRender(applyGate);
   $('#gateRetry').addEventListener('click', () => { gate.phase = 'checking'; applyGate(); window.dispatchEvent(new Event('online')); });

@@ -27,6 +27,17 @@
 (() => {
   'use strict';
 
+  // Links from the public website carry a short intent (?mode=signup, ?upgrade=1, ?install=1). Remember it, then tidy the address bar.
+  // It is consumed later: the log-in page reads `mode`, the upgrade and install hints are acted on once the app is ready.
+  try {
+    const q = new URLSearchParams(location.search); const mode = q.get('mode'); const upgrade = q.get('upgrade') === '1'; const install = q.get('install') === '1';
+    if (mode === 'signin' || mode === 'signup' || upgrade || install) {
+      const intent = { ts: Date.now() }; if (mode === 'signin' || mode === 'signup') intent.mode = mode; if (upgrade) intent.upgrade = true; if (install) intent.install = true;
+      localStorage.setItem('daymate:intent', JSON.stringify(intent));
+    }
+    if (['mode', 'upgrade', 'install'].some((k) => q.has(k))) { ['mode', 'upgrade', 'install'].forEach((k) => q.delete(k)); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+  } catch (_) { /* no storage: the links still open the app */ }
+
   /* ======================================================================
      1. CONFIG
      ====================================================================== */
@@ -1664,21 +1675,73 @@
   }
 
   function openInstallHelp() {
-    const ios = isIOS();
-    $('#installBody').innerHTML = ios ? `
+    const ios = isIOS(); const android = /android/i.test(navigator.userAgent);
+    const step = (ic, html) => `<li class="inst"><span class="inst__ic" aria-hidden="true">${ic}</span><span>${html}</span></li>`;
+    const dots = '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>';
+    const plusBox = '<svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+    $('#installBody').innerHTML = (ios ? `
       <ol class="steps">
-        <li><span>Open DAYMATE in <strong>Safari</strong>.</span></li>
-        <li><span>Tap the Share button ${icon('share')} at the bottom of the screen.</span></li>
-        <li><span>Scroll down and tap <strong>Add to Home Screen</strong>.</span></li>
-        <li><span>Tap <strong>Add</strong>. DAYMATE now opens full-screen like an app.</span></li>
+        ${step(icon('globe'), 'Open DAYMATE in <strong>Safari</strong>. Other iPhone browsers can’t add apps to the Home Screen.')}
+        ${step(icon('share'), 'Tap the <strong>Share</strong> button at the bottom of the screen.')}
+        ${step(plusBox, 'Scroll down and tap <strong>Add to Home Screen</strong>. If you see <strong>Open as Web App</strong>, leave it switched on.')}
+        ${step(icon('check'), 'Tap <strong>Add</strong>, then open DAYMATE from its new icon. It opens full-screen like an app.')}
+      </ol>` : android ? `
+      <ol class="steps">
+        ${step(icon('globe'), 'Open DAYMATE in <strong>Chrome</strong>.')}
+        ${step(dots, 'Tap the <strong>menu</strong> (three dots), or tap <strong>Install DAYMATE</strong> if Chrome offers it.')}
+        ${step(icon('download'), 'Choose <strong>Install app</strong> (or <strong>Add to Home screen</strong>) and confirm.')}
+        ${step(icon('check'), 'Open DAYMATE from your Home Screen. It launches as a full-screen app.')}
       </ol>` : `
       <ol class="steps">
-        <li><span>Open DAYMATE in <strong>Chrome</strong> or <strong>Edge</strong>.</span></li>
-        <li><span>Open the browser menu (⋮) or look for the install icon in the address bar.</span></li>
-        <li><span>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span></li>
+        ${step(icon('globe'), 'Open DAYMATE in <strong>Chrome</strong> or <strong>Edge</strong>.')}
+        ${step(icon('download'), 'Click the <strong>install icon</strong> at the right-hand end of the address bar, or open the browser menu and choose <strong>Install DAYMATE</strong>.')}
+        ${step(icon('check'), 'Click <strong>Install</strong>. DAYMATE opens in its own window.')}
       </ol>
-      <p class="fine">Installing works once DAYMATE is hosted on a secure (https) address such as GitHub Pages.</p>`;
+      <p class="fine">Safari on Mac: File, then Add to Dock. Firefox doesn’t install web apps, but DAYMATE works in a tab.</p>`)
+      + (deferredInstall ? '<p><button type="button" class="btn btn--primary" data-action="install-app">Install DAYMATE now</button></p>' : '');
     Modal.open('m-install');
+  }
+
+  /* A discreet, one-off nudge to install, shown after someone has looked around (three different screens). Dismissing it, or installing, means it never comes back. */
+  const NUDGE_KEY = 'daymate:installNudge';
+  const routesSeen = new Set();
+  function installNudgeAllowed() {
+    try { if (localStorage.getItem(NUDGE_KEY)) return false; } catch (_) { return false; }
+    const gate = document.getElementById('authGate'); if (gate && !gate.hidden) return false;
+    if (isStandalone()) return false;
+    if (!deferredInstall && !isIOS()) return false;             // only where installing is actually possible
+    return !document.querySelector('.modal:not([hidden])');
+  }
+  function hideInstallNudge(remember) {
+    const el = document.getElementById('installNudge'); if (el) el.remove();
+    if (remember) { try { localStorage.setItem(NUDGE_KEY, String(Date.now())); } catch (_) { /* ignore */ } }
+  }
+  function showInstallNudge() {
+    if (document.getElementById('installNudge') || !installNudgeAllowed()) return;
+    const el = document.createElement('div'); el.className = 'install-nudge'; el.id = 'installNudge'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Install DAYMATE');
+    el.innerHTML = `<span class="install-nudge__ic" aria-hidden="true">${icon('download')}</span><span class="install-nudge__txt"><strong>Install DAYMATE</strong><small>One tap from your Home Screen, full screen.</small></span>`
+      + '<button type="button" class="btn btn--primary btn--sm" data-action="install-nudge-go">Install</button>'
+      + `<button type="button" class="icon-btn" data-action="install-nudge-close" aria-label="Not now">${icon('x')}</button>`;
+    document.body.appendChild(el);
+  }
+  function noteRouteForNudge() { routesSeen.add(ui.route); if (routesSeen.size >= 3) setTimeout(showInstallNudge, 1500); }
+
+  /* Things the public website asked for (see the top of this file). */
+  function runIntents() {
+    let intent = null; try { intent = JSON.parse(localStorage.getItem('daymate:intent') || 'null'); } catch (_) { /* ignore */ }
+    if (!intent || Date.now() - (intent.ts || 0) > 60 * 60 * 1000) { try { localStorage.removeItem('daymate:intent'); } catch (_) { /* ignore */ } return; }
+    const clear = (k) => { try { const cur = JSON.parse(localStorage.getItem('daymate:intent') || '{}'); delete cur[k]; Object.keys(cur).some((x) => x !== 'ts') ? localStorage.setItem('daymate:intent', JSON.stringify(cur)) : localStorage.removeItem('daymate:intent'); } catch (_) { /* ignore */ } };
+    if (intent.mode && Account.user) clear('mode');                 // already signed in: a stale "sign up" hint must not linger
+    if (intent.install) { clear('install'); if (!isStandalone()) setTimeout(openInstallHelp, 700); }
+    if (intent.upgrade) {
+      let tries = 0;
+      const t = setInterval(() => {
+        if (++tries > 240) { clearInterval(t); return; }                // about two minutes
+        const gate = document.getElementById('authGate');
+        if (!Account.user || (gate && !gate.hidden) || document.querySelector('.modal:not([hidden])')) return;
+        clearInterval(t); clear('upgrade'); openPremium('website');
+      }, 500);
+    }
   }
 
   let deferredInstall = null;
@@ -1695,6 +1758,7 @@
     const next = currentRoute();
     const changed = next !== ui.route;
     ui.route = next;
+    if (changed) noteRouteForNudge();
     $$('.view').forEach((v) => {
       const active = v.dataset.view === next;
       if (active && v.hidden) { v.hidden = false; v.style.animation = 'none'; void v.offsetWidth; v.style.animation = ''; }
@@ -1773,6 +1837,9 @@
       } else openInstallHelp();
     },
 
+    'install-nudge-go':    () => { hideInstallNudge(true); actions['install-app'](); },
+    'install-nudge-close': () => hideInstallNudge(true),
+
     'close-modal':     (el) => { const m = el.closest('.modal'); if (m) Modal.close(m.id); },
   };
 
@@ -1829,7 +1896,7 @@
 
     window.addEventListener('hashchange', applyRoute);
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
-    window.addEventListener('appinstalled', () => { deferredInstall = null; UI.toast('DAYMATE installed'); if (ui.route === 'more') renderMore(); });
+    window.addEventListener('appinstalled', () => { deferredInstall = null; hideInstallNudge(true); UI.toast('DAYMATE installed'); if (ui.route === 'more') renderMore(); });
     window.addEventListener('pagehide', () => { Store.flush(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(); else tickCheck(true); });
   }
@@ -1941,6 +2008,7 @@
     setInterval(tickCheck, 30000);
     registerServiceWorker();
     setTimeout(maybeWelcome, 450);
+    setTimeout(runIntents, 900);
     exposeBridge();
   }
 

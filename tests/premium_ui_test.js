@@ -65,7 +65,7 @@ const closeModal = async (page) => { await page.evaluate(() => DAYMATE.Modal.clo
     const t = await page.textContent('#m-premium');
     ok('A paywall shows £2.99/month', /£2\.99/.test(t) && /month/.test(t));
     ok('A says Premium removes adverts', /completely ad-free/i.test(t));
-    ok('A has terms, privacy and terms-of-use links', !!(await page.$('#m-premium a[href="privacy.html"]')) && !!(await page.$('#m-premium a[href="terms.html"]')) && /renews automatically/i.test(t) && /24 hours/.test(t));
+    ok('A has terms, privacy and terms-of-use links', !!(await page.$('#m-premium a[href="../privacy.html"]')) && !!(await page.$('#m-premium a[href="../terms.html"]')) && /renews automatically/i.test(t) && /24 hours/.test(t));
     ok('A restore purchases button present', !!(await page.$('[data-action="restore-purchases"]')));
     ok('A signed out: asks to sign in', /Sign in to upgrade/.test(await page.textContent('#premiumActions')));
     ok('A honest about coming-soon benefits', (await page.$$('.pfeat__tag:not(.pfeat__tag--live)')).length >= 3);

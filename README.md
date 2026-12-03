@@ -22,31 +22,31 @@ python3 -m http.server 8080
 
 Every path in the project is relative, so it works under a repo sub-path.
 
-**Each time you deploy changes**, bump `VERSION` in `service-worker.js` so installed copies update.
+**Each time you deploy changes**, bump `VERSION` in `app/service-worker.js` so installed copies update.
+
+**Website and app:** visitors land on `/` (the website). The app lives at `/app/` and is closed until someone signs in (`requireLogin` in `app/js/config.js`; set it to `false` only for local testing). Only the app has a manifest, so only the app is installable.
 
 ## Structure
 
 ```
-index.html          App shell, sheets and markup
-styles.css          Design system and layout
-app.js              Core: Config · Utils · Store (+sync bookkeeping) · Entitlements · UI · Renderers · Flows · Router
-js/                 Part 2 ES modules (plug in through window.DAYMATE)
-  config.js           Public project settings (Supabase URL + anon key, VAPID public key)
-  supabase.js         Lazy, pinned Supabase client; refuses private keys
-  auth.js             Sign up / in / out, password reset, session, account UI
-  sync.js             Local-first push/pull, conflict rules, offline retry
-  migration.js        Device data → account (safe, idempotent, verified)
-  mapping.js          Local ⇄ cloud record mapping (pure)
-  schedule.js         In-app notification rules (pure; mirrors the SQL)
-  notifications.js    Notification centre + preferences
-  push.js             Web Push opt-in (permission only on a deliberate tap)
-  memory.js           DAYMATE Memory (manual only, no AI)
+index.html          Public landing page (the website visitors see)
+site/               Landing page styles, script, screenshots, social image
+privacy.html terms.html   Legal pages (shared by the site and the app)
+service-worker.js   Retired bridge: removes the old root worker from existing installs
+app/                The installed app (start_url and scope are /app/)
+  index.html          App shell, log-in gate, sheets and markup
+  styles.css          Design system and layout
+  app.js              Core: Config · Utils · Store · Entitlements · UI · Renderers · Flows · Router
+  js/                 ES modules (plug in through window.DAYMATE)
+    config.js           Public settings (Supabase URL + anon key, VAPID key, requireLogin)
+    supabase.js · auth.js · sync.js · migration.js · mapping.js · schedule.js
+    notifications.js · push.js · memory.js · billing.js · ads.js · assistant.js …
+  manifest.json       PWA manifest
+  service-worker.js   Offline app shell + push handlers (scope /app/)
+  assets/ icons/      Logo and app icons
 supabase/           SQL migration, RLS tests, Edge Functions, scheduler example
 scripts/            VAPID key generator
 tests/              Node / Playwright tests
-manifest.json       PWA manifest
-service-worker.js   Offline app shell + push handlers
-assets/ icons/      Logo and app icons
 ```
 
 ## Where later stages plug in
