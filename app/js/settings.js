@@ -159,8 +159,8 @@ export function initSettingsHub(DM) {
     privacy() {
       return `<div class="rows">
         ${CONFIG.ga4MeasurementId ? sw({ action: 'toggle-analytics', on: analyticsOn(), icon: 'chart', title: 'Usage analytics', sub: analyticsOn() ? 'On. Anonymous screen counts only.' : 'Off. Nothing is counted.' }) : ''}
-        ${row({ href: 'privacy.html', icon: 'lock', title: 'Privacy policy', sub: 'What DAYMATE stores and why' })}
-        ${row({ href: 'terms.html', icon: 'receipt', title: 'Terms of service' })}
+        ${row({ href: '../privacy.html', icon: 'lock', title: 'Privacy policy', sub: 'What DAYMATE stores and why' })}
+        ${row({ href: '../terms.html', icon: 'receipt', title: 'Terms of service' })}
       </div>
       <h3 class="group-title">Permissions</h3>
       <ul class="sp-facts"><li><span>Notifications</span><strong>${esc(notifyPerm())}</strong></li><li><span>Location (weather)</span><strong>${esc(locPerm || 'Asked when you use it')}</strong></li><li><span>Calendar</span><strong>Not connected</strong></li></ul>
@@ -191,7 +191,7 @@ export function initSettingsHub(DM) {
       <ul class="sp-notes">${RELEASES.map(([v, t]) => `<li><strong>${esc(v)}</strong><span>${esc(t)}</span></li>`).join('')}</ul>
       <h3 class="group-title">About</h3>
       <ul class="sp-facts"><li><span>Version</span><strong>${esc(DM.APP.version)}</strong></li><li><span>Build</span><strong>Part ${esc(DM.APP.stage)}</strong></li></ul>
-      <div class="rows">${row({ href: 'privacy.html', icon: 'lock', title: 'Privacy policy' })}${row({ href: 'terms.html', icon: 'receipt', title: 'Terms of service' })}</div>
+      <div class="rows">${row({ href: '../privacy.html', icon: 'lock', title: 'Privacy policy' })}${row({ href: '../terms.html', icon: 'receipt', title: 'Terms of service' })}</div>
       <p class="fine">Credits: weather by Open-Meteo, UK postcodes by postcodes.io, AI by Google Gemini, accounts and sync by Supabase, subscriptions by RevenueCat. Built by Luke at Nextgen Labs UK.</p>`;
     },
   };

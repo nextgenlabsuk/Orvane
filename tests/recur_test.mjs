@@ -1,4 +1,4 @@
-import * as R from '../js/recur.js';
+import * as R from '../app/js/recur.js';
 let bad=0; const t=(n,a,b)=>{ if(a!==b){bad++;console.log('FAIL',n,a,'!=',b);} };
 t('daily','2026-11-23'===R.nth('2026-11-22','daily',1),true);
 t('weekly',R.nth('2026-11-23','weekly',2),'2026-12-07');
@@ -18,7 +18,7 @@ t('addDays dst',R.addDays('2026-03-28','1'*1),'2026-03-29');
 t('addDays dst2',R.addDays('2026-10-24',2),'2026-10-26');
 t('diff',R.diffDays('2026-11-23','2026-11-16'),7);
 console.log(bad?bad+' failed':'recur ok');
-import { toRow, fromRow } from '../js/mapping.js';
+import { toRow, fromRow } from '../app/js/mapping.js';
 let bad2 = 0; const eq = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) { bad2++; console.log('FAIL', n, JSON.stringify(a), JSON.stringify(b)); } };
 const u = '00000000-0000-4000-8000-000000000001', id = '11111111-1111-4111-8111-111111111111';
 const task = { id, title: 'T', priority: 'urgent', category: 'bills', repeat: 'weekly', date: '2026-11-23', time: '', completed: false, completedOn: '', completedAt: '', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' };

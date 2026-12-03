@@ -1,13 +1,13 @@
 // Browser tests: privacy banner + consent-gated analytics. Run: node tests/consent_test.js
 const { chromium } = require('playwright');
 const http = require('http'); const fs = require('fs'); const path = require('path');
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', 'app');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-  const f = path.join(ROOT, p);
-  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+  const f = path.join(ROOT, p.startsWith('/privacy.html') ? '../privacy.html' : p);
+  if (!f.startsWith(path.resolve(ROOT, '..')) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); (f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res));
 });
 const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 (async () => {
@@ -51,7 +51,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   ok('Google signals/ad personalisation disabled', /allow_google_signals":false/.test(dl.replace(/\s/g, '')) || /allow_google_signals/.test(dl));
   await page.click('[data-action="toggle-analytics"]'); await page.waitForTimeout(300);
   ok('toggling OFF sets disable flag', await page.evaluate(() => window['ga-disable-G-YCQ42P39T4'] === true));
-  ok('privacy link present', !!(await page.$('#privacyField a[href="privacy.html"]')));
+  ok('privacy link present', !!(await page.$('#privacyField a[href="../privacy.html"]')));
   await ctx.close();
   // C: Allow from banner
   ({ ctx, page, g } = await fresh());

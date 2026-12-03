@@ -1,13 +1,13 @@
 // Browser tests: Free vs Premium, paywall, ads, restore, lifetime. Run: node tests/premium_ui_test.js
 const { chromium } = require('playwright');
 const http = require('http'); const fs = require('fs'); const path = require('path');
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', 'app');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); (f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res));
 });
 const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 const FAKE_SDK = `
@@ -28,8 +28,8 @@ async function newPage(browser, base, { configured }) {
   await ctx.route(/supabase\.co|googletagmanager/, (r) => r.abort());
   await ctx.route(/pagead2\.googlesyndication\.com/, (r) => { adReq.push(r.request().url()); r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }); });
   await ctx.route(/cdn\.jsdelivr\.net/, (r) => { cdn.push(r.request().url()); r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_SDK }); });
-  if (!configured) await ctx.route('**/js/config.js', async (r) => { const body = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'); r.fulfill({ status: 200, contentType: 'text/javascript', body: body.replace(/webPublicKey: '[^']*'/, "webPublicKey: ''") }); });
-  if (configured) await ctx.route('**/js/config.js', async (r) => { const body = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'); r.fulfill({ status: 200, contentType: 'text/javascript', body: CONFIGURED(body) }); });
+  if (!configured) await ctx.route('**/js/config.js', async (r) => { const body = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'); r.fulfill({ status: 200, contentType: 'text/javascript', body: body.replace('requireLogin: true', 'requireLogin: false').replace(/webPublicKey: '[^']*'/, "webPublicKey: ''") }); });
+  if (configured) await ctx.route('**/js/config.js', async (r) => { const body = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'); r.fulfill({ status: 200, contentType: 'text/javascript', body: CONFIGURED(body.replace('requireLogin: true', 'requireLogin: false')) }); });
   await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
@@ -65,7 +65,7 @@ const closeModal = async (page) => { await page.evaluate(() => DAYMATE.Modal.clo
     const t = await page.textContent('#m-premium');
     ok('A paywall shows £2.99/month', /£2\.99/.test(t) && /month/.test(t));
     ok('A says Premium removes adverts', /completely ad-free/i.test(t));
-    ok('A has terms, privacy and terms-of-use links', !!(await page.$('#m-premium a[href="privacy.html"]')) && !!(await page.$('#m-premium a[href="terms.html"]')) && /renews automatically/i.test(t) && /24 hours/.test(t));
+    ok('A has terms, privacy and terms-of-use links', !!(await page.$('#m-premium a[href="../privacy.html"]')) && !!(await page.$('#m-premium a[href="../terms.html"]')) && /renews automatically/i.test(t) && /24 hours/.test(t));
     ok('A restore purchases button present', !!(await page.$('[data-action="restore-purchases"]')));
     ok('A signed out: asks to sign in', /Sign in to upgrade/.test(await page.textContent('#premiumActions')));
     ok('A honest about coming-soon benefits', (await page.$$('.pfeat__tag:not(.pfeat__tag--live)')).length >= 3);

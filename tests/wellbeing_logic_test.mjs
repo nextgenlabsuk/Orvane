@@ -1,4 +1,4 @@
-import * as W from '../js/wellbeing-logic.js';
+import * as W from '../app/js/wellbeing-logic.js';
 let pass = 0, fail = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? pass++ : (fail++, console.log('FAIL', m, JSON.stringify(a), '!=', JSON.stringify(b))); };
 const T = '2026-11-28';

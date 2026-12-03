@@ -6,15 +6,15 @@ DAYMATE still works with **no setup at all** (local-only, exactly like Part 1). 
 
 | Value | Where it goes | Public? |
 |---|---|---|
-| Supabase **Project URL** | `js/config.js` | Yes |
-| Supabase **anon / publishable key** | `js/config.js` | Yes. Designed for browsers; Row Level Security protects the data |
-| VAPID **public** key | `js/config.js` and Supabase secret | Yes |
+| Supabase **Project URL** | `app/js/config.js` | Yes |
+| Supabase **anon / publishable key** | `app/js/config.js` | Yes. Designed for browsers; Row Level Security protects the data |
+| VAPID **public** key | `app/js/config.js` and Supabase secret | Yes |
 | VAPID **private** key | Supabase secret `VAPID_PRIVATE_KEY` only | **NO. Never in the repo or app** |
 | `CRON_SECRET` | Supabase secret + Vault (step 6) | **NO** |
 | Supabase **service-role / secret key** | Nowhere you type it. Edge Functions receive it automatically | **NO** |
 | Database password | Your password manager | **NO** |
 
-`js/supabase.js` refuses to start if it spots a service-role or `sb_secret_` key in `js/config.js`.
+`app/js/supabase.js` refuses to start if it spots a service-role or `sb_secret_` key in `app/js/config.js`.
 
 ## 1. Create the Supabase project
 1. https://supabase.com → **New project** (free tier is fine). Choose a region near you (e.g. London) and save the database password somewhere safe.
@@ -28,14 +28,14 @@ Tables created: `profiles`, `entitlements`, `tasks`, `appointments`, `reminders`
 ## 3. Authentication settings
 **Authentication → URL Configuration**
 - **Site URL**: your GitHub Pages address, e.g. `https://<you>.github.io/<repo>/`
-- **Redirect URLs**: add the same address, plus `http://localhost:8080/` for local testing.
+- **Redirect URLs**: add the same address **and the app address** (`https://<you>.github.io/<repo>/app/`), plus `http://localhost:8080/app/` for local testing. Email confirmation and password-reset links return to the app, so the `/app/` entry is required.
 
 **Authentication → Sign In / Providers → Email**: keep *Confirm email* on. Set **minimum password length to 8**.
 
 **Email delivery:** Supabase's built-in email sender has very low limits and is meant for testing only. Before real users, add your own SMTP provider under **Authentication → SMTP Settings**.
 
 ## 4. Point the app at your project
-Edit `js/config.js`:
+Edit `app/js/config.js`:
 ```js
 supabaseUrl: 'https://YOUR-PROJECT.supabase.co',
 supabaseAnonKey: 'YOUR-ANON-OR-PUBLISHABLE-KEY',
@@ -44,7 +44,7 @@ Open the app → More → **Sign in or create an account**.
 
 ## 5. Web Push (phone notifications)
 1. Generate your keys (needs Node, nothing to install): `node scripts/generate-vapid-keys.mjs`
-2. Put the **public** key in `js/config.js` → `vapidPublicKey`.
+2. Put the **public** key in `app/js/config.js` → `vapidPublicKey`.
 3. Install the Supabase CLI (https://supabase.com/docs/guides/cli), then:
 ```bash
 supabase login
@@ -64,7 +64,7 @@ Note the `CRON_SECRET` value you generated; you need it in step 6 (`supabase sec
 Check it is running: `select * from cron.job_run_details order by start_time desc limit 10;`
 
 ## 7. Deploy to GitHub Pages
-Push this folder's contents to your repo root (as in Part 1). **Bump `VERSION` in `service-worker.js` on every deploy** so installed copies update.
+Push this folder's contents to your repo root (as in Part 1). **Bump `VERSION` in `app/service-worker.js` on every deploy** so installed copies update.
 
 ## 8. Test notifications (do this before relying on them)
 1. Sign in, then **More → Notification settings → Turn on phone notifications** and accept the browser prompt.
@@ -117,7 +117,7 @@ Everything below is **built and tested in the app/database**, but the live store
 
 ### 1. RevenueCat (subscriptions)
 1. Create a RevenueCat project. Add an **entitlement** called `premium`, and an **offering** with one **monthly package** priced £2.99.
-2. **Web/PWA:** enable *Web Billing* (it uses Stripe) and copy the public key (starts `rcb_`) into `js/config.js` → `revenuecat.webPublicKey`.
+2. **Web/PWA:** enable *Web Billing* (it uses Stripe) and copy the public key (starts `rcb_`) into `app/js/config.js` → `revenuecat.webPublicKey`.
 3. **Apple / Google (needs the Capacitor app — Stage I):** create the subscription product in App Store Connect / Google Play, attach it to the `premium` entitlement, copy the SDK keys (`appl_…`, `goog_…`) into `revenuecat.nativeApiKeyApple` / `nativeApiKeyGoogle`, and add the RevenueCat Capacitor plugin to the native project.
 4. **Webhook:** RevenueCat → Integrations → Webhooks → URL `https://mmumhmkmzsmjjesclbqi.supabase.co/functions/v1/revenuecat`, and set the *Authorization header* to a secret string you choose.
 5. In Supabase → Edge Functions → Secrets add: `REVENUECAT_WEBHOOK_AUTH` (that same string) and `REVENUECAT_SECRET_API_KEY` (RevenueCat secret API key, starts `sk_`). Optional: `REVENUECAT_ENTITLEMENT_ID` (default `premium`).
@@ -135,6 +135,6 @@ Refuses to touch a lifetime account. Sign up a second account with another email
 
 ### 4. Ads
 1. Create a Google AdSense account, add the site, get approved, then create 3 ad units (Home / Planner / More).
-2. Put the publisher id (`ca-pub-…`) and the ad-unit ids into `js/config.js` → `ads`.
+2. Put the publisher id (`ca-pub-…`) and the ad-unit ids into `app/js/config.js` → `ads`.
 3. UK/EEA: Google requires a certified consent platform for personalised ads. DAYMATE only requests non-personalised ads after an explicit "Allow ads", but before launch consider enabling Google's free *Funding Choices* (Privacy & messaging in AdSense).
 4. Native apps will use AdMob (not built yet).

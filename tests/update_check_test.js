@@ -1,14 +1,15 @@
 // Browser tests: update checking. Run: node tests/update_check_test.js
 const { chromium } = require('playwright');
 const http = require('http'); const fs = require('fs'); const path = require('path');
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', 'app');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let swVersionOverride = null; let swHits = 0;
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-  const f = path.join(ROOT, p);
-  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
+  const f = path.join(ROOT, /^\/(privacy|terms)\.html$/.test(p) ? '..' + p : p);
+  if (!f.startsWith(path.resolve(ROOT, '..')) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
   let body = fs.readFileSync(f);
+  if (p === '/js/config.js') body = Buffer.from(body.toString().replace('requireLogin: true', 'requireLogin: false'));
   if (p === '/service-worker.js') { swHits++; if (swVersionOverride) body = Buffer.from(body.toString().replace(/const VERSION = '[^']+'/, `const VERSION = '${swVersionOverride}'`)); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); res.end(body);
 });

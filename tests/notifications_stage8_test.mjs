@@ -1,8 +1,8 @@
 // Stage 8 client rules. Mirrors supabase/tests/notifications_upgrade_test.sql case by case.
 // Run: TZ=Europe/London node tests/notifications_stage8_test.mjs
-import { computeEveningSummary, computeKeyDateNotifications, computeChoreNotifications, computeNotifications } from '../js/schedule.js';
-import { occursOn } from '../js/household-logic.js';
-import { toRow, fromRow, settingsToRows, rowsToSettings } from '../js/mapping.js';
+import { computeEveningSummary, computeKeyDateNotifications, computeChoreNotifications, computeNotifications } from '../app/js/schedule.js';
+import { occursOn } from '../app/js/household-logic.js';
+import { toRow, fromRow, settingsToRows, rowsToSettings } from '../app/js/mapping.js';
 import { createHash } from 'node:crypto';
 let pass = 0, fail = 0; const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS' : 'FAIL') + ' | ' + n + (c ? '' : ' | ' + d)); };
 const L = (y, m, d, hh, mm = 0) => new Date(y, m - 1, d, hh, mm, 0);

@@ -1,4 +1,4 @@
-import * as W from '../js/widgets-logic.js';
+import * as W from '../app/js/widgets-logic.js';
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`);
 const vis = (l) => W.visibleIds(l).join(',');

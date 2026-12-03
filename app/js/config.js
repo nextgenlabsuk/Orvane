@@ -15,6 +15,8 @@
    Left blank, DAYMATE runs exactly as in Part 1: local-only, no accounts.
    ========================================================================== */
 export const CONFIG = {
+  // true = the app shows a log-in screen and stays closed until the person is signed in. false = anyone can use it on this device only.
+  requireLogin: true,
   supabaseUrl: 'https://mmumhmkmzsmjjesclbqi.supabase.co',
   supabaseAnonKey: 'sb_publishable_6V4Wll6Gtjyz9Gr8YyTDew_scha2b2f',
   // Google Analytics 4 (public id). Only ever loaded after the person says yes.

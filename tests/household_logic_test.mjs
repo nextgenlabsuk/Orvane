@@ -1,4 +1,4 @@
-import * as H from '../js/household-logic.js';
+import * as H from '../app/js/household-logic.js';
 let pass = 0, fail = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? pass++ : (fail++, console.log('FAIL', m, JSON.stringify(a), '!=', JSON.stringify(b))); };
 eq(H.addMonths('2026-01-31', 1), '2026-02-28', 'clamp feb'); eq(H.addMonths('2028-01-31', 1), '2028-02-29', 'leap'); eq(H.addMonths('2026-12-15', 1), '2027-01-15', 'year roll');

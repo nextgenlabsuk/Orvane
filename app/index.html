@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <!-- Google Analytics is loaded by js/consent.js only after the person agrees (see privacy.html). Do not add a gtag snippet here. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DAYMATE — Your Life, Better Organised.</title>
+  <meta name="description" content="DAYMATE brings everyday life together in one place. Less forgetting. Less stress. More time for life.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a1230">
+  <meta name="color-scheme" content="dark">
+
+  <!-- PWA preparation -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="DAYMATE">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+
+  <script>/* Apply the saved appearance before first paint (no flash). Kept in step by js/theme.js. */
+    (function () { try { var p = localStorage.getItem('daymate:theme'); var l = p === 'light' || (p !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+      var r = document.documentElement; r.dataset.theme = l ? 'light' : 'dark';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', l ? '#f3f6fc' : '#0a1230'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', l ? 'light' : 'dark');
+      var k = JSON.parse(localStorage.getItem('daymate:look') || 'null'); if (k && k.css) { var c = k.css[l ? 'light' : 'dark'] || {}; for (var n in c) r.style.setProperty(n, c[n]); r.dataset.palette = k.p; r.dataset.bg = k.bg; if (c['--navy-900']) document.querySelector('meta[name="theme-color"]').setAttribute('content', c['--navy-900']); } } catch (e) { document.documentElement.dataset.theme = 'dark'; } })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+</head>
+<body>
+
+  <!-- ============ ICON SPRITE (stroke icons, styled via .icon in CSS) ============ -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H10v-5h4v5h3.5a1 1 0 0 0 1-1v-9"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+      <symbol id="i-calendar-check" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9.5 15 2 2 3.5-3.5"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20Z"/></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18a2 2 0 0 1 2 2v2"/><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5H19a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="14" r="1.2"/></symbol>
+      <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M3.5 13a2 2 0 0 1 4 0v1.5h9V13a2 2 0 0 1 4 0v4a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 17Z"/><path d="M6 18.5V20M18 18.5V20"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5Z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3.2 3.4-3.2 13.6 0 17M12 3.5c3.2 3.4 3.2 13.6 0 17"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
+      <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 4.5h2.3l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h7.6a1.5 1.5 0 0 0 1.5-1.1L20 8.5H6.6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6L5.7 9.8l4.6-1.7Z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 8 7.5 5.5L19.5 8"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12.5 16V8M17 16v-6"/></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2.2-1.5-2.3 1.5L12 19.5l-1.5 1-2.3-1.5L6 20.5Z"/><path d="M9 8.5h6M9 12h6"/></symbol>
+      <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M7 3.5v5a2 2 0 0 0 4 0v-5M9 10.5v10"/><path d="M17 20.5V3.5c-2 1.5-3 4-3 7h3"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 4l3 3-3 3"/><path d="M4 11V9.5A2.5 2.5 0 0 1 6.5 7H20"/><path d="M7 20l-3-3 3-3"/><path d="M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H4"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5h10l-1.8 3.5 1.8 3.5H6"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="m3.5 6.5 1 1 2-2M3.5 12l1 1 2-2M3.5 17.5l1 1 2-2"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H18"/></symbol>
+      <symbol id="i-device" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.8"/><path d="M11 18h2"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.4 4-2 1.4a11 11 0 0 0 5.1 5.1l1.4-2 4 1.4v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.6 5.7 2 2 0 0 1 6.6 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-scene" aria-hidden="true"></div>
+
+  <!-- ============ LOG-IN GATE: covers the app until someone is signed in (see js/auth.js, CONFIG.requireLogin) ============ -->
+  <div class="gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="gate__card">
+      <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="220" height="54"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="220" height="54"></span>
+      <h1 id="gateTitle">Your day. Organised.</h1>
+      <p class="gate__lead" id="gateLead">Log in to open DAYMATE, or create a free account in under a minute.</p>
+      <div class="gate__actions" id="gateActions" hidden>
+        <button type="button" class="btn btn--primary" data-action="open-auth" data-mode="signin">Log in</button>
+        <button type="button" class="btn btn--ghost" data-action="open-auth" data-mode="signup">Create free account</button>
+      </div>
+      <p class="gate__status" id="gateStatus" role="status"></p>
+      <button type="button" class="btn btn--ghost" id="gateRetry" hidden>Try again</button>
+      <p class="gate__fine"><button type="button" class="link-btn" data-action="install-app" id="gateInstall">Install DAYMATE</button><span aria-hidden="true"> · </span><a href="../privacy.html">Privacy</a><span aria-hidden="true"> · </span><a href="../terms.html">Terms</a></p>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+
+    <!-- ============ NAVIGATION: bottom tab bar on mobile, sidebar on desktop ============ -->
+    <nav class="nav" id="nav" aria-label="Main">
+      <div class="nav__brand" aria-hidden="true">
+        <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="139" height="34"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="139" height="34"></span>
+      </div>
+      <a class="nav__item" href="#/home" data-route="home">
+        <svg class="icon"><use href="#i-home"/></svg><span>Home</span>
+      </a>
+      <a class="nav__item" href="#/planner" data-route="planner">
+        <svg class="icon"><use href="#i-calendar"/></svg><span>Planner</span>
+      </a>
+      <a class="nav__item" href="#/wellbeing" data-route="wellbeing">
+        <svg class="icon"><use href="#i-heart"/></svg><span>Wellbeing</span>
+      </a>
+      <a class="nav__item" href="#/household" data-route="household">
+        <svg class="icon"><use href="#i-sofa"/></svg><span>Household</span>
+      </a>
+      <a class="nav__item" href="#/more" data-route="more">
+        <svg class="icon"><use href="#i-grid"/></svg><span>Settings</span>
+      </a>
+      <div class="nav__foot">
+        <button type="button" class="plan-chip" hidden data-action="open-premium">
+          <svg class="icon"><use href="#i-sparkles"/></svg>
+          <span><strong id="navPlan">Free plan</strong><small id="navPlanSub">Premium coming soon</small></span>
+        </button>
+        <p class="nav__tag">Less forgetting. Less stress. More time for life.</p>
+      </div>
+    </nav>
+
+    <!-- Quick Add: a floating button that sits above the nav (not part of it) -->
+    <button type="button" class="qa-fab" id="qaFab" data-action="qa-open" aria-label="Quick add" aria-haspopup="dialog">
+      <span class="qa-fab__glow" aria-hidden="true"></span>
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>
+    </button>
+
+    <div class="shell">
+
+      <!-- ============ HEADER ============ -->
+      <header class="topbar">
+        <div class="topbar__row">
+          <a class="brand" href="#/home" aria-label="DAYMATE home">
+            <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="123" height="30"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="123" height="30"></span>
+          </a>
+          <span class="topbar__actions">
+          <a class="bell" id="bellBtn" href="#/notifications" aria-label="Notifications">
+            <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+            <span class="bell__badge" id="bellBadge" hidden>0</span>
+          </a>
+          <button type="button" class="avatar" id="avatarBtn" data-action="open-settings" aria-label="Profile and settings">
+            <span id="avatarInitial" aria-hidden="true"></span>
+            <svg class="icon" id="avatarIcon" aria-hidden="true"><use href="#i-user"/></svg>
+          </button>
+          </span>
+        </div>
+        <div class="headline">
+          <h1 id="hdTitle">Hello</h1>
+          <p id="hdSub"></p>
+        </div>
+      </header>
+
+      <main class="main" id="main" tabindex="-1">
+
+        <!-- ================= HOME ================= -->
+        <section class="view" id="view-home" data-view="home" aria-label="Home">
+          <div class="home-grid">
+            <div class="col">
+
+              <!-- Daily overview -->
+              <section class="card overview" aria-label="Daily overview">
+                <div class="overview__top">
+                  <div class="datebadge" aria-hidden="true">
+                    <span class="datebadge__day" id="ovDay">1</span>
+                    <span class="datebadge__month" id="ovMonth">JAN</span>
+                  </div>
+                  <div class="overview__text">
+                    <p class="eyebrow" id="ovWeekday">Today</p>
+                    <h2 id="ovHeadline">Your day</h2>
+                  </div>
+                  <div class="ring" id="ovRing" role="img" aria-label="Daily progress 0%">
+                    <svg viewBox="0 0 80 80" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stop-color="#6cc4ff"/>
+                          <stop offset="1" stop-color="#2f7bff"/>
+                        </linearGradient>
+                      </defs>
+                      <circle class="ring__track" cx="40" cy="40" r="34"/>
+                      <circle class="ring__bar" id="ovRingBar" cx="40" cy="40" r="34" transform="rotate(-90 40 40)"/>
+                    </svg>
+                    <span class="ring__label" id="ovPct">0%</span>
+                  </div>
+                </div>
+                <p class="overview__msg" id="ovMessage"></p>
+                <div class="overview__stats">
+                  <div class="stat"><span class="stat__num" id="ovRemaining">0</span><span class="stat__label">Remaining</span></div>
+                  <div class="stat"><span class="stat__num" id="ovDone">0</span><span class="stat__label">Completed</span></div>
+                  <div class="stat"><span class="stat__num" id="ovReminders">0</span><span class="stat__label">Reminders today</span></div>
+                </div>
+              </section>
+
+              <!-- Quick actions -->
+              <section class="quick" aria-label="Quick actions">
+                <button type="button" class="qa" data-action="add-task" style="--g1:#2f7bff;--g2:#3fd2ff">
+                  <span class="qa__icon"><svg class="icon"><use href="#i-plus"/></svg></span>
+                  <span class="qa__label">Add task</span>
+                </button>
+                <button type="button" class="qa" data-action="add-reminder" style="--g1:#6a6bff;--g2:#2f7bff">
+                  <span class="qa__icon"><svg class="icon"><use href="#i-bell"/></svg></span>
+                  <span class="qa__label">Add reminder</span>
+                </button>
+                <button type="button" class="qa" data-action="open-shopping" style="--g1:#1fb6c9;--g2:#3fd2ff">
+                  <span class="qa__icon"><svg class="icon"><use href="#i-basket"/></svg></span>
+                  <span class="qa__badge" id="qaShopBadge" hidden>0</span>
+                  <span class="qa__label">Shopping list</span>
+                </button>
+                <a class="qa" href="#/planner" style="--g1:#8a6bff;--g2:#4d9bff">
+                  <span class="qa__icon"><svg class="icon"><use href="#i-calendar"/></svg></span>
+                  <span class="qa__label">View planner</span>
+                </a>
+              </section>
+
+              <!-- My day -->
+              <section class="section" aria-labelledby="myDayHeading">
+                <div class="section__head">
+                  <h2 id="myDayHeading">My day</h2>
+                  <button type="button" class="chip-btn" data-action="add-task"><svg class="icon"><use href="#i-plus"/></svg>New</button>
+                </div>
+
+                <form class="quickadd" id="quickAdd" autocomplete="off" novalidate>
+                  <input id="quickAddInput" class="quickadd__input" type="text" maxlength="120" placeholder="Add a task for today…" enterkeyhint="done" aria-label="Quick add a task for today">
+                  <button type="submit" class="quickadd__btn" aria-label="Add task"><svg class="icon"><use href="#i-plus"/></svg></button>
+                </form>
+
+                <div class="filter" role="tablist" aria-label="Filter tasks" id="taskFilter">
+                  <button type="button" role="tab" class="filter__btn" data-action="set-filter" data-filter="all" aria-selected="true">All <span class="filter__n" id="fAll">0</span></button>
+                  <button type="button" role="tab" class="filter__btn" data-action="set-filter" data-filter="todo" aria-selected="false">To do <span class="filter__n" id="fTodo">0</span></button>
+                  <button type="button" role="tab" class="filter__btn" data-action="set-filter" data-filter="done" aria-selected="false">Done <span class="filter__n" id="fDone">0</span></button>
+                </div>
+
+                <ul class="tasks" id="taskList" aria-live="polite"></ul>
+                <div class="list-foot" id="taskFoot" hidden>
+                  <button type="button" class="link-btn" data-action="clear-completed">Clear completed tasks</button>
+                </div>
+              </section>
+            </div>
+
+            <div class="col">
+              <!-- Upcoming -->
+              <section class="section section--first" aria-labelledby="upHeading">
+                <div class="section__head">
+                  <h2 id="upHeading">Upcoming</h2>
+                  <button type="button" class="chip-btn" data-action="add-reminder"><svg class="icon"><use href="#i-plus"/></svg>Reminder</button>
+                </div>
+                <div id="upcomingList"></div>
+              </section>
+
+              <!-- Daily summary -->
+              <section class="section" aria-labelledby="sumHeading">
+                <div class="section__head"><h2 id="sumHeading">Daily summary</h2></div>
+                <div class="card summary" id="summaryCard"></div>
+              </section>
+
+              <!-- Premium teaser -->
+              <button type="button" class="promo" id="homePromo" hidden data-action="open-premium">
+                <span class="promo__icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>
+                <span class="promo__text"><strong>DAYMATE Premium</strong><small id="homePromoSub">No ads · smarter AI · memory · morning briefings</small></span>
+                <svg class="icon promo__chev"><use href="#i-chevron"/></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= PREVIEW SCREENS (rendered by app.js) ================= -->
+        <section class="view" id="view-planner" data-view="planner" aria-label="Planner" hidden></section>
+        <section class="view" id="view-money" data-view="money" aria-label="Money" hidden></section>
+        <section class="view" id="view-wellbeing" data-view="wellbeing" aria-label="Wellbeing" hidden></section>
+        <section class="view" id="view-household" data-view="household" aria-label="Household" hidden></section>
+        <section class="view" id="view-more" data-view="more" aria-label="Settings" hidden></section>
+        <section class="view" id="view-notifications" data-view="notifications" aria-label="Notification centre" hidden></section>
+        <section class="view" id="view-memory" data-view="memory" aria-label="Memory" hidden></section>
+        <section class="view" id="view-assistant" data-view="assistant" aria-label="Assistant" hidden></section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ MODALS / SHEETS ============ -->
+
+  <!-- Task -->
+  <div class="modal" id="m-quickadd" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="qaTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="qaTitle">Quick add</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__body">
+        <ul class="qa-grid" id="qaGrid"></ul>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal" id="m-task" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="taskSheetTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="taskSheetTitle">New task</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <form class="sheet__form" id="taskForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field">
+            <label class="field__label" for="taskTitle">Task</label>
+            <input class="input" id="taskTitle" type="text" maxlength="120" placeholder="What needs doing?" autocomplete="off" enterkeyhint="done">
+            <p class="field__error" id="taskTitleError" role="alert"></p>
+          </div>
+          <div class="field">
+            <span class="field__label" id="priLabel">Priority</span>
+            <div class="seg" role="radiogroup" aria-labelledby="priLabel">
+              <label class="seg__opt seg__opt--low"><input type="radio" name="priority" value="low"><span>Low</span></label>
+              <label class="seg__opt seg__opt--medium"><input type="radio" name="priority" value="medium" checked><span>Normal</span></label>
+              <label class="seg__opt seg__opt--high"><input type="radio" name="priority" value="high"><span>High</span></label>
+              <label class="seg__opt seg__opt--urgent"><input type="radio" name="priority" value="urgent"><span>Urgent</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field__label">When</span>
+            <div class="chips">
+              <button type="button" class="chip" data-action="task-date" data-offset="0">Today</button>
+              <button type="button" class="chip" data-action="task-date" data-offset="1">Tomorrow</button>
+            </div>
+            <div class="field__row">
+              <div class="field__col">
+                <label class="sr-only" for="taskDate">Date</label>
+                <input class="input" id="taskDate" type="date">
+              </div>
+              <div class="field__col">
+                <label class="sr-only" for="taskTime">Time (optional)</label>
+                <input class="input" id="taskTime" type="time" aria-describedby="taskTimeHint">
+              </div>
+            </div>
+            <p class="field__hint" id="taskTimeHint">Time is optional.</p>
+            <p class="field__error" id="taskDateError" role="alert"></p>
+          </div>
+          <div class="field">
+            <div class="field__row">
+              <div class="field__col">
+                <label class="field__label" for="taskCategory">Category</label>
+                <select class="input" id="taskCategory"><option value="personal">Personal</option><option value="family">Family</option><option value="work">Work</option><option value="shopping">Shopping</option><option value="bills">Bills</option></select>
+              </div>
+              <div class="field__col">
+                <label class="field__label" for="taskRepeat">Repeat</label>
+                <select class="input" id="taskRepeat"><option value="">Never</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--danger" id="taskDelete" data-action="delete-task-sheet" hidden>Delete</button>
+          <button type="submit" class="btn btn--primary" id="taskSave">Add task</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Reminder / event -->
+  <div class="modal" id="m-reminder" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="reminderSheetTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="reminderSheetTitle">New reminder</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <form class="sheet__form" id="reminderForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field">
+            <label class="field__label" for="reminderTitle">What</label>
+            <input class="input" id="reminderTitle" type="text" maxlength="120" placeholder="e.g. Dentist, call the council…" autocomplete="off" enterkeyhint="done">
+            <p class="field__error" id="reminderTitleError" role="alert"></p>
+          </div>
+          <div class="field">
+            <span class="field__label" id="kindLabel">Type</span>
+            <div class="seg" role="radiogroup" aria-labelledby="kindLabel">
+              <label class="seg__opt"><input type="radio" name="kind" value="reminder" checked><span>Reminder</span></label>
+              <label class="seg__opt"><input type="radio" name="kind" value="event"><span>Appointment</span></label>
+              <label class="seg__opt"><input type="radio" name="kind" value="bill"><span>Bill</span></label>
+            </div>
+          </div>
+          <div class="field" id="locationField" hidden>
+            <label class="field__label" for="reminderLocation">Where <span class="field__opt">(optional)</span></label>
+            <input class="input" id="reminderLocation" type="text" maxlength="200" placeholder="Address or postcode" autocomplete="street-address" enterkeyhint="done">
+            <p class="field__hint">Shows Google Maps and Apple Maps directions buttons.</p>
+          </div>
+          <div class="field" id="apptDetailsField" hidden>
+            <label class="field__label" for="reminderOrg">Organisation <span class="field__opt">(optional)</span></label>
+            <input class="input" id="reminderOrg" type="text" maxlength="80" placeholder="Business or clinic name" autocomplete="off">
+            <label class="field__label" for="reminderBuilding">Building <span class="field__opt">(optional)</span></label>
+            <input class="input" id="reminderBuilding" type="text" maxlength="80" placeholder="Building or site name" autocomplete="off">
+            <label class="field__label" for="reminderPhone">Telephone <span class="field__opt">(optional)</span></label>
+            <input class="input" id="reminderPhone" type="tel" maxlength="30" placeholder="Phone number" autocomplete="off" inputmode="tel">
+            <label class="field__label" for="reminderParking">Parking <span class="field__opt">(optional)</span></label>
+            <textarea class="input" id="reminderParking" rows="2" maxlength="300" placeholder="Parking details"></textarea>
+          </div>
+          <div class="field">
+            <span class="field__label">When</span>
+            <div class="chips">
+              <button type="button" class="chip" data-action="reminder-date" data-offset="0">Today</button>
+              <button type="button" class="chip" data-action="reminder-date" data-offset="1">Tomorrow</button>
+              <button type="button" class="chip" data-action="reminder-date" data-offset="7">Next week</button>
+            </div>
+            <div class="field__row">
+              <div class="field__col">
+                <label class="sr-only" for="reminderDate">Date</label>
+                <input class="input" id="reminderDate" type="date">
+              </div>
+              <div class="field__col">
+                <label class="sr-only" for="reminderTime">Time (optional)</label>
+                <input class="input" id="reminderTime" type="time">
+              </div>
+            </div>
+            <p class="field__error" id="reminderDateError" role="alert"></p>
+          </div>
+          <div class="field">
+            <div class="field__row">
+              <div class="field__col">
+                <label class="field__label" for="reminderCategory">Category</label>
+                <select class="input" id="reminderCategory"><option value="personal">Personal</option><option value="family">Family</option><option value="work">Work</option><option value="shopping">Shopping</option><option value="bills">Bills</option></select>
+              </div>
+              <div class="field__col">
+                <label class="field__label" for="reminderRepeat">Repeat</label>
+                <select class="input" id="reminderRepeat"><option value="">Never</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select>
+              </div>
+            </div>
+            <label class="check-row"><input type="checkbox" id="reminderImportant"> <span>Important date (birthday, renewal…)</span></label>
+          </div>
+          <div class="field">
+            <label class="field__label" for="reminderNote">Note <span class="field__opt">(optional)</span></label>
+            <textarea class="input input--area" id="reminderNote" rows="2" maxlength="200" placeholder="Anything to remember?"></textarea>
+            <p class="field__hint">Want a phone alert? Turn on notifications in More → Notification settings.</p>
+          </div>
+        </div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--danger" id="reminderDelete" data-action="delete-reminder-sheet" hidden>Delete</button>
+          <button type="submit" class="btn btn--primary" id="reminderSave">Add reminder</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Wellbeing: sleep / note / habit / targets -->
+  <div class="modal" id="m-wellbeing" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="wbSheetTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="wbSheetTitle">Sleep</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <form class="sheet__form" id="wbForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field" id="wbSleepField">
+            <span class="field__label" id="wbSleepLabel">How long did you sleep?</span>
+            <div class="chips" id="wbSleepChips"><button type="button" class="chip" data-action="wb-sleep-quick" data-h="6">6h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="7">7h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="8">8h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="9">9h</button></div>
+            <div class="field__row">
+              <div class="field__col"><label class="sr-only" for="wbHours">Hours</label><select class="input" id="wbHours" aria-label="Hours"></select></div>
+              <div class="field__col"><label class="sr-only" for="wbMins">Minutes</label><select class="input" id="wbMins" aria-label="Minutes"></select></div>
+            </div>
+          </div>
+          <div class="field" id="wbNameField">
+            <label class="field__label" for="wbName">Habit</label>
+            <input class="input" id="wbName" type="text" maxlength="40" placeholder="e.g. Go for a walk" autocomplete="off" enterkeyhint="done">
+          </div>
+          <div class="field" id="wbTextField">
+            <label class="field__label" for="wbText" id="wbTextLabel">Note</label>
+            <textarea class="input" id="wbText" rows="5" maxlength="500" placeholder="What’s on your mind?"></textarea>
+          </div>
+          <div class="field" id="wbTargetsField">
+            <div class="field__row">
+              <div class="field__col"><label class="field__label" for="wbWaterGoal">Water goal (glasses)</label><input class="input" id="wbWaterGoal" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
+              <div class="field__col"><label class="field__label" for="wbSleepGoal">Sleep goal (hours)</label><input class="input" id="wbSleepGoal" type="number" inputmode="numeric" min="4" max="12" step="1"></div>
+            </div>
+            <p class="field__hint">These are just your own targets for the charts. Pick whatever suits you.</p>
+          </div>
+          <p class="field__error" id="wbError" role="alert"></p>
+        </div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--danger" id="wbDelete" data-action="wb-delete" hidden>Delete</button>
+          <button type="submit" class="btn btn--primary" id="wbSave">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Household: note / key date / chore -->
+  <div class="modal" id="m-household" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="hhSheetTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="hhSheetTitle">New chore</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <form class="sheet__form" id="hhForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field">
+            <label class="field__label" for="hhTitle" id="hhTitleLabel">Chore</label>
+            <input class="input" id="hhTitle" type="text" maxlength="80" autocomplete="off" enterkeyhint="next">
+            <p class="field__error" id="hhTitleError" role="alert"></p>
+          </div>
+          <div class="field" id="hhDateField">
+            <label class="field__label" for="hhDate" id="hhDateLabel">Date</label>
+            <input class="input" id="hhDate" type="date">
+            <p class="field__error" id="hhDateError" role="alert"></p>
+          </div>
+          <div class="field" id="hhRepeatField">
+            <label class="field__label" for="hhRepeat" id="hhRepeatLabel">Repeat</label>
+            <select class="input" id="hhRepeat"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="hhText" id="hhTextLabel">Details (optional)</label>
+            <textarea class="input" id="hhText" rows="4" maxlength="500"></textarea>
+            <p class="field__hint" id="hhTextHint"></p>
+          </div>
+        </div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--danger" id="hhDelete" data-action="hh-delete" hidden>Delete</button>
+          <button type="submit" class="btn btn--primary" id="hhSave">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Saved shopping list editor -->
+  <div class="modal" id="m-shoplist" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="slTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <div><h2 id="slTitle">Saved list</h2><p class="sheet__sub" id="slSub"></p></div>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__scroll" id="slBody"></div>
+    </section>
+  </div>
+
+  <!-- Home dashboard: edit bar + widget library -->
+  <div class="hw-bar" id="hwBar" hidden role="region" aria-label="Editing your dashboard">
+    <p class="hw-bar__help" id="hwHelp">Drag the handle to reorder, or use the arrows. Nothing changes until you tap Save.</p>
+    <div class="hw-bar__btns">
+      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-library">Add widgets</button>
+      <button type="button" class="btn btn--ghost btn--sm" id="hwPreview" data-action="hw-preview" aria-pressed="false">Preview</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-reset-draft">Reset</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-cancel">Cancel</button>
+      <button type="button" class="btn btn--primary btn--sm" data-action="hw-save">Save</button>
+    </div>
+    <p class="sr-only" id="hwLive" role="status" aria-live="polite"></p>
+  </div>
+  <div class="modal" id="m-widgets" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="hwLibTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="hwLibTitle">Add widgets</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__scroll" id="hwLibBody"></div>
+    </section>
+  </div>
+
+  <!-- Wellbeing routine editor -->
+  <div class="modal" id="m-routine" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="rtTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="rtTitle">New routine</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__scroll" id="rtBody"></div>
+    </section>
+  </div>
+
+  <!-- Shopping list -->
+  <div class="modal" id="m-shopping" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="shoppingSheetTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <div>
+            <h2 id="shoppingSheetTitle">Shopping list</h2>
+            <p class="sheet__sub" id="shoppingCount">Nothing on your list</p>
+          </div>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__form">
+        <div class="sheet__scroll">
+          <form class="quickadd" id="shoppingForm" autocomplete="off" novalidate>
+            <input id="shoppingInput" class="quickadd__input" type="text" maxlength="80" placeholder="Add an item…" enterkeyhint="done" aria-label="Add a shopping item">
+            <button type="submit" class="quickadd__btn" aria-label="Add item"><svg class="icon"><use href="#i-plus"/></svg></button>
+          </form>
+          <ul class="shop" id="shoppingList"></ul>
+        </div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--ghost" id="shoppingClear" data-action="clear-shopping" hidden>Clear ticked items</button>
+          <button type="button" class="btn btn--primary" data-action="close-modal">Done</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Appointment details -->
+  <div class="modal" id="m-appt" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="apptTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="apptTitle">Appointment</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__scroll" id="apptBody"></div>
+    </section>
+  </div>
+
+  <!-- Settings -->
+  <div class="modal" id="m-weather" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="weatherTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="weatherTitle">Weather</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__scroll" id="weatherDetail"></div>
+    </section>
+  </div>
+
+  <div class="modal" id="m-settings" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="settingsTitle">Profile &amp; settings</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <form class="sheet__form" id="settingsForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field" id="accountSection"></div>
+          <div class="field">
+            <label class="field__label" for="settingsName">Your name</label>
+            <input class="input" id="settingsName" type="text" maxlength="30" placeholder="What should we call you?" autocomplete="given-name" enterkeyhint="done">
+            <p class="field__hint">Used for your greeting. Saved to your account when you’re signed in.</p>
+          </div>
+          <div class="field">
+            <span class="field__label" id="themeLabel">Appearance</span>
+            <div class="seg" id="themeSeg" role="radiogroup" aria-labelledby="themeLabel">
+              <label class="seg__opt"><input type="radio" name="theme" value="auto" checked><span>Auto</span></label>
+              <label class="seg__opt"><input type="radio" name="theme" value="light"><span>Light</span></label>
+              <label class="seg__opt"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+            </div>
+            <p class="field__hint">Auto follows your phone’s light or dark setting.</p>
+          </div>
+          <div class="field" id="settingsPlanField" hidden>
+            <span class="field__label">Plan</span>
+            <button type="button" class="row" data-action="open-premium">
+              <span class="row__icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>
+              <span class="row__text"><strong>Free plan</strong><small>See what Premium will include</small></span>
+              <svg class="icon row__chev"><use href="#i-chevron"/></svg>
+            </button>
+          </div>
+          <div class="field">
+            <span class="field__label">Your data</span>
+            <button type="button" class="row" data-action="export-data">
+              <span class="row__icon"><svg class="icon"><use href="#i-download"/></svg></span>
+              <span class="row__text"><strong>Download a backup</strong><small>Saves your tasks, reminders, memories and list as a file</small></span>
+            </button>
+            <button type="button" class="row row--danger" data-action="reset-data">
+              <span class="row__icon"><svg class="icon"><use href="#i-trash"/></svg></span>
+              <span class="row__text"><strong>Erase all data</strong><small>Removes everything on this device and in your account</small></span>
+            </button>
+          </div>
+          <p class="fine" id="settingsAbout"></p>
+        </div>
+        <div class="sheet__actions">
+          <button type="submit" class="btn btn--primary">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Premium -->
+  <div class="modal" id="m-premium" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet sheet--tall" role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <span class="sheet__spacer" aria-hidden="true"></span>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__form">
+        <div class="sheet__scroll" id="premiumScroll"></div>
+        <div class="sheet__actions sheet__actions--stack" id="premiumActions"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Welcome (first run) -->
+  <div class="modal" id="m-welcome" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span></div>
+      <form class="sheet__form" id="welcomeForm" novalidate>
+        <div class="sheet__scroll welcome">
+          <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="196" height="48"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="196" height="48"></span>
+          <h2 id="welcomeTitle">Welcome to DAYMATE</h2>
+          <p class="welcome__tag">Your Life, Better Organised.</p>
+          <p class="welcome__text">Less forgetting. Less stress. More time for life.</p>
+          <div class="field">
+            <label class="field__label" for="welcomeName">What should we call you?</label>
+            <input class="input" id="welcomeName" type="text" maxlength="30" placeholder="Your first name" autocomplete="given-name" enterkeyhint="done">
+          </div>
+        </div>
+        <div class="sheet__actions sheet__actions--stack">
+          <button type="submit" class="btn btn--primary">Get started</button>
+          <button type="button" class="btn btn--ghost" data-action="close-modal">Skip for now</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Confirm -->
+  <div class="modal" id="m-confirm" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet sheet--confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span></div>
+      <div class="sheet__form">
+        <div class="sheet__scroll confirm">
+          <h2 id="confirmTitle">Are you sure?</h2>
+          <p id="confirmText"></p>
+        </div>
+        <div class="sheet__actions sheet__actions--stack">
+          <button type="button" class="btn btn--danger btn--solid" id="confirmOk">Confirm</button>
+          <button type="button" class="btn btn--ghost" id="confirmCancel">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Install help -->
+  <div class="modal" id="m-install" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <h2 id="installTitle">Add DAYMATE to your Home Screen</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <div class="sheet__form">
+        <div class="sheet__scroll" id="installBody"></div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--primary" data-action="close-modal">Got it</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Account: sign in / sign up / reset -->
+  <div class="modal" id="m-auth" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="authHeading">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar"><span class="sheet__spacer" aria-hidden="true"></span>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+      </div>
+      <form class="sheet__form" id="authForm" novalidate>
+        <div class="sheet__scroll">
+          <div id="authSetup" class="acct" hidden>
+            <h2>Accounts aren’t set up yet</h2>
+            <p id="authSetupText"></p>
+          </div>
+          <div id="authBody">
+            <div class="auth-hero">
+              <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="163" height="40"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="163" height="40"></span>
+              <h2 id="authHeading">Welcome back</h2>
+              <p id="authLead"></p>
+            </div>
+            <div class="field" id="authNameField" hidden>
+              <label class="field__label" for="authName">Your name <span class="field__opt">(optional)</span></label>
+              <input class="input" id="authName" type="text" maxlength="30" autocomplete="given-name" placeholder="What should we call you?">
+            </div>
+            <div class="field" id="authEmailField">
+              <label class="field__label" for="authEmail">Email</label>
+              <input class="input" id="authEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
+            </div>
+            <div class="field" id="authPassField">
+              <label class="field__label" for="authPass">Password</label>
+              <div class="pw">
+                <input class="input" id="authPass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false">
+                <button type="button" class="pw__toggle" id="authPwToggle" data-action="toggle-password" aria-label="Show or hide password">Show</button>
+              </div>
+              <p class="field__hint" id="authPassHint"></p>
+            </div>
+            <p class="field__error" id="authError" role="alert"></p>
+            <p class="auth-info" id="authInfo" role="status" hidden></p>
+            <div class="auth-links">
+              <button type="button" class="link-btn" id="authForgot" data-action="auth-mode" data-mode="reset">Forgot your password?</button>
+              <button type="button" class="link-btn" id="authSwitch" data-action="auth-mode"></button>
+            </div>
+          </div>
+          <div id="authDone" class="empty" hidden>
+            <div class="empty__art"><svg class="icon"><use href="#i-mail"/></svg></div>
+            <h3 id="authDoneTitle"></h3>
+            <p id="authDoneText"></p>
+            <button type="button" class="btn btn--primary" data-action="close-modal">Done</button>
+          </div>
+        </div>
+        <div class="sheet__actions"><button type="submit" class="btn btn--primary" id="authSubmit">Sign in</button></div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Device data → account -->
+  <div class="modal" id="m-migrate" hidden>
+    <div class="modal__scrim"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="migrateTitle">
+      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span></div>
+      <div class="sheet__form">
+        <div class="sheet__scroll confirm">
+          <div id="migrate-ask">
+            <h2 id="migrateTitle">Move your data to your account?</h2>
+            <p>We found information saved on this device:</p>
+            <ul class="bullets" id="migrateList"></ul>
+            <p>Moving it keeps it safe and available on all your devices. It stays on this device until we’ve confirmed everything arrived, and duplicates are skipped.</p>
+            <div class="sheet__actions sheet__actions--stack">
+              <button type="button" class="btn btn--primary" data-action="migrate-go">Move it to my account</button>
+              <button type="button" class="btn btn--ghost" data-action="migrate-skip">Not now</button>
+            </div>
+          </div>
+          <div id="migrate-busy" hidden><h2>Moving your data…</h2><p id="migrateBusyText" role="status"></p><div class="progress" aria-hidden="true"><i></i></div></div>
+          <div id="migrate-ok" hidden><h2>All moved</h2><p id="migrateOkText"></p>
+            <div class="sheet__actions sheet__actions--stack"><button type="button" class="btn btn--primary" data-action="migrate-close">Done</button></div></div>
+          <div id="migrate-fail" hidden><h2>That didn’t finish</h2><p id="migrateFailText"></p>
+            <div class="sheet__actions sheet__actions--stack"><button type="button" class="btn btn--primary" data-action="migrate-go">Try again</button><button type="button" class="btn btn--ghost" data-action="migrate-close">Close</button></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Notification settings -->
+  <div class="modal" id="m-notify" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet sheet--tall" role="dialog" aria-modal="true" aria-labelledby="notifyTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar"><h2 id="notifyTitle">Notification settings</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+      </div>
+      <div class="sheet__form">
+        <div class="sheet__scroll" id="notifyBody"></div>
+        <div class="sheet__actions"><button type="button" class="btn btn--primary" data-action="close-modal">Done</button></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Memory -->
+  <div class="modal" id="m-memory" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="memorySheetTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar"><h2 id="memorySheetTitle">New memory</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+      </div>
+      <form class="sheet__form" id="memoryForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field">
+            <label class="field__label" for="memoryCategory">Category</label>
+            <select class="input" id="memoryCategory"></select>
+            <p class="field__hint" id="memoryCatHint"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="memoryTitle">Title <span class="field__opt">(optional)</span></label>
+            <input class="input" id="memoryTitle" type="text" maxlength="80" placeholder="e.g. Bin day" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field__label" for="memoryContent">What should DAYMATE remember?</label>
+            <textarea class="input input--area" id="memoryContent" rows="4" maxlength="1000" placeholder="Write it in your own words"></textarea>
+            <p class="field__error" id="memoryContentError" role="alert"></p>
+          </div>
+          <label class="check-row"><input type="checkbox" id="memorySensitive"><span>Sensitive. Hide it until I tap it.</span></label>
+        </div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--danger" id="memoryDelete" data-action="delete-memory-sheet" hidden>Delete</button>
+          <button type="submit" class="btn btn--primary" id="memorySave">Save memory</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="noscript">DAYMATE needs JavaScript to run. Please enable it in your browser settings.</div>
+  </noscript>
+
+  <script src="app.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

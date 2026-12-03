@@ -1,8 +1,8 @@
 // Browser tests: Stage 7 Wellbeing.   Run: node tests/wellbeing_ui_test.js
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path');
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', 'app');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const server = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
+const server = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); (f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res)); });
 const results = []; const ok = (n, c, d = '') => { results.push(c); console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : ' ' + d}`); };
 let base;
 async function boot(browser, vp, theme) {
@@ -107,10 +107,10 @@ const todayRows = (page, kind) => page.evaluate((k) => { const t = new Date().to
   }
   // privacy wiring (Stage 9 update): the assistant may LOG wellbeing entries the person confirms, and read only the NAMES of tracked habits.
   const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const fn = read('supabase/functions/assistant/index.ts');
+  const fn = read('../supabase/functions/assistant/index.ts');
   const wbReads = fn.match(/from\("wellbeing_entries"\)[^;]*/g) || [];
   ok('assistant function reads wellbeing_entries once, only habit names (id, text, kind=habit_def)', wbReads.length === 1 && /select\("id, text"\)/.test(wbReads[0]) && /eq\("kind", "habit_def"\)/.test(wbReads[0]), wbReads.join('|'));
   ok('assistant function never selects mood, water, sleep or note values', wbReads.length === 1 && !/value|kind\b.*\bnote\b/.test((wbReads[0].match(/select\("[^"]*"\)/) || [''])[0]));
-  ok('memory and notification code never reference wellbeing data', ['js/memory.js', 'js/notifications.js', 'js/schedule.js', 'supabase/functions/send-due-notifications/index.ts'].every((f) => !/wellbeing/i.test(read(f))));
+  ok('memory and notification code never reference wellbeing data', ['js/memory.js', 'js/notifications.js', 'js/schedule.js', '../supabase/functions/send-due-notifications/index.ts'].every((f) => !/wellbeing/i.test(read(f))));
   await browser.close(); server.close(); const f = results.filter((x) => !x).length; console.log(`\n${results.length - f}/${results.length} passed`); process.exit(f ? 1 : 0);
 })();

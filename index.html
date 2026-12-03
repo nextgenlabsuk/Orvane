@@ -1,924 +1,337 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en-GB">
 <head>
-  <!-- Google Analytics is loaded by js/consent.js only after the person agrees (see privacy.html). Do not add a gtag snippet here. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DAYMATE — Your Life, Better Organised.</title>
-  <meta name="description" content="DAYMATE brings everyday life together in one place. Less forgetting. Less stress. More time for life.">
-  <meta name="theme-color" content="#0a1230">
-  <meta name="color-scheme" content="dark">
+  <title>DAYMATE — Your day. Organised.</title>
+  <meta name="description" content="DAYMATE is one simple place for your plans, reminders, shopping, household and wellbeing, with an AI assistant that does the organising for you. Free to start.">
+  <link rel="canonical" href="https://nextgenlabsuk.github.io/daymate-/">
+  <meta name="robots" content="index, follow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a1230" media="(prefers-color-scheme: dark)">
 
-  <!-- PWA preparation -->
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="DAYMATE">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="format-detection" content="telephone=no">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DAYMATE">
+  <meta property="og:title" content="DAYMATE — Your day. Organised.">
+  <meta property="og:description" content="Plans, reminders, shopping, household and wellbeing in one simple place, with an AI assistant. Free to start.">
+  <meta property="og:url" content="https://nextgenlabsuk.github.io/daymate-/">
+  <meta property="og:image" content="https://nextgenlabsuk.github.io/daymate-/site/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DAYMATE logo beside the DAYMATE app on a phone">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DAYMATE — Your day. Organised.">
+  <meta name="twitter:description" content="Plans, reminders, shopping, household and wellbeing in one simple place, with an AI assistant. Free to start.">
+  <meta name="twitter:image" content="https://nextgenlabsuk.github.io/daymate-/site/og-image.png">
 
-  <script>/* Apply the saved appearance before first paint (no flash). Kept in step by js/theme.js. */
-    (function () { try { var p = localStorage.getItem('daymate:theme'); var l = p === 'light' || (p !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
-      var r = document.documentElement; r.dataset.theme = l ? 'light' : 'dark';
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', l ? '#f3f6fc' : '#0a1230'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', l ? 'light' : 'dark');
-      var k = JSON.parse(localStorage.getItem('daymate:look') || 'null'); if (k && k.css) { var c = k.css[l ? 'light' : 'dark'] || {}; for (var n in c) r.style.setProperty(n, c[n]); r.dataset.palette = k.p; r.dataset.bg = k.bg; if (c['--navy-900']) document.querySelector('meta[name="theme-color"]').setAttribute('content', c['--navy-900']); } } catch (e) { document.documentElement.dataset.theme = 'dark'; } })();
+  <link rel="icon" type="image/svg+xml" href="app/icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="app/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png">
+  <link rel="preload" as="image" href="site/shots/dark-home.webp" media="(prefers-color-scheme: dark)">
+  <link rel="preload" as="image" href="site/shots/light-home.webp" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="site/landing.css">
+
+  <!-- The installed app, old bookmarks (#/planner), notification links and email confirmation links all belong in the app, not on this page. -->
+  <script>
+    (function () {
+      try {
+        var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+        var q = location.search, h = location.hash;
+        if (standalone || /^#\//.test(h) || /[?&](code|error_description|error_code)=/.test(q) || /access_token=|type=recovery/.test(h)) location.replace('app/' + q + h);
+      } catch (e) { /* stay on the landing page */ }
+    })();
   </script>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="assistant.css">
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"DAYMATE","applicationCategory":"LifestyleApplication","operatingSystem":"Web, iOS, Android","description":"A personal organiser for plans, reminders, shopping, household and wellbeing, with an AI assistant.","url":"https://nextgenlabsuk.github.io/daymate-/","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"GBP"},{"@type":"Offer","name":"Premium","price":"2.99","priceCurrency":"GBP"}]}
+  </script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
 
-  <!-- ============ ICON SPRITE (stroke icons, styled via .icon in CSS) ============ -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <defs>
-      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H10v-5h4v5h3.5a1 1 0 0 0 1-1v-9"/></symbol>
-      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
-      <symbol id="i-calendar-check" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9.5 15 2 2 3.5-3.5"/></symbol>
-      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20Z"/></symbol>
-      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18a2 2 0 0 1 2 2v2"/><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5H19a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="14" r="1.2"/></symbol>
-      <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M3.5 13a2 2 0 0 1 4 0v1.5h9V13a2 2 0 0 1 4 0v4a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 17Z"/><path d="M6 18.5V20M18 18.5V20"/></symbol>
-      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></symbol>
-      <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5Z"/></symbol>
-      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
-      <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 4.5h2.3l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h7.6a1.5 1.5 0 0 0 1.5-1.1L20 8.5H6.6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></symbol>
-      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
-      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
-      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/></symbol>
-      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></symbol>
-      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
-      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6L5.7 9.8l4.6-1.7Z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z"/></symbol>
-      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 8 7.5 5.5L19.5 8"/></symbol>
-      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12.5 16V8M17 16v-6"/></symbol>
-      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2.2-1.5-2.3 1.5L12 19.5l-1.5 1-2.3-1.5L6 20.5Z"/><path d="M9 8.5h6M9 12h6"/></symbol>
-      <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M7 3.5v5a2 2 0 0 0 4 0v-5M9 10.5v10"/><path d="M17 20.5V3.5c-2 1.5-3 4-3 7h3"/></symbol>
-      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
-      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 4l3 3-3 3"/><path d="M4 11V9.5A2.5 2.5 0 0 1 6.5 7H20"/><path d="M7 20l-3-3 3-3"/><path d="M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H4"/></symbol>
-      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
-      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5h10l-1.8 3.5 1.8 3.5H6"/></symbol>
-      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol>
-      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></symbol>
-      <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/></symbol>
-      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="m3.5 6.5 1 1 2-2M3.5 12l1 1 2-2M3.5 17.5l1 1 2-2"/></symbol>
-      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></symbol>
-      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H18"/></symbol>
-      <symbol id="i-device" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.8"/><path d="M11 18h2"/></symbol>
-      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.4 4-2 1.4a11 11 0 0 0 5.1 5.1l1.4-2 4 1.4v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.6 5.7 2 2 0 0 1 6.6 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
-      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
-    </defs>
-  </svg>
-
-  <div class="bg-glow" aria-hidden="true"></div>
-  <div class="bg-scene" aria-hidden="true"></div>
-
-  <div class="app" id="app">
-
-    <!-- ============ NAVIGATION: bottom tab bar on mobile, sidebar on desktop ============ -->
-    <nav class="nav" id="nav" aria-label="Main">
-      <div class="nav__brand" aria-hidden="true">
-        <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="139" height="34"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="139" height="34"></span>
+  <header class="nav" id="top">
+    <div class="wrap nav__row">
+      <a class="nav__logo" href="./" aria-label="DAYMATE home">
+        <picture><source media="(prefers-color-scheme: light)" srcset="app/assets/brand/daymate-logo-light.svg"><img src="app/assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="132" height="32"></picture>
+      </a>
+      <nav class="nav__links" id="navLinks" aria-label="Main">
+        <a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#install">Install</a><a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav__cta">
+        <a class="btn btn--text" href="app/?mode=signin">Log in</a>
+        <a class="btn btn--primary btn--sm" href="app/?mode=signup">Get started free</a>
+        <button class="nav__menu" id="navMenu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
       </div>
-      <a class="nav__item" href="#/home" data-route="home">
-        <svg class="icon"><use href="#i-home"/></svg><span>Home</span>
-      </a>
-      <a class="nav__item" href="#/planner" data-route="planner">
-        <svg class="icon"><use href="#i-calendar"/></svg><span>Planner</span>
-      </a>
-      <a class="nav__item" href="#/wellbeing" data-route="wellbeing">
-        <svg class="icon"><use href="#i-heart"/></svg><span>Wellbeing</span>
-      </a>
-      <a class="nav__item" href="#/household" data-route="household">
-        <svg class="icon"><use href="#i-sofa"/></svg><span>Household</span>
-      </a>
-      <a class="nav__item" href="#/more" data-route="more">
-        <svg class="icon"><use href="#i-grid"/></svg><span>Settings</span>
-      </a>
-      <div class="nav__foot">
-        <button type="button" class="plan-chip" hidden data-action="open-premium">
-          <svg class="icon"><use href="#i-sparkles"/></svg>
-          <span><strong id="navPlan">Free plan</strong><small id="navPlanSub">Premium coming soon</small></span>
-        </button>
-        <p class="nav__tag">Less forgetting. Less stress. More time for life.</p>
-      </div>
-    </nav>
-
-    <!-- Quick Add: a floating button that sits above the nav (not part of it) -->
-    <button type="button" class="qa-fab" id="qaFab" data-action="qa-open" aria-label="Quick add" aria-haspopup="dialog">
-      <span class="qa-fab__glow" aria-hidden="true"></span>
-      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>
-    </button>
-
-    <div class="shell">
-
-      <!-- ============ HEADER ============ -->
-      <header class="topbar">
-        <div class="topbar__row">
-          <a class="brand" href="#/home" aria-label="DAYMATE home">
-            <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="123" height="30"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="123" height="30"></span>
-          </a>
-          <span class="topbar__actions">
-          <a class="bell" id="bellBtn" href="#/notifications" aria-label="Notifications">
-            <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
-            <span class="bell__badge" id="bellBadge" hidden>0</span>
-          </a>
-          <button type="button" class="avatar" id="avatarBtn" data-action="open-settings" aria-label="Profile and settings">
-            <span id="avatarInitial" aria-hidden="true"></span>
-            <svg class="icon" id="avatarIcon" aria-hidden="true"><use href="#i-user"/></svg>
-          </button>
-          </span>
-        </div>
-        <div class="headline">
-          <h1 id="hdTitle">Hello</h1>
-          <p id="hdSub"></p>
-        </div>
-      </header>
-
-      <main class="main" id="main" tabindex="-1">
-
-        <!-- ================= HOME ================= -->
-        <section class="view" id="view-home" data-view="home" aria-label="Home">
-          <div class="home-grid">
-            <div class="col">
-
-              <!-- Daily overview -->
-              <section class="card overview" aria-label="Daily overview">
-                <div class="overview__top">
-                  <div class="datebadge" aria-hidden="true">
-                    <span class="datebadge__day" id="ovDay">1</span>
-                    <span class="datebadge__month" id="ovMonth">JAN</span>
-                  </div>
-                  <div class="overview__text">
-                    <p class="eyebrow" id="ovWeekday">Today</p>
-                    <h2 id="ovHeadline">Your day</h2>
-                  </div>
-                  <div class="ring" id="ovRing" role="img" aria-label="Daily progress 0%">
-                    <svg viewBox="0 0 80 80" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0" stop-color="#6cc4ff"/>
-                          <stop offset="1" stop-color="#2f7bff"/>
-                        </linearGradient>
-                      </defs>
-                      <circle class="ring__track" cx="40" cy="40" r="34"/>
-                      <circle class="ring__bar" id="ovRingBar" cx="40" cy="40" r="34" transform="rotate(-90 40 40)"/>
-                    </svg>
-                    <span class="ring__label" id="ovPct">0%</span>
-                  </div>
-                </div>
-                <p class="overview__msg" id="ovMessage"></p>
-                <div class="overview__stats">
-                  <div class="stat"><span class="stat__num" id="ovRemaining">0</span><span class="stat__label">Remaining</span></div>
-                  <div class="stat"><span class="stat__num" id="ovDone">0</span><span class="stat__label">Completed</span></div>
-                  <div class="stat"><span class="stat__num" id="ovReminders">0</span><span class="stat__label">Reminders today</span></div>
-                </div>
-              </section>
-
-              <!-- Quick actions -->
-              <section class="quick" aria-label="Quick actions">
-                <button type="button" class="qa" data-action="add-task" style="--g1:#2f7bff;--g2:#3fd2ff">
-                  <span class="qa__icon"><svg class="icon"><use href="#i-plus"/></svg></span>
-                  <span class="qa__label">Add task</span>
-                </button>
-                <button type="button" class="qa" data-action="add-reminder" style="--g1:#6a6bff;--g2:#2f7bff">
-                  <span class="qa__icon"><svg class="icon"><use href="#i-bell"/></svg></span>
-                  <span class="qa__label">Add reminder</span>
-                </button>
-                <button type="button" class="qa" data-action="open-shopping" style="--g1:#1fb6c9;--g2:#3fd2ff">
-                  <span class="qa__icon"><svg class="icon"><use href="#i-basket"/></svg></span>
-                  <span class="qa__badge" id="qaShopBadge" hidden>0</span>
-                  <span class="qa__label">Shopping list</span>
-                </button>
-                <a class="qa" href="#/planner" style="--g1:#8a6bff;--g2:#4d9bff">
-                  <span class="qa__icon"><svg class="icon"><use href="#i-calendar"/></svg></span>
-                  <span class="qa__label">View planner</span>
-                </a>
-              </section>
-
-              <!-- My day -->
-              <section class="section" aria-labelledby="myDayHeading">
-                <div class="section__head">
-                  <h2 id="myDayHeading">My day</h2>
-                  <button type="button" class="chip-btn" data-action="add-task"><svg class="icon"><use href="#i-plus"/></svg>New</button>
-                </div>
-
-                <form class="quickadd" id="quickAdd" autocomplete="off" novalidate>
-                  <input id="quickAddInput" class="quickadd__input" type="text" maxlength="120" placeholder="Add a task for today…" enterkeyhint="done" aria-label="Quick add a task for today">
-                  <button type="submit" class="quickadd__btn" aria-label="Add task"><svg class="icon"><use href="#i-plus"/></svg></button>
-                </form>
-
-                <div class="filter" role="tablist" aria-label="Filter tasks" id="taskFilter">
-                  <button type="button" role="tab" class="filter__btn" data-action="set-filter" data-filter="all" aria-selected="true">All <span class="filter__n" id="fAll">0</span></button>
-                  <button type="button" role="tab" class="filter__btn" data-action="set-filter" data-filter="todo" aria-selected="false">To do <span class="filter__n" id="fTodo">0</span></button>
-                  <button type="button" role="tab" class="filter__btn" data-action="set-filter" data-filter="done" aria-selected="false">Done <span class="filter__n" id="fDone">0</span></button>
-                </div>
-
-                <ul class="tasks" id="taskList" aria-live="polite"></ul>
-                <div class="list-foot" id="taskFoot" hidden>
-                  <button type="button" class="link-btn" data-action="clear-completed">Clear completed tasks</button>
-                </div>
-              </section>
-            </div>
-
-            <div class="col">
-              <!-- Upcoming -->
-              <section class="section section--first" aria-labelledby="upHeading">
-                <div class="section__head">
-                  <h2 id="upHeading">Upcoming</h2>
-                  <button type="button" class="chip-btn" data-action="add-reminder"><svg class="icon"><use href="#i-plus"/></svg>Reminder</button>
-                </div>
-                <div id="upcomingList"></div>
-              </section>
-
-              <!-- Daily summary -->
-              <section class="section" aria-labelledby="sumHeading">
-                <div class="section__head"><h2 id="sumHeading">Daily summary</h2></div>
-                <div class="card summary" id="summaryCard"></div>
-              </section>
-
-              <!-- Premium teaser -->
-              <button type="button" class="promo" id="homePromo" hidden data-action="open-premium">
-                <span class="promo__icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>
-                <span class="promo__text"><strong>DAYMATE Premium</strong><small id="homePromoSub">No ads · smarter AI · memory · morning briefings</small></span>
-                <svg class="icon promo__chev"><use href="#i-chevron"/></svg>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- ================= PREVIEW SCREENS (rendered by app.js) ================= -->
-        <section class="view" id="view-planner" data-view="planner" aria-label="Planner" hidden></section>
-        <section class="view" id="view-money" data-view="money" aria-label="Money" hidden></section>
-        <section class="view" id="view-wellbeing" data-view="wellbeing" aria-label="Wellbeing" hidden></section>
-        <section class="view" id="view-household" data-view="household" aria-label="Household" hidden></section>
-        <section class="view" id="view-more" data-view="more" aria-label="Settings" hidden></section>
-        <section class="view" id="view-notifications" data-view="notifications" aria-label="Notification centre" hidden></section>
-        <section class="view" id="view-memory" data-view="memory" aria-label="Memory" hidden></section>
-        <section class="view" id="view-assistant" data-view="assistant" aria-label="Assistant" hidden></section>
-
-      </main>
     </div>
-  </div>
+  </header>
 
-  <!-- ============ MODALS / SHEETS ============ -->
-
-  <!-- Task -->
-  <div class="modal" id="m-quickadd" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="qaTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="qaTitle">Quick add</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero__grid">
+        <div class="hero__copy reveal">
+          <p class="eyebrow">Your life, better organised</p>
+          <h1>Your day. <span class="grad">Organised.</span></h1>
+          <p class="lead">Take control of everyday life with one simple place for your plans, reminders, shopping, household and wellbeing.</p>
+          <div class="hero__btns">
+            <a class="btn btn--primary btn--lg" href="app/?mode=signup">Get started free</a>
+            <a class="btn btn--glass btn--lg" href="#features">Explore DAYMATE</a>
+          </div>
+          <p class="fine">Free to start · No card needed · Works on iPhone, Android and desktop</p>
         </div>
-      </div>
-      <div class="sheet__body">
-        <ul class="qa-grid" id="qaGrid"></ul>
+        <div class="hero__phone reveal">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="phone phone--hero">
+            <picture><source media="(prefers-color-scheme: light)" srcset="site/shots/light-home.webp"><img src="site/shots/dark-home.webp" alt="The DAYMATE home screen showing today's tasks, reminders and shopping" width="520" height="1125" fetchpriority="high"></picture>
+          </div>
+        </div>
       </div>
     </section>
-  </div>
 
-  <div class="modal" id="m-task" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="taskSheetTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="taskSheetTitle">New task</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section__head reveal">
+          <p class="eyebrow">Features</p>
+          <h2>Everything for everyday life, in one calm place</h2>
+          <p class="lead lead--sm">DAYMATE brings the little things together so nothing slips, and you spend less time keeping track.</p>
+        </div>
+
+        <article class="feature reveal">
+          <div class="feature__copy">
+            <span class="chip">AI assistant</span>
+            <h3>Just say what you need</h3>
+            <p>Type it the way you’d say it. “We’re out of milk, and remind me to ring the garage on Friday at 2pm.” DAYMATE adds the shopping and the reminder, and you can undo it with one tap.</p>
+            <ul class="ticks">
+              <li>Ask what’s on tomorrow, or whether you’re free on Thursday.</li>
+              <li>Paste an appointment email and it fills in the date, address, phone number and parking for you to check before saving.</li>
+              <li>It asks before it deletes anything, and never invents dates.</li>
+            </ul>
+          </div>
+          <div class="phone"><picture><source media="(prefers-color-scheme: light)" srcset="site/shots/light-assistant.webp"><img src="site/shots/dark-assistant.webp" alt="The DAYMATE assistant adding shopping and a reminder from one message" width="520" height="1125" loading="lazy" decoding="async"></picture></div>
+        </article>
+
+        <article class="feature feature--flip reveal">
+          <div class="feature__copy">
+            <span class="chip">Planner and calendar</span>
+            <h3>See your day, week or month</h3>
+            <p>Tasks and appointments live together, with priorities, categories and repeats. Appointments keep their address, phone number and parking notes, with one-tap directions in Google Maps or Apple Maps.</p>
+            <ul class="ticks">
+              <li>Day, week and month views.</li>
+              <li>Clash warnings when two appointments overlap.</li>
+              <li>Your home forecast on the Home screen, so you can plan around the weather.</li>
+            </ul>
+          </div>
+          <div class="phone"><picture><source media="(prefers-color-scheme: light)" srcset="site/shots/light-planner.webp"><img src="site/shots/dark-planner.webp" alt="The DAYMATE planner showing today's tasks and appointments" width="520" height="1125" loading="lazy" decoding="async"></picture></div>
+        </article>
+
+        <article class="feature reveal">
+          <div class="feature__copy">
+            <span class="chip">Shopping lists</span>
+            <h3>A list that sorts itself</h3>
+            <p>Add “2 litres of milk” and DAYMATE files it under the right aisle with the quantity. Save the lists you buy again and again and add them back in one tap.</p>
+            <ul class="ticks">
+              <li>Sorted by aisle, or in the order you added things.</li>
+              <li>Reusable saved lists for the weekly shop.</li>
+              <li>Tell the assistant instead of typing.</li>
+            </ul>
+          </div>
+          <div class="phone"><picture><source media="(prefers-color-scheme: light)" srcset="site/shots/light-shopping.webp"><img src="site/shots/dark-shopping.webp" alt="The DAYMATE shopping list sorted by aisle" width="520" height="1125" loading="lazy" decoding="async"></picture></div>
+        </article>
+
+        <article class="feature feature--flip reveal">
+          <div class="feature__copy">
+            <span class="chip">Household</span>
+            <h3>Keep the home running</h3>
+            <p>Chores that repeat, dates you must not forget, and the little facts about your home, all in one place.</p>
+            <ul class="ticks">
+              <li>Chores that come round again, like bins every Thursday.</li>
+              <li>Key dates for birthdays, the MOT and renewals, with a reminder a week before and on the day.</li>
+              <li>Household notes for the things you always have to look up.</li>
+            </ul>
+          </div>
+          <div class="phone"><picture><source media="(prefers-color-scheme: light)" srcset="site/shots/light-household.webp"><img src="site/shots/dark-household.webp" alt="The DAYMATE household screen with chores, key dates and notes" width="520" height="1125" loading="lazy" decoding="async"></picture></div>
+        </article>
+
+        <article class="feature reveal">
+          <div class="feature__copy">
+            <span class="chip">Wellbeing, routines and reminders</span>
+            <h3>Small steps, gently tracked</h3>
+            <p>Check in with how you feel, log water and sleep, and build morning, evening or bedtime routines you can tick off one step at a time. Reminders can nudge you on your phone, once you switch notifications on.</p>
+            <ul class="ticks">
+              <li>Mood, water, sleep and habits, kept private to you.</li>
+              <li>Routines you tick off in order.</li>
+              <li>Reminders for tasks, appointments and bills.</li>
+            </ul>
+            <p class="fine">DAYMATE is an organiser, not a medical service, and doesn’t diagnose or judge.</p>
+          </div>
+          <div class="phone"><picture><source media="(prefers-color-scheme: light)" srcset="site/shots/light-wellbeing.webp"><img src="site/shots/dark-wellbeing.webp" alt="The DAYMATE wellbeing screen with routines, mood, water and sleep" width="520" height="1125" loading="lazy" decoding="async"></picture></div>
+        </article>
+
+        <article class="feature feature--flip reveal">
+          <div class="feature__copy">
+            <span class="chip">Personalisation</span>
+            <h3>Make it yours</h3>
+            <p>Choose a theme, an accent colour and a background. Follow your phone’s light or dark mode, or pick one. Rearrange the cards on your Home screen so it shows what matters to you.</p>
+            <ul class="ticks">
+              <li>Themes, accent colours and backgrounds.</li>
+              <li>Light, dark or automatic.</li>
+              <li>An editable Home dashboard.</li>
+            </ul>
+          </div>
+          <div class="phone"><picture><source media="(prefers-color-scheme: light)" srcset="site/shots/light-more-appearance.webp"><img src="site/shots/dark-more-appearance.webp" alt="DAYMATE personalisation with themes and colours" width="520" height="1125" loading="lazy" decoding="async"></picture></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section section--tint" id="how">
+      <div class="wrap">
+        <div class="section__head reveal">
+          <p class="eyebrow">How it works</p>
+          <h2>Up and running in a minute</h2>
+        </div>
+        <ol class="steps">
+          <li class="step reveal"><span class="step__n">1</span><h3>Create your free account</h3><p>Sign up with your email. It takes under a minute and costs nothing.</p></li>
+          <li class="step reveal"><span class="step__n">2</span><h3>Organise your everyday life</h3><p>Add tasks, appointments, shopping, chores and routines, or just tell the assistant.</p></li>
+          <li class="step reveal"><span class="step__n">3</span><h3>Let DAYMATE help you remember</h3><p>Reminders, key dates and your daily overview keep you on top of things.</p></li>
+          <li class="step reveal"><span class="step__n">4</span><h3>Upgrade when you want more</h3><p>Premium gives you more AI, more reminders and no adverts. Free stays free.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section class="section" id="pricing">
+      <div class="wrap">
+        <div class="section__head reveal">
+          <p class="eyebrow">Pricing</p>
+          <h2>Simple pricing</h2>
+          <p class="lead lead--sm">Start free. Upgrade any time. Your data always stays yours.</p>
+        </div>
+        <div class="plans">
+          <div class="plan reveal">
+            <h3>Free</h3>
+            <p class="price"><strong>£0</strong></p>
+            <ul class="ticks">
+              <li>Tasks, planner, reminders and appointments</li>
+              <li>Shopping, household, wellbeing and routines</li>
+              <li>AI assistant: 10 messages a day, sees 7 days of your plans</li>
+              <li>One reminder time</li>
+              <li>Themes, colours and Home dashboard</li>
+              <li>May show a small number of adverts</li>
+            </ul>
+            <a class="btn btn--glass btn--block" href="app/?mode=signup">Get started free</a>
+          </div>
+          <div class="plan plan--pro reveal">
+            <span class="plan__flag">Premium</span>
+            <h3>Premium</h3>
+            <p class="price"><strong>£2.99</strong><span> / month</span></p>
+            <ul class="ticks">
+              <li>Everything in Free</li>
+              <li>No adverts, anywhere</li>
+              <li>AI assistant: 100 messages a day, sees 30 days of your plans</li>
+              <li>Up to four reminders before something is due</li>
+            </ul>
+            <p class="fine fine--soon">Coming soon to Premium: AI memory suggestions, a suggested plan for your day and morning briefings.</p>
+            <a class="btn btn--primary btn--block" href="app/?upgrade=1">Choose Premium</a>
+            <p class="fine">You’ll create or log in to your account first, then confirm in the secure checkout.</p>
+          </div>
+        </div>
+        <p class="fine center reveal">Premium renews monthly at £2.99 until you cancel. If it ends you go back to Free and keep all your saved data.</p>
+      </div>
+    </section>
+
+    <!-- INSTALL -->
+    <section class="section section--tint" id="install">
+      <div class="wrap">
+        <div class="section__head reveal">
+          <p class="eyebrow">Install</p>
+          <h2>Put DAYMATE on your Home Screen</h2>
+          <p class="lead lead--sm">Installed, DAYMATE opens like any other app: full screen, with its own icon.</p>
+        </div>
+        <div class="tabs reveal" role="tablist" aria-label="Choose your device">
+          <button role="tab" id="tab-ios" aria-controls="panel-ios" aria-selected="true" type="button">iPhone</button>
+          <button role="tab" id="tab-android" aria-controls="panel-android" aria-selected="false" type="button" tabindex="-1">Android</button>
+          <button role="tab" id="tab-desktop" aria-controls="panel-desktop" aria-selected="false" type="button" tabindex="-1">Desktop</button>
+        </div>
+
+        <div class="panel reveal" role="tabpanel" id="panel-ios" aria-labelledby="tab-ios">
+          <ol class="how">
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="32" rx="8"/><circle cx="24" cy="24" r="8"/><path d="M24 20v8M20 24h8"/></svg></span><div><strong>Open DAYMATE in Safari</strong><p>Use the Safari app. Other browsers can’t add to the Home Screen on iPhone.</p></div></li>
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 30V8M16 15l8-8 8 8"/><path d="M14 22h-2a4 4 0 0 0-4 4v12a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4V26a4 4 0 0 0-4-4h-2"/></svg></span><div><strong>Tap the Share button</strong><p>It’s the square with an arrow, at the bottom of the screen (or the top on iPad).</p></div></li>
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="8"/><path d="M24 16v16M16 24h16"/></svg></span><div><strong>Choose Add to Home Screen</strong><p>Scroll down the list if you can’t see it. If you see “Open as Web App”, leave it switched on.</p></div></li>
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 25l9 9 19-21"/></svg></span><div><strong>Tap Add, then open DAYMATE</strong><p>Use the new icon on your Home Screen. It opens the app itself, not this website.</p></div></li>
+          </ol>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-android" aria-labelledby="tab-android" hidden>
+          <ol class="how">
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16"/><path d="M8 24h32M24 8c-8 9-8 23 0 32M24 8c8 9 8 23 0 32"/></svg></span><div><strong>Open DAYMATE in Chrome</strong><p>Go to the app and log in, or create your account.</p></div></li>
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="10" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="24" cy="38" r="3"/></svg></span><div><strong>Tap the menu (three dots)</strong><p>Or tap Install DAYMATE if Chrome offers it on screen.</p></div></li>
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="12" y="6" width="24" height="36" rx="5"/><path d="M24 16v14M18 25l6 6 6-6"/></svg></span><div><strong>Choose Install app</strong><p>It may say Add to Home screen. Confirm when asked.</p></div></li>
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 25l9 9 19-21"/></svg></span><div><strong>Open DAYMATE from your Home Screen</strong><p>It launches as a full-screen app.</p></div></li>
+          </ol>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-desktop" aria-labelledby="tab-desktop" hidden>
+          <ol class="how">
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="5" y="9" width="38" height="26" rx="4"/><path d="M16 42h16M24 35v7"/></svg></span><div><strong>Use Chrome or Edge</strong><p>Open the DAYMATE app in either browser on Windows, Mac or Linux.</p></div></li>
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="20" rx="10"/><path d="M30 20v8M26 24l4 4 4-4"/></svg></span><div><strong>Click the install icon</strong><p>It sits at the right-hand end of the address bar. You can also use the browser menu, then Install DAYMATE.</p></div></li>
+            <li><span class="how__ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 25l9 9 19-21"/></svg></span><div><strong>Click Install</strong><p>DAYMATE opens in its own window and appears alongside your other apps.</p></div></li>
+          </ol>
+          <p class="fine">Safari on Mac can add DAYMATE to the Dock from File, then Add to Dock. Firefox doesn’t install web apps, but DAYMATE works fine in a tab.</p>
+        </div>
+        <p class="center reveal"><a class="btn btn--primary" href="app/?install=1">Open DAYMATE to install</a></p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="wrap wrap--narrow">
+        <div class="section__head reveal">
+          <p class="eyebrow">Questions</p>
+          <h2>Frequently asked questions</h2>
+        </div>
+        <div class="faq reveal">
+          <details><summary>What is DAYMATE?</summary><p>DAYMATE is a personal organiser for everyday life. It brings your tasks, appointments, reminders, shopping, household chores and dates, wellbeing check-ins and routines into one place, with an AI assistant you can simply talk to.</p></details>
+          <details><summary>Is DAYMATE free?</summary><p>Yes. You can create a free account and use the planner, shopping, household, wellbeing, routines and the AI assistant (10 messages a day) without paying. Free accounts may show a small number of adverts. Premium costs £2.99 a month.</p></details>
+          <details><summary>What is included in Premium?</summary><p>Premium removes adverts, raises the AI assistant to 100 messages a day with a view of 30 days of your plans, and lets you set up to four reminders before something is due. AI memory suggestions, a suggested plan for your day and morning briefings are on the way, and aren’t available yet.</p></details>
+          <details><summary>Can I install it on my phone?</summary><p>Yes. DAYMATE installs from your browser: on iPhone use Safari, then Share, then Add to Home Screen. On Android use Chrome’s menu, then Install app. See the instructions above.</p></details>
+          <details><summary>Does it work offline?</summary><p>Once you’ve logged in, DAYMATE opens without a connection and shows your saved information. Changes you make offline sync when you’re back online. The AI assistant, logging in for the first time and purchases need a connection.</p></details>
+          <details><summary>How do subscriptions work?</summary><p>Premium is £2.99 a month and renews automatically each month until you cancel. You pay through a secure checkout after creating or logging in to your account. If Premium ends, you go back to Free and keep all your saved data.</p></details>
+          <details><summary>How do I cancel Premium?</summary><p>In the app, go to Settings, open Premium and choose Manage subscription. If your purchase was made on the web, you can also cancel from the receipt we emailed you, or contact us using the address below.</p></details>
+          <details><summary>Is my information private?</summary><p>Your information is stored in your own account and protected so only you can see it. We don’t sell it. Read the <a href="privacy.html">privacy policy</a> for the details.</p></details>
         </div>
       </div>
-      <form class="sheet__form" id="taskForm" novalidate>
-        <div class="sheet__scroll">
-          <div class="field">
-            <label class="field__label" for="taskTitle">Task</label>
-            <input class="input" id="taskTitle" type="text" maxlength="120" placeholder="What needs doing?" autocomplete="off" enterkeyhint="done">
-            <p class="field__error" id="taskTitleError" role="alert"></p>
-          </div>
-          <div class="field">
-            <span class="field__label" id="priLabel">Priority</span>
-            <div class="seg" role="radiogroup" aria-labelledby="priLabel">
-              <label class="seg__opt seg__opt--low"><input type="radio" name="priority" value="low"><span>Low</span></label>
-              <label class="seg__opt seg__opt--medium"><input type="radio" name="priority" value="medium" checked><span>Normal</span></label>
-              <label class="seg__opt seg__opt--high"><input type="radio" name="priority" value="high"><span>High</span></label>
-              <label class="seg__opt seg__opt--urgent"><input type="radio" name="priority" value="urgent"><span>Urgent</span></label>
-            </div>
-          </div>
-          <div class="field">
-            <span class="field__label">When</span>
-            <div class="chips">
-              <button type="button" class="chip" data-action="task-date" data-offset="0">Today</button>
-              <button type="button" class="chip" data-action="task-date" data-offset="1">Tomorrow</button>
-            </div>
-            <div class="field__row">
-              <div class="field__col">
-                <label class="sr-only" for="taskDate">Date</label>
-                <input class="input" id="taskDate" type="date">
-              </div>
-              <div class="field__col">
-                <label class="sr-only" for="taskTime">Time (optional)</label>
-                <input class="input" id="taskTime" type="time" aria-describedby="taskTimeHint">
-              </div>
-            </div>
-            <p class="field__hint" id="taskTimeHint">Time is optional.</p>
-            <p class="field__error" id="taskDateError" role="alert"></p>
-          </div>
-          <div class="field">
-            <div class="field__row">
-              <div class="field__col">
-                <label class="field__label" for="taskCategory">Category</label>
-                <select class="input" id="taskCategory"><option value="personal">Personal</option><option value="family">Family</option><option value="work">Work</option><option value="shopping">Shopping</option><option value="bills">Bills</option></select>
-              </div>
-              <div class="field__col">
-                <label class="field__label" for="taskRepeat">Repeat</label>
-                <select class="input" id="taskRepeat"><option value="">Never</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--danger" id="taskDelete" data-action="delete-task-sheet" hidden>Delete</button>
-          <button type="submit" class="btn btn--primary" id="taskSave">Add task</button>
-        </div>
-      </form>
     </section>
-  </div>
 
-  <!-- Reminder / event -->
-  <div class="modal" id="m-reminder" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="reminderSheetTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="reminderSheetTitle">New reminder</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
+    <!-- FINAL CTA -->
+    <section class="cta">
+      <div class="wrap cta__box reveal">
+        <h2>Ready for a calmer day?</h2>
+        <p>Create your free account and be organised in a minute.</p>
+        <a class="btn btn--primary btn--lg" href="app/?mode=signup">Get started free</a>
       </div>
-      <form class="sheet__form" id="reminderForm" novalidate>
-        <div class="sheet__scroll">
-          <div class="field">
-            <label class="field__label" for="reminderTitle">What</label>
-            <input class="input" id="reminderTitle" type="text" maxlength="120" placeholder="e.g. Dentist, call the council…" autocomplete="off" enterkeyhint="done">
-            <p class="field__error" id="reminderTitleError" role="alert"></p>
-          </div>
-          <div class="field">
-            <span class="field__label" id="kindLabel">Type</span>
-            <div class="seg" role="radiogroup" aria-labelledby="kindLabel">
-              <label class="seg__opt"><input type="radio" name="kind" value="reminder" checked><span>Reminder</span></label>
-              <label class="seg__opt"><input type="radio" name="kind" value="event"><span>Appointment</span></label>
-              <label class="seg__opt"><input type="radio" name="kind" value="bill"><span>Bill</span></label>
-            </div>
-          </div>
-          <div class="field" id="locationField" hidden>
-            <label class="field__label" for="reminderLocation">Where <span class="field__opt">(optional)</span></label>
-            <input class="input" id="reminderLocation" type="text" maxlength="200" placeholder="Address or postcode" autocomplete="street-address" enterkeyhint="done">
-            <p class="field__hint">Shows Google Maps and Apple Maps directions buttons.</p>
-          </div>
-          <div class="field" id="apptDetailsField" hidden>
-            <label class="field__label" for="reminderOrg">Organisation <span class="field__opt">(optional)</span></label>
-            <input class="input" id="reminderOrg" type="text" maxlength="80" placeholder="Business or clinic name" autocomplete="off">
-            <label class="field__label" for="reminderBuilding">Building <span class="field__opt">(optional)</span></label>
-            <input class="input" id="reminderBuilding" type="text" maxlength="80" placeholder="Building or site name" autocomplete="off">
-            <label class="field__label" for="reminderPhone">Telephone <span class="field__opt">(optional)</span></label>
-            <input class="input" id="reminderPhone" type="tel" maxlength="30" placeholder="Phone number" autocomplete="off" inputmode="tel">
-            <label class="field__label" for="reminderParking">Parking <span class="field__opt">(optional)</span></label>
-            <textarea class="input" id="reminderParking" rows="2" maxlength="300" placeholder="Parking details"></textarea>
-          </div>
-          <div class="field">
-            <span class="field__label">When</span>
-            <div class="chips">
-              <button type="button" class="chip" data-action="reminder-date" data-offset="0">Today</button>
-              <button type="button" class="chip" data-action="reminder-date" data-offset="1">Tomorrow</button>
-              <button type="button" class="chip" data-action="reminder-date" data-offset="7">Next week</button>
-            </div>
-            <div class="field__row">
-              <div class="field__col">
-                <label class="sr-only" for="reminderDate">Date</label>
-                <input class="input" id="reminderDate" type="date">
-              </div>
-              <div class="field__col">
-                <label class="sr-only" for="reminderTime">Time (optional)</label>
-                <input class="input" id="reminderTime" type="time">
-              </div>
-            </div>
-            <p class="field__error" id="reminderDateError" role="alert"></p>
-          </div>
-          <div class="field">
-            <div class="field__row">
-              <div class="field__col">
-                <label class="field__label" for="reminderCategory">Category</label>
-                <select class="input" id="reminderCategory"><option value="personal">Personal</option><option value="family">Family</option><option value="work">Work</option><option value="shopping">Shopping</option><option value="bills">Bills</option></select>
-              </div>
-              <div class="field__col">
-                <label class="field__label" for="reminderRepeat">Repeat</label>
-                <select class="input" id="reminderRepeat"><option value="">Never</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select>
-              </div>
-            </div>
-            <label class="check-row"><input type="checkbox" id="reminderImportant"> <span>Important date (birthday, renewal…)</span></label>
-          </div>
-          <div class="field">
-            <label class="field__label" for="reminderNote">Note <span class="field__opt">(optional)</span></label>
-            <textarea class="input input--area" id="reminderNote" rows="2" maxlength="200" placeholder="Anything to remember?"></textarea>
-            <p class="field__hint">Want a phone alert? Turn on notifications in More → Notification settings.</p>
-          </div>
-        </div>
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--danger" id="reminderDelete" data-action="delete-reminder-sheet" hidden>Delete</button>
-          <button type="submit" class="btn btn--primary" id="reminderSave">Add reminder</button>
-        </div>
-      </form>
     </section>
-  </div>
+  </main>
 
-  <!-- Wellbeing: sleep / note / habit / targets -->
-  <div class="modal" id="m-wellbeing" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="wbSheetTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="wbSheetTitle">Sleep</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
+  <footer class="foot">
+    <div class="wrap foot__row">
+      <div class="foot__brand">
+        <picture><source media="(prefers-color-scheme: light)" srcset="app/assets/brand/daymate-logo-light.svg"><img src="app/assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="120" height="29" loading="lazy"></picture>
+        <p class="fine">Your Life, Better Organised.</p>
       </div>
-      <form class="sheet__form" id="wbForm" novalidate>
-        <div class="sheet__scroll">
-          <div class="field" id="wbSleepField">
-            <span class="field__label" id="wbSleepLabel">How long did you sleep?</span>
-            <div class="chips" id="wbSleepChips"><button type="button" class="chip" data-action="wb-sleep-quick" data-h="6">6h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="7">7h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="8">8h</button><button type="button" class="chip" data-action="wb-sleep-quick" data-h="9">9h</button></div>
-            <div class="field__row">
-              <div class="field__col"><label class="sr-only" for="wbHours">Hours</label><select class="input" id="wbHours" aria-label="Hours"></select></div>
-              <div class="field__col"><label class="sr-only" for="wbMins">Minutes</label><select class="input" id="wbMins" aria-label="Minutes"></select></div>
-            </div>
-          </div>
-          <div class="field" id="wbNameField">
-            <label class="field__label" for="wbName">Habit</label>
-            <input class="input" id="wbName" type="text" maxlength="40" placeholder="e.g. Go for a walk" autocomplete="off" enterkeyhint="done">
-          </div>
-          <div class="field" id="wbTextField">
-            <label class="field__label" for="wbText" id="wbTextLabel">Note</label>
-            <textarea class="input" id="wbText" rows="5" maxlength="500" placeholder="What’s on your mind?"></textarea>
-          </div>
-          <div class="field" id="wbTargetsField">
-            <div class="field__row">
-              <div class="field__col"><label class="field__label" for="wbWaterGoal">Water goal (glasses)</label><input class="input" id="wbWaterGoal" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
-              <div class="field__col"><label class="field__label" for="wbSleepGoal">Sleep goal (hours)</label><input class="input" id="wbSleepGoal" type="number" inputmode="numeric" min="4" max="12" step="1"></div>
-            </div>
-            <p class="field__hint">These are just your own targets for the charts. Pick whatever suits you.</p>
-          </div>
-          <p class="field__error" id="wbError" role="alert"></p>
-        </div>
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--danger" id="wbDelete" data-action="wb-delete" hidden>Delete</button>
-          <button type="submit" class="btn btn--primary" id="wbSave">Save</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <!-- Household: note / key date / chore -->
-  <div class="modal" id="m-household" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="hhSheetTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="hhSheetTitle">New chore</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <form class="sheet__form" id="hhForm" novalidate>
-        <div class="sheet__scroll">
-          <div class="field">
-            <label class="field__label" for="hhTitle" id="hhTitleLabel">Chore</label>
-            <input class="input" id="hhTitle" type="text" maxlength="80" autocomplete="off" enterkeyhint="next">
-            <p class="field__error" id="hhTitleError" role="alert"></p>
-          </div>
-          <div class="field" id="hhDateField">
-            <label class="field__label" for="hhDate" id="hhDateLabel">Date</label>
-            <input class="input" id="hhDate" type="date">
-            <p class="field__error" id="hhDateError" role="alert"></p>
-          </div>
-          <div class="field" id="hhRepeatField">
-            <label class="field__label" for="hhRepeat" id="hhRepeatLabel">Repeat</label>
-            <select class="input" id="hhRepeat"></select>
-          </div>
-          <div class="field">
-            <label class="field__label" for="hhText" id="hhTextLabel">Details (optional)</label>
-            <textarea class="input" id="hhText" rows="4" maxlength="500"></textarea>
-            <p class="field__hint" id="hhTextHint"></p>
-          </div>
-        </div>
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--danger" id="hhDelete" data-action="hh-delete" hidden>Delete</button>
-          <button type="submit" class="btn btn--primary" id="hhSave">Save</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <!-- Saved shopping list editor -->
-  <div class="modal" id="m-shoplist" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="slTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <div><h2 id="slTitle">Saved list</h2><p class="sheet__sub" id="slSub"></p></div>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <div class="sheet__scroll" id="slBody"></div>
-    </section>
-  </div>
-
-  <!-- Home dashboard: edit bar + widget library -->
-  <div class="hw-bar" id="hwBar" hidden role="region" aria-label="Editing your dashboard">
-    <p class="hw-bar__help" id="hwHelp">Drag the handle to reorder, or use the arrows. Nothing changes until you tap Save.</p>
-    <div class="hw-bar__btns">
-      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-library">Add widgets</button>
-      <button type="button" class="btn btn--ghost btn--sm" id="hwPreview" data-action="hw-preview" aria-pressed="false">Preview</button>
-      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-reset-draft">Reset</button>
-      <button type="button" class="btn btn--ghost btn--sm" data-action="hw-cancel">Cancel</button>
-      <button type="button" class="btn btn--primary btn--sm" data-action="hw-save">Save</button>
+      <nav class="foot__links" aria-label="Footer">
+        <a href="privacy.html">Privacy policy</a>
+        <a href="terms.html">Terms and conditions</a>
+        <a href="mailto:Luke.haycock93@gmail.com?subject=DAYMATE">Contact</a>
+        <a href="app/?mode=signin">Log in</a>
+        <a href="app/?mode=signup">Get started</a>
+      </nav>
     </div>
-    <p class="sr-only" id="hwLive" role="status" aria-live="polite"></p>
-  </div>
-  <div class="modal" id="m-widgets" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="hwLibTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="hwLibTitle">Add widgets</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <div class="sheet__scroll" id="hwLibBody"></div>
-    </section>
-  </div>
+    <div class="wrap"><p class="fine foot__fine">© <span id="year">2026</span> DAYMATE. This page doesn’t use cookies or tracking.</p></div>
+  </footer>
 
-  <!-- Wellbeing routine editor -->
-  <div class="modal" id="m-routine" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="rtTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="rtTitle">New routine</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <div class="sheet__scroll" id="rtBody"></div>
-    </section>
-  </div>
-
-  <!-- Shopping list -->
-  <div class="modal" id="m-shopping" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="shoppingSheetTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <div>
-            <h2 id="shoppingSheetTitle">Shopping list</h2>
-            <p class="sheet__sub" id="shoppingCount">Nothing on your list</p>
-          </div>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <div class="sheet__form">
-        <div class="sheet__scroll">
-          <form class="quickadd" id="shoppingForm" autocomplete="off" novalidate>
-            <input id="shoppingInput" class="quickadd__input" type="text" maxlength="80" placeholder="Add an item…" enterkeyhint="done" aria-label="Add a shopping item">
-            <button type="submit" class="quickadd__btn" aria-label="Add item"><svg class="icon"><use href="#i-plus"/></svg></button>
-          </form>
-          <ul class="shop" id="shoppingList"></ul>
-        </div>
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--ghost" id="shoppingClear" data-action="clear-shopping" hidden>Clear ticked items</button>
-          <button type="button" class="btn btn--primary" data-action="close-modal">Done</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Appointment details -->
-  <div class="modal" id="m-appt" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="apptTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="apptTitle">Appointment</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <div class="sheet__scroll" id="apptBody"></div>
-    </section>
-  </div>
-
-  <!-- Settings -->
-  <div class="modal" id="m-weather" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="weatherTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="weatherTitle">Weather</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <div class="sheet__scroll" id="weatherDetail"></div>
-    </section>
-  </div>
-
-  <div class="modal" id="m-settings" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="settingsTitle">Profile &amp; settings</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <form class="sheet__form" id="settingsForm" novalidate>
-        <div class="sheet__scroll">
-          <div class="field" id="accountSection"></div>
-          <div class="field">
-            <label class="field__label" for="settingsName">Your name</label>
-            <input class="input" id="settingsName" type="text" maxlength="30" placeholder="What should we call you?" autocomplete="given-name" enterkeyhint="done">
-            <p class="field__hint">Used for your greeting. Saved to your account when you’re signed in.</p>
-          </div>
-          <div class="field">
-            <span class="field__label" id="themeLabel">Appearance</span>
-            <div class="seg" id="themeSeg" role="radiogroup" aria-labelledby="themeLabel">
-              <label class="seg__opt"><input type="radio" name="theme" value="auto" checked><span>Auto</span></label>
-              <label class="seg__opt"><input type="radio" name="theme" value="light"><span>Light</span></label>
-              <label class="seg__opt"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
-            </div>
-            <p class="field__hint">Auto follows your phone’s light or dark setting.</p>
-          </div>
-          <div class="field" id="settingsPlanField" hidden>
-            <span class="field__label">Plan</span>
-            <button type="button" class="row" data-action="open-premium">
-              <span class="row__icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>
-              <span class="row__text"><strong>Free plan</strong><small>See what Premium will include</small></span>
-              <svg class="icon row__chev"><use href="#i-chevron"/></svg>
-            </button>
-          </div>
-          <div class="field">
-            <span class="field__label">Your data</span>
-            <button type="button" class="row" data-action="export-data">
-              <span class="row__icon"><svg class="icon"><use href="#i-download"/></svg></span>
-              <span class="row__text"><strong>Download a backup</strong><small>Saves your tasks, reminders, memories and list as a file</small></span>
-            </button>
-            <button type="button" class="row row--danger" data-action="reset-data">
-              <span class="row__icon"><svg class="icon"><use href="#i-trash"/></svg></span>
-              <span class="row__text"><strong>Erase all data</strong><small>Removes everything on this device and in your account</small></span>
-            </button>
-          </div>
-          <p class="fine" id="settingsAbout"></p>
-        </div>
-        <div class="sheet__actions">
-          <button type="submit" class="btn btn--primary">Save</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <!-- Premium -->
-  <div class="modal" id="m-premium" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet sheet--tall" role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <span class="sheet__spacer" aria-hidden="true"></span>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <div class="sheet__form">
-        <div class="sheet__scroll" id="premiumScroll"></div>
-        <div class="sheet__actions sheet__actions--stack" id="premiumActions"></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Welcome (first run) -->
-  <div class="modal" id="m-welcome" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span></div>
-      <form class="sheet__form" id="welcomeForm" novalidate>
-        <div class="sheet__scroll welcome">
-          <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="196" height="48"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="196" height="48"></span>
-          <h2 id="welcomeTitle">Welcome to DAYMATE</h2>
-          <p class="welcome__tag">Your Life, Better Organised.</p>
-          <p class="welcome__text">Less forgetting. Less stress. More time for life.</p>
-          <div class="field">
-            <label class="field__label" for="welcomeName">What should we call you?</label>
-            <input class="input" id="welcomeName" type="text" maxlength="30" placeholder="Your first name" autocomplete="given-name" enterkeyhint="done">
-          </div>
-        </div>
-        <div class="sheet__actions sheet__actions--stack">
-          <button type="submit" class="btn btn--primary">Get started</button>
-          <button type="button" class="btn btn--ghost" data-action="close-modal">Skip for now</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <!-- Confirm -->
-  <div class="modal" id="m-confirm" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet sheet--confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
-      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span></div>
-      <div class="sheet__form">
-        <div class="sheet__scroll confirm">
-          <h2 id="confirmTitle">Are you sure?</h2>
-          <p id="confirmText"></p>
-        </div>
-        <div class="sheet__actions sheet__actions--stack">
-          <button type="button" class="btn btn--danger btn--solid" id="confirmOk">Confirm</button>
-          <button type="button" class="btn btn--ghost" id="confirmCancel">Cancel</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Install help -->
-  <div class="modal" id="m-install" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="installTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar">
-          <h2 id="installTitle">Add DAYMATE to your Home Screen</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
-        </div>
-      </div>
-      <div class="sheet__form">
-        <div class="sheet__scroll" id="installBody"></div>
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--primary" data-action="close-modal">Got it</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Account: sign in / sign up / reset -->
-  <div class="modal" id="m-auth" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="authHeading">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar"><span class="sheet__spacer" aria-hidden="true"></span>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
-      </div>
-      <form class="sheet__form" id="authForm" novalidate>
-        <div class="sheet__scroll">
-          <div id="authSetup" class="acct" hidden>
-            <h2>Accounts aren’t set up yet</h2>
-            <p id="authSetupText"></p>
-          </div>
-          <div id="authBody">
-            <div class="auth-hero">
-              <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="163" height="40"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="163" height="40"></span>
-              <h2 id="authHeading">Welcome back</h2>
-              <p id="authLead"></p>
-            </div>
-            <div class="field" id="authNameField" hidden>
-              <label class="field__label" for="authName">Your name <span class="field__opt">(optional)</span></label>
-              <input class="input" id="authName" type="text" maxlength="30" autocomplete="given-name" placeholder="What should we call you?">
-            </div>
-            <div class="field" id="authEmailField">
-              <label class="field__label" for="authEmail">Email</label>
-              <input class="input" id="authEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
-            </div>
-            <div class="field" id="authPassField">
-              <label class="field__label" for="authPass">Password</label>
-              <div class="pw">
-                <input class="input" id="authPass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false">
-                <button type="button" class="pw__toggle" id="authPwToggle" data-action="toggle-password" aria-label="Show or hide password">Show</button>
-              </div>
-              <p class="field__hint" id="authPassHint"></p>
-            </div>
-            <p class="field__error" id="authError" role="alert"></p>
-            <p class="auth-info" id="authInfo" role="status" hidden></p>
-            <div class="auth-links">
-              <button type="button" class="link-btn" id="authForgot" data-action="auth-mode" data-mode="reset">Forgot your password?</button>
-              <button type="button" class="link-btn" id="authSwitch" data-action="auth-mode"></button>
-            </div>
-          </div>
-          <div id="authDone" class="empty" hidden>
-            <div class="empty__art"><svg class="icon"><use href="#i-mail"/></svg></div>
-            <h3 id="authDoneTitle"></h3>
-            <p id="authDoneText"></p>
-            <button type="button" class="btn btn--primary" data-action="close-modal">Done</button>
-          </div>
-        </div>
-        <div class="sheet__actions"><button type="submit" class="btn btn--primary" id="authSubmit">Sign in</button></div>
-      </form>
-    </section>
-  </div>
-
-  <!-- Device data → account -->
-  <div class="modal" id="m-migrate" hidden>
-    <div class="modal__scrim"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="migrateTitle">
-      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span></div>
-      <div class="sheet__form">
-        <div class="sheet__scroll confirm">
-          <div id="migrate-ask">
-            <h2 id="migrateTitle">Move your data to your account?</h2>
-            <p>We found information saved on this device:</p>
-            <ul class="bullets" id="migrateList"></ul>
-            <p>Moving it keeps it safe and available on all your devices. It stays on this device until we’ve confirmed everything arrived, and duplicates are skipped.</p>
-            <div class="sheet__actions sheet__actions--stack">
-              <button type="button" class="btn btn--primary" data-action="migrate-go">Move it to my account</button>
-              <button type="button" class="btn btn--ghost" data-action="migrate-skip">Not now</button>
-            </div>
-          </div>
-          <div id="migrate-busy" hidden><h2>Moving your data…</h2><p id="migrateBusyText" role="status"></p><div class="progress" aria-hidden="true"><i></i></div></div>
-          <div id="migrate-ok" hidden><h2>All moved</h2><p id="migrateOkText"></p>
-            <div class="sheet__actions sheet__actions--stack"><button type="button" class="btn btn--primary" data-action="migrate-close">Done</button></div></div>
-          <div id="migrate-fail" hidden><h2>That didn’t finish</h2><p id="migrateFailText"></p>
-            <div class="sheet__actions sheet__actions--stack"><button type="button" class="btn btn--primary" data-action="migrate-go">Try again</button><button type="button" class="btn btn--ghost" data-action="migrate-close">Close</button></div></div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Notification settings -->
-  <div class="modal" id="m-notify" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet sheet--tall" role="dialog" aria-modal="true" aria-labelledby="notifyTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar"><h2 id="notifyTitle">Notification settings</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
-      </div>
-      <div class="sheet__form">
-        <div class="sheet__scroll" id="notifyBody"></div>
-        <div class="sheet__actions"><button type="button" class="btn btn--primary" data-action="close-modal">Done</button></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Memory -->
-  <div class="modal" id="m-memory" hidden>
-    <div class="modal__scrim" data-action="close-modal"></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="memorySheetTitle">
-      <div class="sheet__head">
-        <span class="sheet__grab" aria-hidden="true"></span>
-        <div class="sheet__titlebar"><h2 id="memorySheetTitle">New memory</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
-      </div>
-      <form class="sheet__form" id="memoryForm" novalidate>
-        <div class="sheet__scroll">
-          <div class="field">
-            <label class="field__label" for="memoryCategory">Category</label>
-            <select class="input" id="memoryCategory"></select>
-            <p class="field__hint" id="memoryCatHint"></p>
-          </div>
-          <div class="field">
-            <label class="field__label" for="memoryTitle">Title <span class="field__opt">(optional)</span></label>
-            <input class="input" id="memoryTitle" type="text" maxlength="80" placeholder="e.g. Bin day" autocomplete="off">
-          </div>
-          <div class="field">
-            <label class="field__label" for="memoryContent">What should DAYMATE remember?</label>
-            <textarea class="input input--area" id="memoryContent" rows="4" maxlength="1000" placeholder="Write it in your own words"></textarea>
-            <p class="field__error" id="memoryContentError" role="alert"></p>
-          </div>
-          <label class="check-row"><input type="checkbox" id="memorySensitive"><span>Sensitive. Hide it until I tap it.</span></label>
-        </div>
-        <div class="sheet__actions">
-          <button type="button" class="btn btn--danger" id="memoryDelete" data-action="delete-memory-sheet" hidden>Delete</button>
-          <button type="submit" class="btn btn--primary" id="memorySave">Save memory</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
-
-  <noscript>
-    <div class="noscript">DAYMATE needs JavaScript to run. Please enable it in your browser settings.</div>
-  </noscript>
-
-  <script src="app.js" defer></script>
-  <script type="module" src="js/main.js"></script>
+  <script src="site/landing.js" defer></script>
 </body>
 </html>

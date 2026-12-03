@@ -1698,3 +1698,29 @@ body.is-editing-home .main { padding-bottom: 190px; }
 
 /* Appointment detail fields: breathing room between each label and the box above it */
 #apptDetailsField .input + .field__label { margin-top: 14px; }
+
+/* Log-in gate: a full-screen page shown instead of the app until someone is signed in */
+.gate { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow-y: auto; padding: calc(24px + var(--safe-t)) 24px calc(24px + var(--safe-b));
+  background: radial-gradient(120% 80% at 50% 0%, rgba(47, 107, 255, 0.28), transparent 60%), var(--navy-900, #0a1230); }
+.gate[hidden] { display: none; }
+.gate__card { width: 100%; max-width: 380px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.gate__card .logo { margin-bottom: 8px; }
+.gate h1 { margin: 6px 0 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+.gate__lead { margin: 0; color: var(--muted); max-width: 32ch; }
+.gate__actions { display: grid; gap: 10px; width: 100%; margin-top: 8px; }
+.gate__status { margin: 0; min-height: 1.2em; color: var(--muted); font-size: 14px; }
+.gate__fine { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
+.gate__fine a, .gate__fine .link-btn { color: var(--blue-400); }
+
+/* Install prompt (shown once, after someone has looked around) and the visual install steps */
+.install-nudge { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav-h) + var(--nav-gap) + var(--safe-b) + 16px); z-index: 55; max-width: 440px; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 14px; border-radius: var(--r-lg); background: var(--navy-800, #101c46); border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-card); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); animation: nudge-in .35s var(--ease); }
+.install-nudge__ic .icon { width: 26px; height: 26px; color: var(--blue-400); }
+.install-nudge__txt { flex: 1; display: grid; line-height: 1.25; min-width: 0; }
+.install-nudge__txt small { color: var(--muted); }
+@keyframes nudge-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .install-nudge { animation: none; } }
+.inst { display: flex; gap: 14px; align-items: center; }
+.inst__ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(76, 140, 255, 0.16); }
+.inst__ic .icon { width: 24px; height: 24px; color: var(--blue-400); }
