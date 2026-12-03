@@ -18,7 +18,7 @@ async function boot(browser, { width = 390, height = 844, scheme = 'dark', pref 
   await ctx.addInitScript((pref) => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); if (pref) localStorage.setItem('daymate:theme', pref); } catch (_) {} }, pref || null);
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
   return { ctx, page, errors };
 }
 let base;
@@ -52,18 +52,18 @@ const ask = async (page, text) => { await page.fill('#aiInput', text); await pag
 const state = (page, col) => page.evaluate((c) => DAYMATE.Store.state[c].map((x) => ({ ...x })), col);
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
-const EXACT = `This is a reminder that you have a dental appointment at Trinity House Leeds, on Wed 20 Jan at 11:00AM.
+const EXACT = `This is a reminder that you have a dental appointment at Oakfield Dental Centre, on Wed 20 Jan at 11:00AM.
 
-The address is: Trinity House Orthodontic, Unit 15 Penny Hill Centre, Church Street Leeds LS10 2AP.
+The address is: Oakfield Orthodontics, Unit 4 Example Court, High Street Manchester M1 1AA.
 
-We do not have onsite parking but there is parking available within short walking distance at Morrisons Car Park Penny Hill Hunslet, Leeds, LS10 2AP.
+We do not have onsite parking but there is parking available within short walking distance at Market Square Car Park, Manchester, M1 1AA.
 
-Telephone: 01133502400
+Telephone: 01614960123
 
 Add this to my calendar.`;
 // What a careless model could send back: no date, a year in the past, the organisation inside the address, the whole message in the note.
-const SLOPPY = { op: 'add', kind: 'event', title: 'Dental Appointment', date: null, time: '11:00', needs_clarification: 'What date is this appointment?', organisation: 'Trinity House Orthodontic', building: 'Trinity House Leeds',
-  location: 'Trinity House Orthodontic, Unit 15 Penny Hill Centre, Church Street Leeds LS10 2AP', phone: '01133502400', parking: 'No onsite parking. Morrisons Car Park, Penny Hill, Hunslet, Leeds, LS10 2AP, within short walking distance.', note: EXACT, category: 'personal', priority: 'medium', repeat: '', important: false };
+const SLOPPY = { op: 'add', kind: 'event', title: 'Dental Appointment', date: null, time: '11:00', needs_clarification: 'What date is this appointment?', organisation: 'Oakfield Orthodontics', building: 'Oakfield Dental Centre',
+  location: 'Oakfield Orthodontics, Unit 4 Example Court, High Street Manchester M1 1AA', phone: '01614960123', parking: 'No onsite parking. Market Square Car Park Car Park, Example Court, Exampleton, Manchester, M1 1AA, within short walking distance.', note: EXACT, category: 'personal', priority: 'medium', repeat: '', important: false };
 
 (async () => {
   const L = await import('../supabase/functions/assistant/logic.ts');
@@ -71,7 +71,7 @@ const SLOPPY = { op: 'add', kind: 'event', title: 'Dental Appointment', date: nu
   const server_ = (o) => L.sanitizeProposals([o], '2026-12-02', undefined, EXACT)[0];
   const prop = { ...P({}), ...server_(SLOPPY) };
   ok('server: date resolved from "Wed 20 Jan" with today = 2 Dec 2026', prop.date === '2027-01-20' && !prop.needs_clarification, JSON.stringify([prop.date, prop.needs_clarification]));
-  ok('server: address, phone, parking separate and tidy', prop.location === 'Unit 15 Penny Hill Centre, Church Street Leeds, LS10 2AP' && prop.phone === '0113 350 2400' && /^No onsite parking/.test(prop.parking) && !/Morrisons/.test(prop.location));
+  ok('server: address, phone, parking separate and tidy', prop.location === 'Unit 4 Example Court, High Street Manchester, M1 1AA' && prop.phone === '0161 496 0123' && /^No onsite parking/.test(prop.parking) && !/Market Square Car Park/.test(prop.location));
   ok('server: notes are not the pasted message', prop.note === '');
 
   const browser = await chromium.launch();
@@ -82,26 +82,26 @@ const SLOPPY = { op: 'add', kind: 'event', title: 'Dental Appointment', date: nu
   await ask(page, EXACT);
   const f = (k) => page.inputValue(`.ai-msg:last-child [data-f="${k}"]`);
   ok('preview: date already filled, no date question', (await page.inputValue('.ai-msg:last-child .ai-prop__date')) === '2027-01-20' && !/date/i.test(await page.textContent('.ai-msg:last-child .ai-prop__q') .catch(() => '')));
-  ok('preview: every field in its own box', (await f('title')) === 'Dental Appointment' && (await f('organisation')) === 'Trinity House Orthodontic' && (await f('building')) === 'Trinity House Leeds' && (await f('time')) === '11:00'
-    && (await f('location')) === 'Unit 15 Penny Hill Centre, Church Street Leeds, LS10 2AP' && (await f('phone')) === '0113 350 2400' && /^No onsite parking/.test(await f('parking')) && (await f('note')) === 'Dental appointment reminder.');
+  ok('preview: every field in its own box', (await f('title')) === 'Dental Appointment' && (await f('organisation')) === 'Oakfield Orthodontics' && (await f('building')) === 'Oakfield Dental Centre' && (await f('time')) === '11:00'
+    && (await f('location')) === 'Unit 4 Example Court, High Street Manchester, M1 1AA' && (await f('phone')) === '0161 496 0123' && /^No onsite parking/.test(await f('parking')) && (await f('note')) === 'Dental appointment reminder.');
   ok('preview: nothing saved yet', !(await state(page, 'reminders')).some((x) => x.title === 'Dental Appointment'));
   await page.click('.ai-msg:last-child [data-action="ai-add"]'); await page.waitForTimeout(400);
   const rec = (await state(page, 'reminders')).find((x) => x.title === 'Dental Appointment');
-  ok('store: structured record saved', rec && rec.date === '2027-01-20' && rec.time === '11:00' && rec.kind === 'event' && rec.organisation === 'Trinity House Orthodontic' && rec.building === 'Trinity House Leeds' && rec.location === 'Unit 15 Penny Hill Centre, Church Street Leeds, LS10 2AP'
-    && rec.phone === '0113 350 2400' && /Morrisons Car Park/.test(rec.parking) && rec.note === 'Dental appointment reminder.', JSON.stringify(rec));
-  ok('store: parking address is not in the appointment address', rec && !/Morrisons/.test(rec.location) && /LS10 2AP/.test(rec.parking));
+  ok('store: structured record saved', rec && rec.date === '2027-01-20' && rec.time === '11:00' && rec.kind === 'event' && rec.organisation === 'Oakfield Orthodontics' && rec.building === 'Oakfield Dental Centre' && rec.location === 'Unit 4 Example Court, High Street Manchester, M1 1AA'
+    && rec.phone === '0161 496 0123' && /Market Square Car Park Car Park/.test(rec.parking) && rec.note === 'Dental appointment reminder.', JSON.stringify(rec));
+  ok('store: parking address is not in the appointment address', rec && !/Market Square Car Park/.test(rec.location) && /M1 1AA/.test(rec.parking));
   await page.waitForTimeout(900); await page.reload(); await page.waitForFunction(() => window.DAYMATE && DAYMATE.Store.state.reminders); await page.waitForTimeout(600);
   const again = (await state(page, 'reminders')).find((x) => x.title === 'Dental Appointment');
-  ok('after refresh: all fields kept', again && again.phone === '0113 350 2400' && again.organisation === 'Trinity House Orthodontic' && /Morrisons/.test(again.parking) && again.date === '2027-01-20', JSON.stringify(again));
+  ok('after refresh: all fields kept', again && again.phone === '0161 496 0123' && again.organisation === 'Oakfield Orthodontics' && /Market Square Car Park/.test(again.parking) && again.date === '2027-01-20', JSON.stringify(again));
   // display: on its date in the planner day view, with phone + maps + separate parking
   await page.evaluate(() => DAYMATE.Store.update('reminders', DAYMATE.Store.state.reminders.find((x) => x.title === 'Dental Appointment').id, { date: new Date().toISOString().slice(0, 10) })); await page.waitForTimeout(200);
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(500);
   const row = await page.$(`.up[data-id="${again.id}"]`);
-  ok('display: appears in Upcoming with Call and map buttons', row && !!(await row.$('a[href="tel:01133502400"]')) && (await row.$$('.mapbtn')).length >= 3);
+  ok('display: appears in Upcoming with Call and map buttons', row && !!(await row.$('a[href="tel:01614960123"]')) && (await row.$$('.mapbtn')).length >= 3);
   await page.click(`.up[data-id="${again.id}"] [data-action="appt-open"]`); await page.waitForSelector('#m-appt .sheet'); await page.waitForTimeout(300);
   const secs = await page.$$eval('#apptBody .ad-sec', (n) => n.map((x) => x.querySelector('h3').textContent));
   ok('display: sections shown separately, none empty', ['Where', 'Address', 'Postcode', 'Telephone', 'Parking', 'Notes'].every((k) => secs.includes(k)) && (await page.$$eval('#apptBody .ad-sec', (n) => n.every((x) => x.textContent.trim().length > 12))), secs.join());
-  ok('display: postcode shown on its own', /LS10 2AP/.test(await page.textContent('#apptBody .ad-sec--postcode')));
+  ok('display: postcode shown on its own', /M1 1AA/.test(await page.textContent('#apptBody .ad-sec--postcode')));
   ok('no page errors', errors.length === 0, errors.join('|'));
   await ctx.close();
 
@@ -124,8 +124,8 @@ const SLOPPY = { op: 'add', kind: 'event', title: 'Dental Appointment', date: nu
     const onB = Store.state.reminders.find((x) => x.id === mine.id); const oldB = Store.state.reminders.find((x) => x.title === 'Old dentist');
     return { row, onB, oldA, oldB };
   }, rec);
-  ok('supabase: appointment row has the structured columns', R.row && R.row.organisation === 'Trinity House Orthodontic' && R.row.building === 'Trinity House Leeds' && R.row.phone === '0113 350 2400' && /Morrisons/.test(R.row.parking) && R.row.location === 'Unit 15 Penny Hill Centre, Church Street Leeds, LS10 2AP' && R.row.appt_date === '2027-01-20' && /^11:00/.test(R.row.appt_time) && R.row.note === 'Dental appointment reminder.', JSON.stringify(R.row));
-  ok('second device receives every field', R.onB && R.onB.phone === '0113 350 2400' && R.onB.organisation === 'Trinity House Orthodontic' && /Morrisons/.test(R.onB.parking) && R.onB.date === '2027-01-20');
+  ok('supabase: appointment row has the structured columns', R.row && R.row.organisation === 'Oakfield Orthodontics' && R.row.building === 'Oakfield Dental Centre' && R.row.phone === '0161 496 0123' && /Market Square Car Park/.test(R.row.parking) && R.row.location === 'Unit 4 Example Court, High Street Manchester, M1 1AA' && R.row.appt_date === '2027-01-20' && /^11:00/.test(R.row.appt_time) && R.row.note === 'Dental appointment reminder.', JSON.stringify(R.row));
+  ok('second device receives every field', R.onB && R.onB.phone === '0161 496 0123' && R.onB.organisation === 'Oakfield Orthodontics' && /Market Square Car Park/.test(R.onB.parking) && R.onB.date === '2027-01-20');
   ok('older record (no new columns) loads with empty fields on both devices', R.oldA && R.oldB && R.oldA.phone === '' && R.oldB.parking === '' && R.oldB.organisation === '' && R.oldB.title === 'Old dentist' && R.oldB.note === 'before the change');
   ok('no page errors (sync page)', errs2.length === 0, errs2.join('|'));
   await browser.close(); server.close();

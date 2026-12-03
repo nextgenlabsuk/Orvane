@@ -45,7 +45,7 @@ async function open(browser, url, { signedIn = false, standalone = false, ua, ex
 }
 const intent = (page) => page.evaluate(() => localStorage.getItem('daymate:intent'));
 const nudge = (page) => page.$('#installNudge');
-const welcome = async (page) => { if (await page.isVisible('#m-welcome')) { await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(600); } };
+const welcome = async (page) => { if (await page.isVisible('#m-welcome')) { await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(600); } };
 const go = async (page, ...routes) => { for (const r of routes) { await page.evaluate((r) => { location.hash = '#/' + r; }, r); await page.waitForTimeout(250); } await page.waitForTimeout(2000); };
 const FAKE_PROMPT = () => { window.__prompted = 0; setTimeout(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted++; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); }, 400); };
 
@@ -74,7 +74,7 @@ const FAKE_PROMPT = () => { window.__prompted = 0; setTimeout(() => { const e = 
     ok('signed out + Choose Premium → log in first (Premium not shown over the gate)', await page.isVisible('#m-auth') && !(await page.isVisible('#m-premium')));
     await page.fill('#authEmail', 'test@example.com'); await page.fill('#authPass', 'correct-horse-1'); await page.click('#authSubmit'); await page.waitForTimeout(2500);
     ok('after logging in, the Premium screen opens (the welcome step may come first)', await page.isVisible('#m-premium') || await page.isVisible('#m-welcome'));
-    if (await page.isVisible('#m-welcome')) { await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(2500); ok('…and then the Premium screen', await page.isVisible('#m-premium')); }
+    if (await page.isVisible('#m-welcome')) { await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(2500); ok('…and then the Premium screen', await page.isVisible('#m-premium')); }
     await ctx.close(); }
 
   // ---- ?install ----

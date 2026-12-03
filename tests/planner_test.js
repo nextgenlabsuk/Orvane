@@ -20,7 +20,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
   await page.evaluate(() => localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })));
   const D = (off) => page.evaluate((o) => { const d = new Date(); d.setDate(d.getDate() + o); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }, off);
   const today = await D(0), tomorrow = await D(1), yesterday = await D(-1), lastWeek = await D(-7), in3 = await D(3);
@@ -42,13 +42,13 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 
   await page.click('[data-action="planner-add-event"]'); await page.waitForSelector('#m-reminder.is-open');
   ok('appointment button preselects Appointment', await page.isChecked('input[name="kind"][value="event"]'));
-  await page.fill('#reminderTitle', "Sam's school appointment"); await page.fill('#reminderTime', '14:30');
+  await page.fill('#reminderTitle', "Alex's example appointment"); await page.fill('#reminderTime', '14:30');
   await page.selectOption('#reminderCategory', 'family'); await page.check('#reminderImportant');
   await page.click('#reminderForm button[type=submit]'); await page.waitForTimeout(300);
   let ev = await page.evaluate(() => DAYMATE.Store.state.reminders[0]);
   ok('event saved family + important', ev && ev.kind === 'event' && ev.category === 'family' && ev.important === true, JSON.stringify(ev));
   const order = await page.$$eval('.pl-row strong', (e) => e.map((x) => x.textContent.trim()));
-  ok('all-day items before timed items', order[0].includes('Pay electricity') && order[1].includes('school'), order.join(' | '));
+  ok('all-day items before timed items', order[0].includes('Pay electricity') && order[1].includes('example appointment'), order.join(' | '));
 
   // --- views / navigation ---
   await page.click('[data-mode="week"]'); await page.waitForSelector('.pl-week');

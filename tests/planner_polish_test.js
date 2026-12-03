@@ -12,13 +12,13 @@ async function boot(browser, vp, theme) {
   await ctx.addInitScript((t) => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); localStorage.setItem('daymate:theme', t); } catch (_) {} }, theme);
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(400);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(400);
   await page.evaluate(() => { const S = DAYMATE.Store; const add = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA');
     const T = (title, n, time, pri, cat) => S.add('tasks', { title, priority: pri, category: cat, repeat: '', date: add(n), time, completed: false, completedOn: '', completedAt: '' });
     const E = (title, n, time, loc, cat) => S.add('reminders', { title, kind: 'event', category: cat, repeat: '', important: false, date: add(n), time, note: '', location: loc, done: false });
-    T('Call the council', 0, '', 'high', 'family'); E('Late appointment', 0, '23:59', 'Headingley Dental, 12 Otley Rd, Leeds LS6 3AA', 'family'); E('No address appt', 0, '23:58', '', 'personal');
+    T('Call the council', 0, '', 'high', 'family'); E('Late appointment', 0, '23:59', 'Headingley Dental, 12 Otley Rd, Manchester LS6 3AA', 'family'); E('No address appt', 0, '23:58', '', 'personal');
     E('Two a', 3, '09:00', '', 'personal'); T('Two b', 3, '', 'low', 'work');
-    T('Five a', 4, '', 'low', 'work'); E('Five b', 4, '08:00', '', 'personal'); E('Five c', 4, '13:00', 'Kwik Fit, Kirkstall Rd, Leeds', 'personal'); E('Five d', 4, '18:30', '', 'family'); T('Five e', 4, '20:00', 'medium', 'family'); });
+    T('Five a', 4, '', 'low', 'work'); E('Five b', 4, '08:00', '', 'personal'); E('Five c', 4, '13:00', 'Kwik Fit, Kirkstall Rd, Manchester', 'personal'); E('Five d', 4, '18:30', '', 'family'); T('Five e', 4, '20:00', 'medium', 'family'); });
   await page.evaluate(() => { location.hash = '#/planner'; }); await page.waitForTimeout(300);
   return { ctx, page, errors };
 }

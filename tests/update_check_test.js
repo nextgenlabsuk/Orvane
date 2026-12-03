@@ -23,7 +23,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
   await page.waitForFunction(() => navigator.serviceWorker.controller || navigator.serviceWorker.ready.then(() => true), null, { timeout: 8000 });
   await page.reload(); await page.waitForFunction(() => window.DAYMATE && navigator.serviceWorker.controller); await page.waitForTimeout(500);
   ok('check on open: the page asks the server for the service worker again', swHits >= 2, String(swHits));

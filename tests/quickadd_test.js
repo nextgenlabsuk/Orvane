@@ -16,7 +16,7 @@ async function boot(browser, base, vp, theme) {
   await ctx.addInitScript((t) => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); if (t) localStorage.setItem('daymate:theme', t); } catch (_) {} }, theme);
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(600);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(600);
   return { ctx, page, errors };
 }
 const rect = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, b: r.bottom, r: r.right, cx: r.x + r.width / 2 }; }, sel);
@@ -85,7 +85,7 @@ const closeAll = async (page) => { await page.keyboard.press('Escape'); await pa
     const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
     await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication|open-meteo|postcodes\.io/, (r) => r.abort());
     const page = await ctx.newPage(); await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-    await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(700);
+    await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(700);
     const banner = await page.evaluate(() => { const b = document.getElementById('consentBanner'); return !!b && !b.hidden; });
     if (banner) ok('consent banner showing: button steps aside', await page.evaluate(() => getComputedStyle(document.getElementById('qaFab')).visibility === 'hidden'));
     await page.evaluate(() => { const b = document.getElementById('consentBanner'); if (b) b.hidden = true; });

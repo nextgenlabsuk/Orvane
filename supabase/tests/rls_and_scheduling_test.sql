@@ -39,8 +39,8 @@ grant execute on function t_ok(text, boolean, text), t_err(text, text), t_rows(t
 truncate auth.users cascade;
 insert into auth.users (id, email) values (:A, 'a@example.com'), (:B, 'b@example.com');
 
-insert into auth.users (id, email, raw_user_meta_data) values ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'd@example.com', '{"display_name":"Luke"}');
-select t_ok('signup copies display name from metadata', (select display_name from public.profiles where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd') = 'Luke');
+insert into auth.users (id, email, raw_user_meta_data) values ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'd@example.com', '{"display_name":"Alex"}');
+select t_ok('signup copies display name from metadata', (select display_name from public.profiles where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd') = 'Alex');
 delete from auth.users where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 select t_ok('signup creates profile', (select count(*) from public.profiles) = 2);
 select t_ok('signup creates FREE entitlement', (select count(*) from public.entitlements where plan = 'free') = 2);
@@ -101,8 +101,8 @@ select t_err('user cannot delete entitlement', format('delete from public.entitl
 select t_ok('is_premium false for free user', not public.is_premium((select :A::uuid)));
 
 -- ---------------------------------------------------------------- profiles
-update public.profiles set display_name = 'Luke', timezone = 'Europe/London' where id = :A;
-select t_ok('user can update own profile', (select display_name from public.profiles) = 'Luke');
+update public.profiles set display_name = 'Alex', timezone = 'Europe/London' where id = :A;
+select t_ok('user can update own profile', (select display_name from public.profiles) = 'Alex');
 select t_err('user cannot insert a profile', 'insert into public.profiles (id) values (gen_random_uuid())');
 select t_err('profile name length enforced', 'update public.profiles set display_name = repeat(''x'', 31)');
 
