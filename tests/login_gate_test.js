@@ -66,8 +66,8 @@ const appInert = (page) => page.evaluate(() => document.getElementById('app').in
     await page.fill('#authPass', 'correct-horse-1'); await page.click('#authSubmit'); await page.waitForTimeout(1200);
     ok('correct password: gate goes away and the app opens', !(await gateUp(page)) && !(await appInert(page)));
     ok('after log-in the existing welcome / onboarding appears for a new account', await page.isVisible('#m-welcome'));
-    await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
-    ok('onboarding completes and the dashboard is usable', await page.isVisible('.topbar') && (await page.evaluate(() => window.DAYMATE.Store.state.settings.name)) === 'Luke' && (await page.evaluate(() => window.DAYMATE.Store.state.settings.onboarded)) === true);
+    await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
+    ok('onboarding completes and the dashboard is usable', await page.isVisible('.topbar') && (await page.evaluate(() => window.DAYMATE.Store.state.settings.name)) === 'Alex' && (await page.evaluate(() => window.DAYMATE.Store.state.settings.onboarded)) === true);
     // refresh keeps the session
     await page.reload(); await page.waitForFunction(() => window.DAYMATE); await page.waitForTimeout(900);
     ok('refresh: still signed in, no gate', !(await gateUp(page)) && !(await appInert(page)));

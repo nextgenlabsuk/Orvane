@@ -8,7 +8,7 @@ const server = http.createServer((req, res) => { let p = decodeURIComponent(req.
 const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : '  ← ' + d}`); };
 const wait = (p, ms = 350) => p.waitForTimeout(ms);
 const SHORT = 'Bins out Thursday';
-const LONG = 'The boiler engineer is Dave from Leeds Heating and he comes between 8 and 12. Ring him first if the pressure drops below one bar, then check the radiators, then the water meter in the cupboard under the stairs, then the stopcock by the front door. Spare key is with the neighbour at number 14. Alarm code is on the fridge.';
+const LONG = 'The boiler engineer is Dave from Manchester Heating and he comes between 8 and 12. Ring him first if the pressure drops below one bar, then check the radiators, then the water meter in the cupboard under the stairs, then the stopcock by the front door. Spare key is with the neighbour at number 14. Alarm code is on the fridge.';
 const PARAS = 'First paragraph about the boiler.\n\nSecond paragraph about the bins.\n\nThird paragraph about the key.';
 const URLW = 'https://www.example.com/a/really/long/path/' + 'segment-'.repeat(25) + 'end and Supercalifragilisticexpialidocious' + 'x'.repeat(60);
 (async () => {
@@ -19,7 +19,7 @@ const URLW = 'https://www.example.com/a/really/long/path/' + 'segment-'.repeat(2
     const ctx = await browser.newContext({ viewport: { width: w, height: 800 } }); await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication|open-meteo|postcodes\.io/, (r) => r.abort());
     await ctx.addInitScript((t) => { try { localStorage.setItem('daymate:consent', '{"analytics":false}'); localStorage.setItem('daymate:theme', t); } catch (_) {} }, theme);
     const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(base); await page.waitForFunction(() => window.DAYMATE); await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await wait(page, 600);
+    await page.goto(base); await page.waitForFunction(() => window.DAYMATE); await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await wait(page, 600);
     // ---- Household notes
     await page.evaluate(([S, L, P, U]) => { const St = DAYMATE.Store; [['Short', S], ['Long', L], ['Paragraphs', P], ['Url', U]].forEach(([t, x]) => St.add('household', { kind: 'note', title: t, text: x })); }, [SHORT, LONG, PARAS, URLW]);
     await page.evaluate(() => { location.hash = '#/household'; }); await wait(page, 600);

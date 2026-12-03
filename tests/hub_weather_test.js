@@ -15,12 +15,12 @@ async function boot(browser, { geo = true, forecast = true, vp = { width: 390, h
   const hits = { forecast: 0, urls: [] };
   await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication/, (r) => r.abort());
   await ctx.route(/api\.open-meteo\.com/, (r) => { hits.forecast++; hits.urls.push(r.request().url()); return forecast ? r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }) : r.abort(); });
-  await ctx.route(/api\.postcodes\.io/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { outcode: 'LS6', admin_district: 'Leeds', country: 'England', latitude: 53.8123, longitude: -1.5791 } }) }));
+  await ctx.route(/api\.postcodes\.io/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { outcode: 'LS6', admin_district: 'Manchester', country: 'England', latitude: 53.8123, longitude: -1.5791 } }) }));
   await ctx.route(/geocoding-api\.open-meteo\.com/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ results: [{ name: 'York', admin1: 'England', country: 'United Kingdom', latitude: 53.96, longitude: -1.08 }] }) }));
   await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
   return { ctx, page, errors, hits };
 }
 let base;
@@ -63,9 +63,9 @@ let base;
   /* manual postcode */
   await page.evaluate(() => { location.hash = '#/more/weather'; }); await page.waitForTimeout(300);
   await page.fill('#wxInput', 'ls6 1aa'); await page.click('[data-action="weather-search"]'); await page.waitForTimeout(400);
-  ok('postcode search finds the area', /LS6, Leeds/.test(await page.textContent('.sp-body')));
+  ok('postcode search finds the area', /LS6, Manchester/.test(await page.textContent('.sp-body')));
   await page.click('[data-action="weather-pick"]'); await page.waitForTimeout(500);
-  ok('manual location saved (area name, rounded position)', (await page.evaluate(() => JSON.parse(localStorage.getItem('daymate:weather-loc')))).name === 'LS6, Leeds');
+  ok('manual location saved (area name, rounded position)', (await page.evaluate(() => JSON.parse(localStorage.getItem('daymate:weather-loc')))).name === 'LS6, Manchester');
   ok('postcode itself is never stored', !/1AA/i.test(await page.evaluate(() => localStorage.getItem('daymate:weather-loc'))));
   await page.fill('#wxInput', 'York'); await page.press('#wxInput', 'Enter'); await page.waitForTimeout(400);
   ok('town search + Enter key works', /York, England/.test(await page.textContent('.sp-body')));
@@ -85,7 +85,7 @@ let base;
 
   /* ---- network error ---- */
   ({ ctx, page, errors } = await boot(browser, { forecast: false }));
-  await page.evaluate(() => { localStorage.setItem('daymate:weather-loc', JSON.stringify({ name: 'Leeds', lat: 53.8, lon: -1.55, mode: 'manual' })); });
+  await page.evaluate(() => { localStorage.setItem('daymate:weather-loc', JSON.stringify({ name: 'Manchester', lat: 53.8, lon: -1.55, mode: 'manual' })); });
   await page.reload(); await page.waitForFunction(() => window.DAYMATE); await page.waitForTimeout(1200);
   ok('network error: "Weather unavailable" with a retry, app still works', /Weather unavailable/.test(await page.textContent('.wxsec')) && !!(await page.$('.wxsec [data-action="weather-refresh"]')) && await page.isVisible('#view-home'));
   ok('network error: no script errors', errors.length === 0, errors.join('|'));
@@ -96,7 +96,7 @@ let base;
   await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(400);
   const landing = await page.textContent('#view-more');
   for (const t of ['Account details', 'Notifications', 'AI & Assistant', 'Weather & Location', 'Personalisation', 'Privacy & Permissions', 'Data & Backup', 'Help & About']) ok(`hub: category "${t}" listed`, landing.includes(t));
-  for (const t of ['Notification centre', 'Ask DAYMATE', 'Memory', 'Check for updates', 'Download a backup', 'DAYMATE Premium', 'Set up your profile'].map((x) => x)) ok(`hub: existing option kept — ${t}`, landing.includes(t) || (t === 'Set up your profile' && /Luke/.test(landing)));
+  for (const t of ['Notification centre', 'Ask DAYMATE', 'Memory', 'Check for updates', 'Download a backup', 'DAYMATE Premium', 'Set up your profile'].map((x) => x)) ok(`hub: existing option kept — ${t}`, landing.includes(t) || (t === 'Set up your profile' && /Alex/.test(landing)));
   ok('hub: sync status line kept', !!(await page.$('#view-more .sync-line')));
   const pages = { account: 'open-settings', notifications: 'open-notify-prefs', ai: 'hub-memory-suggest', weather: 'weather-locate', appearance: 'look-palette', privacy: 'Privacy policy', data: 'export-data', help: 'Contact support' };
   for (const [p, needle] of Object.entries(pages)) {
@@ -112,7 +112,7 @@ let base;
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await page.evaluate(() => { location.hash = '#/more/account'; }); await page.waitForTimeout(250);
   await page.click('#view-more [data-action="open-settings"]'); await page.waitForTimeout(400);
-  ok('Profile still opens the original settings sheet (name, account, backup)', await page.isVisible('#m-settings') && (await page.inputValue('#settingsName')) === 'Luke');
+  ok('Profile still opens the original settings sheet (name, account, backup)', await page.isVisible('#m-settings') && (await page.inputValue('#settingsName')) === 'Alex');
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   /* appearance persistence */
   await page.evaluate(() => { location.hash = '#/more/appearance'; }); await page.waitForTimeout(250);

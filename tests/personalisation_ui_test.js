@@ -13,7 +13,7 @@ async function boot(browser, base, o = {}) {
   await ctx.addInitScript((t) => { try { localStorage.setItem('daymate:consent', '{"analytics":false}'); if (t && !sessionStorage.getItem('seeded')) { localStorage.setItem('daymate:theme', t); sessionStorage.setItem('seeded', '1'); } } catch (_) {} }, o.theme);
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('request', (r) => reqs.push(r.url()));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(700);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(700);
   return { ctx, page, errors, reqs };
 }
 const wait = (p, ms = 350) => p.waitForTimeout(ms);

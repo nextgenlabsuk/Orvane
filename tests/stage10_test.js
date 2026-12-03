@@ -21,7 +21,7 @@ async function newPage(browser, base, vp = { width: 390, height: 844 }) {
   await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
   return { ctx, page, errors };
 }
 // Fake Supabase client: entitlement row + an in-memory private `avatars` bucket that survives reloads (sessionStorage).
@@ -45,9 +45,9 @@ const installServer = (page) => page.evaluate(async (uid) => {
       async remove(paths) { if (S.fail) return { error: { message: 'boom' } }; const o = load(); paths.forEach((x) => { delete o[x]; S.removed.push(x); }); save(o); return { data: [], error: null }; },
     }) },
   };
-  session.user = { id: uid, email: 'luke@example.com' };
+  session.user = { id: uid, email: 'alex@example.com' };
 }, UID);
-const signIn = (page, ent) => page.evaluate(({ uid, ent }) => DAYMATE.Account.set({ configured: true, authResolved: true, user: { id: uid, email: 'luke@example.com' }, entitlement: ent }), { uid: UID, ent });
+const signIn = (page, ent) => page.evaluate(({ uid, ent }) => DAYMATE.Account.set({ configured: true, authResolved: true, user: { id: uid, email: 'alex@example.com' }, entitlement: ent }), { uid: UID, ent });
 const go = async (page, h) => { await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(400); };
 // Every visible Premium upgrade control on the page right now.
 const upsells = (page) => page.evaluate(() => [...document.querySelectorAll('[data-action="open-premium"], .promo, .plan-chip[data-action="open-premium"]')].filter((e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden').map((e) => (e.className + ' ' + e.textContent).replace(/\s+/g, ' ').slice(0, 60)));
@@ -167,7 +167,7 @@ const png = async (page, w, h) => Buffer.from((await page.evaluate(({ w, h }) =>
       ok('route title is Settings', await page.evaluate(() => { location.hash = '#/more'; return true; }) && (await page.waitForTimeout(400), (await page.textContent('#hdTitle')).trim() === 'Settings'));
       const t = await page.innerText('#view-more');
       for (const h of ['Account', 'Preferences', 'AI settings', 'App settings', 'Security']) ok(`hub section: ${h}`, new RegExp(h, 'i').test(t));
-      ok('hub: header shows name + email', /Luke/.test(t) && /luke@example.com/.test(t));
+      ok('hub: header shows name + email', /Alex/.test(t) && /alex@example.com/.test(t));
       for (const k of ['account', 'notifications', 'ai', 'weather', 'appearance', 'privacy', 'data', 'help']) { await go(page, `#/more/${k}`); ok(`page #/more/${k} renders`, await page.evaluate(() => !!document.querySelector('.sp-body') && document.querySelector('.sp-body').innerText.length > 20)); }
       // existing actions survive
       await go(page, '#/more');
@@ -180,11 +180,11 @@ const png = async (page, w, h) => Buffer.from((await page.evaluate(({ w, h }) =>
       await go(page, '#/more/ai'); ok('AI page: usage info (Premium 100)', /100/.test(await page.innerText('.sp-body')));
       await go(page, '#/more/account');
       const body = await page.innerText('.sp-body');
-      for (const x of ['Display name', 'luke@example.com', 'Subscription', 'AI usage', 'Security', 'Change password', 'Sign out', 'Delete my account']) ok(`account page has ${x}`, body.includes(x));
+      for (const x of ['Display name', 'alex@example.com', 'Subscription', 'AI usage', 'Security', 'Change password', 'Sign out', 'Delete my account']) ok(`account page has ${x}`, body.includes(x));
       ok('account page (premium): manage subscription offered', await page.evaluate(() => !!document.querySelector('[data-action="manage-subscription"]')) );
       // name edit
-      await page.fill('#acctName', 'Lukey'); await page.dispatchEvent('#acctName', 'change'); await page.waitForTimeout(300);
-      ok('name edit saves to Store + header', await page.evaluate(() => DAYMATE.Store.state.settings.name === 'Lukey') );
+      await page.fill('#acctName', 'Alexy'); await page.dispatchEvent('#acctName', 'change'); await page.waitForTimeout(300);
+      ok('name edit saves to Store + header', await page.evaluate(() => DAYMATE.Store.state.settings.name === 'Alexy') );
       // sign out action fires through existing handler (confirm dialogs not needed offline path)
       // search
       await go(page, '#/more'); await page.fill('#hubSearch', 'password'); await page.waitForTimeout(200);

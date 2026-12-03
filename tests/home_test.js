@@ -14,15 +14,15 @@ async function boot(browser, vp, theme, seed = true) {
   const ctx = await browser.newContext({ viewport: vp, hasTouch: vp.width < 700, geolocation: { latitude: 53.8, longitude: -1.58 }, permissions: ['geolocation'] });
   await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication/, (r) => r.abort());
   await ctx.route(/\/\/api\.open-meteo/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }));
-  await ctx.route(/postcodes\.io/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { outcode: 'LS6', admin_district: 'Leeds', country: 'England', latitude: 53.8, longitude: -1.58 } }) }));
+  await ctx.route(/postcodes\.io/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { outcode: 'LS6', admin_district: 'Manchester', country: 'England', latitude: 53.8, longitude: -1.58 } }) }));
   await ctx.addInitScript((t) => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); localStorage.setItem('daymate:theme', t); } catch (_) {} }, theme);
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(400);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(400);
   if (seed) await page.evaluate(() => { const S = DAYMATE.Store; const d = new Date().toLocaleDateString('en-CA');
     S.add('tasks', { title: 'Call the council about bins and recycling collection dates', priority: 'high', category: 'family', repeat: '', date: d, time: '', completed: false, completedOn: '', completedAt: '' });
     S.add('tasks', { title: 'Pay nursery invoice', priority: 'low', category: 'bills', repeat: '', date: d, time: '', completed: true, completedOn: d, completedAt: '' });
-    S.add('reminders', { title: 'Dentist for Sam with a long appointment name to check wrapping', kind: 'event', category: 'family', repeat: '', important: false, date: d, time: '23:30', note: '', location: 'Headingley Dental, 12 Otley Rd, Leeds LS6 3AA', done: false });
+    S.add('reminders', { title: 'Dentist for Alex with a long appointment name to check wrapping', kind: 'event', category: 'family', repeat: '', important: false, date: d, time: '23:30', note: '', location: 'Headingley Dental, 12 Otley Rd, Manchester LS6 3AA', done: false });
     ['Milk', 'Bread', 'Eggs'].forEach((n) => S.add('shopping', { name: n, checked: false })); });
   await page.click('.wxsec [data-action="weather-locate"]').catch(() => {}); await page.waitForSelector('.wxcard__temp', { timeout: 4000 }).catch(() => {});
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(300);

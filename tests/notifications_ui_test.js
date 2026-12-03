@@ -11,7 +11,7 @@ async function boot(browser, vp) {
   await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(400);
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(400);
   return { ctx, page, errors };
 }
 // generation is throttled to once per 20s in the app; jump the clock's Date.now forward so each kick is allowed to run
@@ -59,7 +59,7 @@ const notes = (page) => page.evaluate(() => DAYMATE.Store.state.notifications.ma
       S.add('household', { kind: 'chore', title: 'Overdue chore', text: '', every: 'weekly', due: inDays(-3), lastDone: '', done: false });
       S.add('household', { kind: 'chore', title: 'Finished chore', text: '', every: '', due: day, lastDone: '', done: true });
       S.add('household', { kind: 'date', title: 'Car MOT', text: 'Garage', date: inDays(7), repeat: '' });
-      S.add('household', { kind: 'date', title: 'Sam birthday', text: '', date: day, repeat: 'yearly' });
+      S.add('household', { kind: 'date', title: 'Alex birthday', text: '', date: day, repeat: 'yearly' });
       S.add('household', { kind: 'date', title: 'Far away', text: '', date: inDays(40), repeat: '' });
       S.add('household', { kind: 'note', title: 'Wifi', text: 'abc' });
       S.add('tasks', { title: 'Unfinished one', priority: 'low', category: 'personal', repeat: '', date: day, time: '', completed: false, completedOn: '', completedAt: '' });
@@ -70,7 +70,7 @@ const notes = (page) => page.evaluate(() => DAYMATE.Store.state.notifications.ma
     let n = await notes(page); const by = (ty) => n.filter((x) => x.type === ty);
     ok(`${tag}: evening check-in created with the server wording`, by('evening').length === 1 && by('evening')[0].body === '2 tasks, 1 bill still to do today' && by('evening')[0].key === `evening:${t.day}`, JSON.stringify(by('evening')));
     ok(`${tag}: chore due today created (not the overdue or finished ones)`, by('chore').length === 1 && by('chore')[0].title === 'Take the bins out' && by('chore')[0].body === 'Due today · Green one' && by('chore')[0].key.endsWith(`:${t.day}`), JSON.stringify(by('chore')));
-    ok(`${tag}: key dates: 7-day reminder and on-the-day reminder, nothing for far-away dates or notes`, by('date').length === 2 && by('date').some((x) => x.title === 'Car MOT' && x.body === 'In 7 days · Garage') && by('date').some((x) => x.title === 'Sam birthday' && x.body === 'Today'), JSON.stringify(by('date')));
+    ok(`${tag}: key dates: 7-day reminder and on-the-day reminder, nothing for far-away dates or notes`, by('date').length === 2 && by('date').some((x) => x.title === 'Car MOT' && x.body === 'In 7 days · Garage') && by('date').some((x) => x.title === 'Alex birthday' && x.body === 'Today'), JSON.stringify(by('date')));
     ok(`${tag}: household notifications reference the household record`, [...by('chore'), ...by('date')].every((x) => x.src === 'household'));
     const total = n.length;
     for (let i = 0; i < 3; i++) await kick(page); await page.waitForTimeout(300);

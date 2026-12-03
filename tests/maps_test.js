@@ -14,10 +14,10 @@ const results = []; const ok = (n, c, d = '') => { results.push(c); console.log(
     await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
     const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
-    await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
+    await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);
     const today = await page.evaluate(() => DAYMATE.helpers.todayStr());
     const tomorrow = await page.evaluate(() => DAYMATE.helpers.addDays(DAYMATE.helpers.todayStr(), 1));
-    const addr = 'Trinity House, 5 High St & Co, Leeds LS1 4AB (rear entrance) #2';
+    const addr = 'Oakfield House, 5 High St & Co, Manchester M1 4AB (rear entrance) #2';
 
     // add through the real form
     await page.evaluate(() => DAYMATE.views.openReminderSheet());
@@ -36,7 +36,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(c); console.log(
     // home > upcoming
     await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(300);
     const row = page.locator('li.up', { hasText: 'Oral surgery' });
-    ok(`${label}: Upcoming shows the address`, (await row.locator('.loc__addr').textContent()).includes('Trinity House'));
+    ok(`${label}: Upcoming shows the address`, (await row.locator('.loc__addr').textContent()).includes('Oakfield House'));
     const g = await row.locator('.mapbtn').first().getAttribute('href'); const a = await row.locator('.mapbtn--apple').getAttribute('href');
     const enc = encodeURIComponent(addr);
     ok(`${label}: Google link has the encoded address`, g === `https://www.google.com/maps/dir/?api=1&destination=${enc}`, g);
@@ -53,14 +53,14 @@ const results = []; const ok = (n, c, d = '') => { results.push(c); console.log(
     // other controls still work: tap the title opens the editor with the address
     await row.locator('.up__body').click(); await page.waitForTimeout(300);
     ok(`${label}: editing still works and shows the address`, (await page.inputValue('#reminderLocation')) === addr && await page.isVisible('#locationField'));
-    await page.fill('#reminderLocation', '1 New Road, Leeds'); await page.click('#reminderSave'); await page.waitForTimeout(300);
-    ok(`${label}: edit saves the new address`, (await page.evaluate(() => DAYMATE.Store.state.reminders.find((r) => r.title === 'Oral surgery').location)) === '1 New Road, Leeds');
+    await page.fill('#reminderLocation', '1 New Road, Manchester'); await page.click('#reminderSave'); await page.waitForTimeout(300);
+    ok(`${label}: edit saves the new address`, (await page.evaluate(() => DAYMATE.Store.state.reminders.find((r) => r.title === 'Oral surgery').location)) === '1 New Road, Manchester');
     // switching an appointment to a reminder drops the address
     await page.evaluate(() => { const r = DAYMATE.Store.state.reminders.find((x) => x.title === 'Oral surgery'); DAYMATE.views.openReminderSheet(r.id); });
     await page.check('input[name=kind][value=reminder]'); ok(`${label}: Where hides when type changes`, await page.isHidden('#locationField'));
     await page.click('#reminderSave'); await page.waitForTimeout(300);
     ok(`${label}: no stray address kept on a reminder`, (await page.evaluate(() => DAYMATE.Store.state.reminders.find((r) => r.title === 'Oral surgery').location)) === '');
-    await page.evaluate(() => { const r = DAYMATE.Store.state.reminders.find((x) => x.title === 'Oral surgery'); DAYMATE.Store.update('reminders', r.id, { kind: 'event', location: 'LS6 1AA' }); });
+    await page.evaluate(() => { const r = DAYMATE.Store.state.reminders.find((x) => x.title === 'Oral surgery'); DAYMATE.Store.update('reminders', r.id, { kind: 'event', location: 'M1 1AA' }); });
 
     // planner + dashboard timeline
     await page.evaluate(() => { location.hash = '#/planner'; }); await page.waitForTimeout(300);
@@ -68,7 +68,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(c); console.log(
     const hasPlanner = await page.evaluate(() => !!document.querySelector('.pl-row'));
     const plHtml = await page.evaluate(() => document.getElementById('view-planner').innerHTML);
     ok(`${label}: planner renders without errors`, hasPlanner || plHtml.length > 0);
-    await page.evaluate((d) => { DAYMATE.Store.add('reminders', { title: 'Today appt', kind: 'event', category: 'personal', repeat: '', important: false, date: d, time: '23:00', note: '', location: 'LS6 1AA', done: false }); }, today);
+    await page.evaluate((d) => { DAYMATE.Store.add('reminders', { title: 'Today appt', kind: 'event', category: 'personal', repeat: '', important: false, date: d, time: '23:00', note: '', location: 'M1 1AA', done: false }); }, today);
     await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(400);
     ok(`${label}: Today's schedule shows the buttons`, (await page.locator('.timeline__item', { hasText: 'Today appt' }).locator('.mapbtn').count()) === 2);
     await page.evaluate(() => { location.hash = '#/planner'; }); await page.waitForTimeout(400);

@@ -102,7 +102,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
     be.seedUser('cccccccc-cccc-4ccc-8ccc-cccccccccccc'); const UC = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
     await signOut();
     const nowIso = new Date().toISOString();
-    const anon = { schemaVersion: 1, settings: { name: 'Luke', onboarded: true, premiumInterest: true },
+    const anon = { schemaVersion: 1, settings: { name: 'Alex', onboarded: true, premiumInterest: true },
       tasks: [ { id: 'legacy-id-1', title: 'Anon task', priority: 'low', date: today, time: '', completed: false, createdAt: nowIso, updatedAt: nowIso },
                { id: crypto.randomUUID(), title: 'Shared task', priority: 'low', date: today, time: '10:00', completed: false, createdAt: nowIso, updatedAt: nowIso } ],
       reminders: [ { id: crypto.randomUUID(), title: 'Anon appt', kind: 'event', date: today, time: '11:00', note: '', done: false, createdAt: nowIso, updatedAt: nowIso } ],
@@ -158,7 +158,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   ok('migration retry succeeds, skips duplicate, removes device copy only after confirm', O.migOk.ok && O.migOk.added === 3 && O.migOk.duplicates === 1 && O.migOk.anonRemoved && O.migOk.backupKept, JSON.stringify(O.migOk));
   ok('migration: cloud has no duplicate "Shared task"', JSON.stringify(O.cloudAfterMig.tasks) === JSON.stringify(['Anon task', 'Shared task']) && O.cloudAfterMig.appts === 1 && O.cloudAfterMig.shop === 1, JSON.stringify(O.cloudAfterMig));
   ok('migration: legacy non-UUID id replaced with a valid UUID', O.cloudAfterMig.legacyIdFixed);
-  ok('migration: name carried over', O.cloudAfterMig.nameSet === 'Luke');
+  ok('migration: name carried over', O.cloudAfterMig.nameSet === 'Alex');
   ok('migration is idempotent (nothing left to move)', O.migAgain.nothing && O.migAgain.taskRows === 2, JSON.stringify(O.migAgain));
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close(); server.close();

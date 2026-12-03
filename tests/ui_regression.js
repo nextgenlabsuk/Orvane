@@ -27,8 +27,8 @@ const results = []; const ok = (n, c, d = '') => { results.push([n, !!c, d]); };
   ok('Notification.permission untouched (same as a blank page: ' + baselinePerm + ')', (await page.evaluate(() => Notification.permission)) === baselinePerm);
 
   // welcome sheet -> name
-  await page.fill('#welcomeName', 'Luke'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(450);
-  ok('greeting uses name', (await page.textContent('#hdTitle')).includes('Luke'));
+  await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(450);
+  ok('greeting uses name', (await page.textContent('#hdTitle')).includes('Alex'));
 
   // Part 1: tasks
   await page.fill('#quickAddInput', 'Buy bin bags'); await page.press('#quickAddInput', 'Enter'); await page.waitForTimeout(250);

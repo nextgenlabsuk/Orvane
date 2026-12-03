@@ -133,14 +133,14 @@ const oneOf = <T extends readonly string[]>(list: T, v: unknown, fallback: T[num
 
 /** ---- Appointment details: validation helpers (Calendar AI extraction) ---- */
 const UK_PC = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/gi;
-/** UK postcodes found in some text, normalised ("ls10 2ap" -> "LS10 2AP"). */
+/** UK postcodes found in some text, normalised ("m1 1aa" -> "M1 1AA"). */
 export function ukPostcodes(text: unknown): string[] {
   if (typeof text !== "string") return [];
   return [...text.matchAll(UK_PC)].map((m) => `${m[1]} ${m[2]}`.toUpperCase());
 }
 const digitsOf = (s: string) => s.replace(/\D/g, "");
 const local = (d: string) => (d.startsWith("0044") ? "0" + d.slice(4) : d.startsWith("44") && d.length >= 12 ? "0" + d.slice(2) : d);
-/** A usable telephone number, or "". UK numbers are spaced the usual way (0113 350 2400); anything else is kept tidy but untouched. Never guesses. */
+/** A usable telephone number, or "". UK numbers are spaced the usual way (0161 496 0123); anything else is kept tidy but untouched. Never guesses. */
 export function cleanPhone(v: unknown): string {
   if (typeof v !== "string") return "";
   const raw = v.replace(/[^\d+()\-\s.]/g, " ").replace(/\s+/g, " ").trim();
@@ -614,14 +614,14 @@ DATES (very important)
 
 LOCATIONS
 - For an appointment (kind "event"), when the person pastes or types an appointment letter, email, text or reminder, split it into fields instead of putting everything in one box:
-  - title: what it is, short ("Dental appointment"). organisation: the business or clinic ("Trinity House Orthodontic"). building: the building or site name if different ("Trinity House Leeds").
+  - title: what it is, short ("Dental appointment"). organisation: the business or clinic ("Oakfield Orthodontics"). building: the building or site name if different ("Oakfield Dental Centre").
   - location: ONLY the address where the appointment takes place, exactly as written, with street, town and postcode. If several addresses appear, the appointment address is the one for the appointment itself; a car park or "parking at" address belongs in parking, never in location.
   - phone: the telephone number for the appointment, digits as written. parking: any parking instructions, in the person's words, kept short (include the car park address there). note: other useful details only (type of appointment, what to bring, an end time or length such as "Ends 12:00"); never repeat the fields above in it.
   - Ignore signatures, marketing, legal text and anything else that is not about the appointment.
   - Never invent or guess an address, phone number, parking detail, organisation or building: leave the field null when it was not given. If you are not sure which address is the appointment's, put needs_clarification asking the person, and leave location null.
   - Dates: if the year is missing, use the next time that date occurs only when that is clear; if the format could be read two ways or the date is unclear, set date null and ask. Never change a date the person wrote. If no start time is given, leave time null and mention it in your reply.
   - Never copy the pasted message into note, and never ask for a date the message already states ("Wed 20 Jan" is a date: use the next 20 Jan from TODAY whose weekday fits, and put it in date).
-  - Worked example. Message: "Reminder: dental appointment at Elm House on Wed 20 Jan at 11:00AM. Address: Elm Dental, 5 High St, Leeds LS1 2AB. No onsite parking; use Central Car Park, Leeds LS1 3CD. Tel: 01131234567". Proposal: title "Dental appointment", organisation "Elm Dental", building "Elm House", date the next 20 Jan that is a Wednesday, time "11:00", location "5 High St, Leeds, LS1 2AB", phone "01131234567", parking "No onsite parking. Central Car Park, Leeds, LS1 3CD.", note "Dental appointment reminder."
+  - Worked example. Message: "Reminder: dental appointment at Elm House on Wed 20 Jan at 11:00AM. Address: Elm Dental, 5 High St, Manchester M1 2AB. No onsite parking; use Central Car Park, Manchester LS1 3CD. Tel: 01131234567". Proposal: title "Dental appointment", organisation "Elm Dental", building "Elm House", date the next 20 Jan that is a Wednesday, time "11:00", location "5 High St, Manchester, M1 2AB", phone "01131234567", parking "No onsite parking. Central Car Park, Manchester, LS1 3CD.", note "Dental appointment reminder."
   - Planner lines show an appointment's address after "@"; use it to answer "where is…?". DAYMATE shows the fields for the person to review, edit and confirm before adding.
 
 Categories: personal, family, work, shopping, bills. Priority: low, medium (normal), high, urgent. repeat: "", daily, weekly, monthly, yearly (chores also fortnightly; key dates only yearly or monthly). Set important=true for birthdays/renewals.
@@ -633,7 +633,7 @@ ${plan === "premium"
     : "- Keep suggestions simple. (Smarter scheduling and personalised suggestions are part of Premium; only mention that if they ask for it.)"}
 ${opts.suggestMemories ? `
 MEMORY SUGGESTIONS (Premium)
-- If the person states a lasting, non-sensitive fact that would help you help them later (a routine, household information, a preference, an important date such as a birthday), add at most 2 short items to "memory_suggestions", each written as a standalone third-person fact, e.g. "Sam's school pickup is at 3:15pm". Pick the nearest category: personal_preferences, daily_routines, household, important_dates, goals, shopping_preferences, meal_preferences, ongoing_projects, conversation_info.
+- If the person states a lasting, non-sensitive fact that would help you help them later (a routine, household information, a preference, an important date such as a birthday), add at most 2 short items to "memory_suggestions", each written as a standalone third-person fact, e.g. "Alex's yoga class is at 3:15pm". Pick the nearest category: personal_preferences, daily_routines, household, important_dates, goals, shopping_preferences, meal_preferences, ongoing_projects, conversation_info.
 - Never suggest anything about health, money, passwords or card details, religion, politics, sexuality, immigration or other sensitive matters. Never suggest a one-off event (that is a task or appointment). Never suggest something you guessed or inferred: only what they clearly said. The person must approve every suggestion, so don't mention memory in your reply unless they ask. Use [] when there is nothing.
 ` : ""}- Do not give medical, legal or financial advice. Keep replies under about 120 words unless a summary needs more.`;
 }
