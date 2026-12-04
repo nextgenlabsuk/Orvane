@@ -30,7 +30,7 @@ export function initAuth(DM) {
     signin:  { heading: 'Welcome back',        lead: 'Sign in to see your DAYMATE on every device.', submit: 'Sign in',            name: false, email: true,  pass: true,  forgot: true,  switchText: 'New here? Create an account', switchTo: 'signup' },
     signup:  { heading: 'Create your account', lead: 'Back up your tasks, reminders and memories, and use DAYMATE anywhere.', submit: 'Create account', name: true, email: true, pass: true, forgot: false, switchText: 'Already have an account? Sign in', switchTo: 'signin' },
     reset:   { heading: 'Reset your password', lead: 'Enter your email and we’ll send you a link to choose a new password.', submit: 'Send reset link', name: false, email: true, pass: false, forgot: false, switchText: 'Back to sign in', switchTo: 'signin' },
-    newpass: { heading: 'Choose a new password', lead: `At least ${MIN_PASSWORD} characters.`, submit: 'Save new password', name: false, email: false, pass: true, forgot: false, switchText: '', switchTo: '' },
+    newpass: { heading: 'Choose a new password', lead: `At least ${MIN_PASSWORD} characters, with letters and numbers.`, submit: 'Save new password', name: false, email: false, pass: true, forgot: false, switchText: '', switchTo: '' },
   };
 
   function setMode(next) {
@@ -47,7 +47,7 @@ export function initAuth(DM) {
     const pw = $('#authPass');
     pw.autocomplete = next === 'signin' ? 'current-password' : 'new-password';
     pw.value = ''; pw.type = 'password'; $('#authPwToggle').textContent = 'Show';
-    $('#authPassHint').textContent = next === 'signin' ? '' : `Use at least ${MIN_PASSWORD} characters.`;
+    $('#authPassHint').textContent = next === 'signin' ? '' : `Use at least ${MIN_PASSWORD} characters, with letters and numbers.`;
     showMsg('', '');
     $('#authForm').hidden = false; $('#authDone').hidden = true;
     $('#authSubmit').hidden = false;
@@ -88,7 +88,7 @@ export function initAuth(DM) {
     const name = helpers.cleanText($('#authName').value, 30);
     const m = MODES[mode];
     if (m.email && !EMAIL_RE.test(email)) { showMsg('Enter a valid email address.', ''); $('#authEmail').focus(); return; }
-    if (mode !== 'signin' && m.pass && password.length < MIN_PASSWORD) { showMsg(`Your password needs at least ${MIN_PASSWORD} characters.`, ''); $('#authPass').focus(); return; }
+    if (mode !== 'signin' && m.pass && (password.length < MIN_PASSWORD || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password))) { showMsg(`Your password needs at least ${MIN_PASSWORD} characters, with both letters and numbers.`, ''); $('#authPass').focus(); return; }
     if (mode === 'signin' && !password) { showMsg('Enter your password.', ''); $('#authPass').focus(); return; }
 
     busy = true; const btn = $('#authSubmit'); const label = btn.textContent; btn.disabled = true; btn.textContent = 'One moment…'; showMsg('', '');
@@ -127,7 +127,7 @@ export function initAuth(DM) {
     if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the link we sent.';
     if (/already registered|already been registered/i.test(msg)) return 'An account with that email already exists. Try signing in instead.';
     if (/rate limit|too many/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.';
-    if (/password/i.test(msg) && /(weak|short|least|characters)/i.test(msg)) return msg;
+    if (/password/i.test(msg) && /(weak|short|least|characters|each|contain)/i.test(msg)) return `Your password needs at least ${MIN_PASSWORD} characters, with both letters and numbers.`;
     if (/failed to fetch|network|load failed/i.test(msg) || !navigator.onLine) return 'Couldn’t reach DAYMATE. Check your connection and try again.';
     return 'Something went wrong. Please try again.';
   }

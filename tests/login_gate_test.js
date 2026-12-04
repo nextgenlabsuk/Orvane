@@ -58,8 +58,13 @@ const appInert = (page) => page.evaluate(() => document.getElementById('app').in
     ok('gate links to privacy and terms', (await page.$$eval('#authGate a', (a) => a.map((x) => x.getAttribute('href')))).join() === '../privacy.html,../terms.html');
     await page.evaluate(() => { location.hash = '#/planner'; }); await page.waitForTimeout(300);
     ok('a deep link cannot get past the gate', await gateUp(page) && await appInert(page));
+    // password rules (8+ characters with letters AND numbers) are explained and enforced before anything is sent
+    await page.click('#gateActions [data-mode=signup]'); await page.waitForTimeout(250);
+    ok('sign-up hint says letters and numbers', /letters and numbers/.test(await page.textContent('#authPassHint')));
+    await page.fill('#authName', 'Test'); await page.fill('#authEmail', 'new@example.com');
+    for (const bad of ['short1', 'onlyletters', '123456789']) { await page.fill('#authPass', bad); await page.click('#authSubmit'); await page.waitForTimeout(200); ok(`password "${bad}" refused with a clear message`, /letters and numbers/.test(await page.textContent('#authError')) && await gateUp(page)); }
     // wrong password
-    await page.click('#gateActions [data-mode=signin]'); await page.waitForTimeout(250);
+    await page.click('#authSwitch'); await page.waitForTimeout(250);
     await page.fill('#authEmail', 'test@example.com'); await page.fill('#authPass', 'wrong-password'); await page.click('#authSubmit'); await page.waitForTimeout(400);
     ok('wrong password: error shown, still gated', /don’t match/.test(await page.textContent('#authError')) && await gateUp(page));
     // right password
