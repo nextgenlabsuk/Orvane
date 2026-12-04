@@ -31,6 +31,9 @@ Deno.serve(async (req) => {
       user_id: userId, plan: u.plan, status: u.status, source: "revenuecat", current_period_end: u.currentPeriodEnd, will_renew: u.willRenew,
       store: u.store, product_id: u.productId, revenuecat_app_user_id: userId, last_event_ms: eventMs ?? Number(cur?.last_event_ms ?? 0), updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
+    // 23503 = foreign-key violation: this person's account no longer exists (e.g. they deleted it, which also cancels their
+    // subscription, so RevenueCat reports the cancellation afterwards). Nothing to record — answer 200 so RevenueCat stops retrying.
+    if (error && error.code === "23503") { console.warn("entitlement event for a deleted account ignored"); return "unknown_user"; }
     if (error) { console.error("entitlement write failed", error.code, error.message); throw new Error("write_failed"); }
     return "ok";
   }

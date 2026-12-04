@@ -98,7 +98,10 @@ select t_err('user cannot grant self Premium (update)',
 select t_err('user cannot insert entitlement',
   format('insert into public.entitlements (user_id, plan) values (%L, ''premium'') on conflict (user_id) do update set plan = ''premium''', :A));
 select t_err('user cannot delete entitlement', format('delete from public.entitlements where user_id = %L', :A));
+-- is_premium is service-role only (006), so call it as the service role, then go back to the signed-in role
+reset role; set role service_role;
 select t_ok('is_premium false for free user', not public.is_premium((select :A::uuid)));
+reset role; set role authenticated;
 
 -- ---------------------------------------------------------------- profiles
 update public.profiles set display_name = 'Alex', timezone = 'Europe/London' where id = :A;

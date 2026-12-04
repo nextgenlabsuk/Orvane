@@ -181,7 +181,17 @@ export function initAuth(DM) {
     if (!yes) return;
     try {
       const { error } = await session.client.functions.invoke('delete-account', { body: {} });
-      if (error) throw error;
+      if (error) {
+        // The server refuses (and deletes nothing) while a subscription could still charge, or if it can't confirm that it can't.
+        let info = null;
+        try { info = error.context && typeof error.context.json === 'function' ? await error.context.json() : null; } catch (_) { info = null; }
+        if (info && (info.error === 'subscription_active' || info.error === 'billing_check_failed') && info.message) {
+          const go = await confirmDialog({ title: info.error === 'subscription_active' ? 'Cancel your subscription first' : 'We couldn’t confirm your subscription', message: String(info.message), okLabel: info.manage_url ? 'Manage subscription' : 'OK' });
+          if (go && /^https:\/\//.test(info.manage_url || '')) window.open(info.manage_url, '_blank', 'noopener');
+          return;
+        }
+        throw error;
+      }
       await push.detachThisDevice();
       try { await session.client.auth.signOut({ scope: 'local' }); } catch (_) { /* ignore */ }
       await onSignedOutLocal();
