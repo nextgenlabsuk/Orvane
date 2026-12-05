@@ -105,7 +105,7 @@ export function lookSettingsHtml(DM) {
   }).join('');
   const colour = acc || paletteAccent(look.palette, variant);
   return `<h3 class="group-title">Theme</h3>
-    <div class="seg" role="radiogroup" aria-label="Light, dark or automatic" id="lookModeSeg">${modeBtn('auto', 'Automatic')}${modeBtn('light', 'Light')}${modeBtn('dark', 'Dark')}</div>
+    <div class="seg" role="radiogroup" aria-label="Light, dark or automatic" id="lookModeSeg">${modeBtn('auto', 'Automatic')}${modeBtn('light', 'Day (light)')}${modeBtn('dark', 'Night (dark)')}</div>
     <p class="field__hint">Automatic follows your phone’s light or dark setting.</p>
     <ul class="pals" aria-label="Themes">${PALETTE_IDS.map(card).join('')}</ul>
     <p class="field__hint">Tap a theme to preview it across the app, then Apply. Each one has its own light and dark version.</p>
@@ -118,5 +118,5 @@ export function lookSettingsHtml(DM) {
     <ul class="bgopts" aria-label="Backgrounds">${bgs}</ul>
     <p class="field__hint">Backgrounds are tiny built-in pictures, so they load instantly and work offline. A soft overlay keeps text readable.</p>${eff ? '' : ''}`;
 }
-export const lookSummary = (DM) => { const l = currentLook(DM); return `${PALETTES[l.palette].name} · ${{ auto: 'Auto', light: 'Light', dark: 'Dark' }[l.mode]}`; };
+export const lookSummary = (DM) => { const l = currentLook(DM); return `${PALETTES[l.palette].name} · ${{ auto: 'Auto', light: 'Day', dark: 'Night' }[l.mode]}`; };
 export const resetLookNow = (DM) => { DM.Store.setSettings({ personalisation: { ...readP(DM), mode: 'auto', palette: 'default', accent: '', bg: 'default' } }); };

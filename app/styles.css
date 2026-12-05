@@ -1794,3 +1794,4 @@ h1, h2, .overview__text h2, .wordmark { font-family: "Orvane Display", var(--fon
 :root:not([data-theme="light"]) .promo { background: linear-gradient(135deg, rgba(242, 196, 106, 0.10), rgba(242, 196, 106, 0.03)); border-color: rgba(242, 196, 106, 0.28); }
 :root:not([data-theme="light"]) .qa-fab { background: linear-gradient(145deg, #1aa88c, #12806f); box-shadow: 0 14px 28px -12px rgba(26, 168, 140, 0.55), 0 3px 8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 :root:not([data-theme="light"]) .qa-fab__glow { opacity: 0.5; }
+button.bell { cursor: pointer; padding: 0; font: inherit; }
