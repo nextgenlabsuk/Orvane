@@ -186,7 +186,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   await ctx.close();
 
   /* ---------- phone, light ---------- */
-  ({ ctx, page, errors } = await boot(browser, { scheme: 'light' }));
+  ({ ctx, page, errors } = await boot(browser, { scheme: 'light', pref: 'auto' }));
   ok('Auto follows the phone: light', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'light');
   await seed(page);
   await page.waitForTimeout(300); await shot(page, '10-home-light');
