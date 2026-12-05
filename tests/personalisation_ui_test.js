@@ -60,7 +60,7 @@ async function dragTouch(page, fromId, toId) {
     await go(page, '#/more/appearance');
     const txt = await page.textContent('#view-more');
     ok('page is titled Personalisation with the 6 requested sections', /Personalisation/.test(await page.textContent('.sp-head h2')) && ['Theme', 'Accent colour', 'Background', 'Dashboard widgets', 'Widget layout', 'Reset customisation'].every((s) => new RegExp(s, 'i').test(txt)), txt.slice(0, 200));
-    ok('all 7 presets + the default are offered', (await page.$$('.pal')).length === 8 && ['Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Minimal'].every((n) => txt.includes(n)));
+    ok('all 12 presets + the default are offered', (await page.$$('.pal')).length === 13 && ['Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Minimal', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage'].every((n) => txt.includes(n)));
     ok('Automatic / Light / Dark offered', (await page.$$('input[name="lookmode"]')).length === 3);
     ok('no premium paywall or upgrade prompt on the page', !(await page.$('#view-more [data-action="open-premium"]')) && !/Premium|Upgrade/i.test(txt));
     ok('stock look: no overrides set', (await cssVar(page, '--page-bg')) === '' && (await attr(page, 'palette')) !== 'ocean');
@@ -146,7 +146,7 @@ async function dragTouch(page, fromId, toId) {
       await go(page, '#/more/appearance');
       const locked = await page.evaluate(() => document.querySelectorAll('#view-more .sp-body [disabled], #view-more .sp-body [aria-disabled="true"], #view-more .sp-body .feature--premium').length);
       const prompts = await page.evaluate(() => [...document.querySelectorAll('#view-more .sp-body [data-action="open-premium"]')].length);
-      ok(`${label}: every theme, accent and background is available (nothing locked)`, (await page.$$('.pal')).length === 8 && (await page.$$('.bgopt')).length === 8 && locked <= 1, String(locked));
+      ok(`${label}: every theme, accent and background is available (nothing locked)`, (await page.$$('.pal')).length === 13 && (await page.$$('.bgopt')).length === 8 && locked <= 1, String(locked));
       ok(`${label}: no upgrade prompt inside Personalisation`, prompts === 0);
     }
     ok('no page errors (reset/plan)', errors.length === 0, errors.join('|')); await ctx.close();
