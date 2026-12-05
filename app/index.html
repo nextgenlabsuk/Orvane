@@ -46,6 +46,8 @@
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3.2 3.4-3.2 13.6 0 17M12 3.5c3.2 3.4 3.2 13.6 0 17"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
       <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 4.5h2.3l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h7.6a1.5 1.5 0 0 0 1.5-1.1L20 8.5H6.6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></symbol>
       <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
@@ -144,6 +146,7 @@
             <span class="logo"><img class="on-dark" src="assets/brand/orvane-logo-dark.svg" alt="Orvane" width="123" height="30"><img class="on-light" src="assets/brand/orvane-logo-light.svg" alt="" width="123" height="30"></span>
           </a>
           <span class="topbar__actions">
+          <button type="button" class="bell" id="themeToggle" aria-label="Switch to day mode"><svg class="icon" aria-hidden="true"><use href="#i-sun" id="themeToggleUse"/></svg></button>
           <a class="bell" id="bellBtn" href="#/notifications" aria-label="Notifications">
             <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
             <span class="bell__badge" id="bellBadge" hidden>0</span>
@@ -683,10 +686,10 @@
             <span class="field__label" id="themeLabel">Appearance</span>
             <div class="seg" id="themeSeg" role="radiogroup" aria-labelledby="themeLabel">
               <label class="seg__opt"><input type="radio" name="theme" value="auto" checked><span>Auto</span></label>
-              <label class="seg__opt"><input type="radio" name="theme" value="light"><span>Light</span></label>
-              <label class="seg__opt"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+              <label class="seg__opt"><input type="radio" name="theme" value="light"><span>Day (light)</span></label>
+              <label class="seg__opt"><input type="radio" name="theme" value="dark"><span>Night (dark)</span></label>
             </div>
-            <p class="field__hint">Auto follows your phone’s light or dark setting.</p>
+            <p class="field__hint">Day is light, Night is dark. Auto follows your phone’s setting.</p>
           </div>
           <div class="field" id="settingsPlanField" hidden>
             <span class="field__label">Plan</span>

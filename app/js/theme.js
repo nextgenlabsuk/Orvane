@@ -27,6 +27,22 @@ export function initTheme(DM) {
     const onChange = () => { if (read() === 'auto') applyTheme('auto'); };
     if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
   }
+  /* Header sun/moon button: flips Day <-> Night through the same radio the Settings control uses, so the choice syncs like any other. */
+  const tog = document.getElementById('themeToggle'), togUse = document.getElementById('themeToggleUse');
+  const paintToggle = () => {
+    if (!tog) return; const night = document.documentElement.dataset.theme !== 'light';
+    tog.setAttribute('aria-label', night ? 'Switch to day mode' : 'Switch to night mode'); tog.title = night ? 'Day mode' : 'Night mode';
+    if (togUse) togUse.setAttribute('href', night ? '#i-sun' : '#i-moon');
+  };
+  if (tog) {
+    tog.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      const r = document.querySelector('#themeSeg input[name="theme"][value="' + next + '"]');
+      if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } else setThemePref(next);
+    });
+    new MutationObserver(paintToggle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    paintToggle();
+  }
   const radios = () => [...document.querySelectorAll('#themeSeg input[name="theme"]')];
   const show = () => { const v = read(); radios().forEach((r) => { r.checked = r.value === v; }); };
   document.addEventListener('change', (e) => {
