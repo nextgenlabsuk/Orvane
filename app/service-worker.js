@@ -6,7 +6,7 @@
    IMPORTANT: bump VERSION every time you deploy changed files. That creates
    a fresh cache and tells installed copies of the app that an update exists.
    ========================================================================== */
-const VERSION = 'v0.23.0';
+const VERSION = 'v0.23.1';
 const CACHE = `daymate-app-${VERSION}`;
 
 const APP_SHELL = [
@@ -59,6 +59,7 @@ const APP_SHELL = [
   './js/sync.js',
   './manifest.json',
   './assets/logo-mark.svg',
+  './assets/fonts/Poppins-Medium.ttf',
   './assets/brand/orvane-logo-dark.svg',
   './assets/brand/orvane-logo-light.svg',
   './icons/icon.svg',

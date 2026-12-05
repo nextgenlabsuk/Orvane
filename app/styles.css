@@ -8,6 +8,8 @@
    5. Overview             10. Preview screens     15. Responsive / motion
    ========================================================================== */
 
+@font-face { font-family: "Orvane Display"; src: url("assets/fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+
 /* 1. DESIGN TOKENS ------------------------------------------------------- */
 :root {
   /* Palette: DAYMATE blue, icy white, soft lavender */
@@ -1760,3 +1762,35 @@ body.is-editing-home .main { padding-bottom: 190px; }
   .glance__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; overflow: visible; padding: 0; margin: 0; }
   .gtile { width: 100%; }
 }
+
+
+/* 16. ORVANE CALM DARK ---------------------------------------------------
+   Near-black ink surfaces, jade kept for actions, a small gold highlight for progress.
+   Dark mode only (light mode keeps its own tokens above). Delete this section to go back to the first Orvane pass. */
+h1, h2, .overview__text h2, .wordmark { font-family: "Orvane Display", var(--font); font-weight: 500; letter-spacing: -0.015em; }
+:root:not([data-theme="light"]) {
+  --navy-950: #05080a; --navy-900: #070b0e; --navy-850: #0a1013; --navy-800: #0e161a; --navy-700: #141e23;
+  --page-bg: linear-gradient(180deg, #0a1013 0%, #05080a 100%);
+  --card-a: rgba(200, 230, 225, 0.055); --card-b: rgba(200, 230, 225, 0.028);
+  --line: rgba(200, 230, 225, 0.09); --line-strong: rgba(200, 230, 225, 0.18);
+  --glass-hi: rgba(255, 255, 255, 0.07);
+  --sheet-bg: linear-gradient(180deg, rgba(16, 24, 28, 0.94) 0%, rgba(8, 13, 16, 0.97) 100%);
+  --toast-bg: rgba(16, 24, 28, 0.92); --bar-bg: rgba(10, 16, 19, 0.78); --inset: rgba(0, 0, 0, 0.35);
+  --glow-1: rgba(43, 179, 154, 0.12); --glow-2: rgba(110, 210, 230, 0.04); --glow-3: rgba(60, 150, 200, 0.06); --glow-4: rgba(150, 220, 205, 0.03);
+  --muted: #a4b8b4; --faint: #8aa09c;
+}
+:root:not([data-theme="light"]) .overview {
+  background: linear-gradient(165deg, #101b1e 0%, #0a1215 100%);
+  border-color: var(--line-strong);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+:root:not([data-theme="light"]) .overview::before { background: radial-gradient(circle, rgba(43, 179, 154, 0.16), transparent 68%); }
+:root:not([data-theme="light"]) .datebadge { background: rgba(242, 196, 106, 0.08); border-color: rgba(242, 196, 106, 0.32); box-shadow: none; }
+:root:not([data-theme="light"]) .datebadge__month, :root:not([data-theme="light"]) .overview__text .eyebrow { color: #f2c46a; }
+:root:not([data-theme="light"]) .overview__msg { color: var(--text-soft); }
+:root:not([data-theme="light"]) .ring__bar { filter: none; stroke: #f2c46a; }
+:root:not([data-theme="light"]) .qa__icon { background: rgba(43, 179, 154, 0.14) !important; box-shadow: inset 0 0 0 1px rgba(43, 179, 154, 0.28) !important; }
+:root:not([data-theme="light"]) .qa__icon .icon { stroke: #6fe0c6; }
+:root:not([data-theme="light"]) .promo { background: linear-gradient(135deg, rgba(242, 196, 106, 0.10), rgba(242, 196, 106, 0.03)); border-color: rgba(242, 196, 106, 0.28); }
+:root:not([data-theme="light"]) .qa-fab { background: linear-gradient(145deg, #1aa88c, #12806f); box-shadow: 0 14px 28px -12px rgba(26, 168, 140, 0.55), 0 3px 8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+:root:not([data-theme="light"]) .qa-fab__glow { opacity: 0.5; }
