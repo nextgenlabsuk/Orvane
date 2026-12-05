@@ -208,7 +208,7 @@ globalThis.fetch = realFetch;
   const free = L.buildContext({ today: TODAY, items: [], memories: [], plan: 'free', home: many });
   const prem = L.buildContext({ today: TODAY, items: [], memories: [], plan: 'premium', home: many });
   t('free plan context is capped at 15 household rows per section, premium 50', (free.match(/^\{c\d+\}/gm) || []).length === 15 && (prem.match(/^\{c\d+\}/gm) || []).length === 50);
-  t('limits table has the new caps', L.PLAN_LIMITS.free.maxHousehold === 15 && L.PLAN_LIMITS.premium.maxHousehold === 50 && L.PLAN_LIMITS.free.daily === 10 && L.PLAN_LIMITS.premium.daily === 100);
+  t('limits table has the new caps', L.PLAN_LIMITS.free.maxHousehold === 15 && L.PLAN_LIMITS.premium.maxHousehold === 50 && L.PLAN_LIMITS.free.daily === 5 && L.PLAN_LIMITS.premium.daily === 15);
 
   // shopping: quantities and aisles
   const sh = S([{ op: 'add', kind: 'shopping', entries: [{ name: 'milk', quantity: '2 litres', category: 'dairy' }, { name: 'Bin bags', quantity: null, category: 'household' }, { name: 'MILK', quantity: '', category: null }, { name: 'weird', category: 'not-an-aisle' }], items: ['eggs', 'Bin bags'] }]);
@@ -308,5 +308,21 @@ globalThis.fetch = realFetch;
   t('schema has entries/quantity/aisle/value and fortnightly', !!sp.entries && !!sp.quantity && !!sp.aisle && !!sp.value && sp.repeat.enum.includes('fortnightly') && sp.op.enum.join() === 'add,update,delete,complete');
   t('schema stays compatible with the memory variant', !!L.RESPONSE_SCHEMA_WITH_MEMORY.properties.memory_suggestions && !!L.RESPONSE_SCHEMA_WITH_MEMORY.properties.proposals.items.properties.entries);
   t('shopping aisle list matches the app (10 aisles)', L.SHOP_CATEGORIES.length === 10);
+}
+
+// --- AI limits & cost protection ---
+{
+  const D = L.DEFAULT_AI_SETTINGS;
+  t('default settings 5/15', D.freeDaily === 5 && D.premiumDaily === 15 && D.maxInputTokens > 0 && D.maxOutputTokens > 0);
+  t('settings: garbage → defaults', JSON.stringify(L.sanitizeAiSettings(null)) === JSON.stringify(D) && JSON.stringify(L.sanitizeAiSettings('x')) === JSON.stringify(D));
+  t('settings: valid rows used', L.sanitizeAiSettings([{ key: 'free_daily_messages', value: 7 }, { key: 'premium_daily_messages', value: 20 }]).premiumDaily === 20);
+  t('settings: out of range / non-integer ignored', L.sanitizeAiSettings([{ key: 'free_daily_messages', value: 1e9 }, { key: 'premium_daily_messages', value: 1.5 }, { key: 'max_output_tokens', value: 5 }]).freeDaily === 5);
+  t('dailyLimitFor', L.dailyLimitFor('free', D) === 5 && L.dailyLimitFor('premium', D) === 15);
+  t('estimateTokens grows with length', L.estimateTokens('a'.repeat(350)) === 100 && L.estimateTokens('') === 0);
+  const h = Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}`.padEnd(350, 'x') }));
+  t('fitHistory keeps all when it fits', L.fitHistory(h, 0, 10000).length === 6);
+  const f = L.fitHistory(h, 0, 350); t('fitHistory drops oldest first', f.length === 3 && f[f.length - 1].content.startsWith('m5'), String(f && f.length));
+  t('fitHistory null when the fixed part alone is too big', L.fitHistory(h, 35000, 1000) === null);
+  t('nextResetUtc is next UTC midnight', L.nextResetUtc(new Date('2026-12-05T23:59:59Z')) === '2026-12-06T00:00:00.000Z' && L.nextResetUtc(new Date('2026-12-31T10:00:00Z')) === '2027-01-01T00:00:00.000Z');
 }
 console.log(bad ? `${bad} of ${n} FAILED` : `${n}/${n} passed`); process.exit(bad ? 1 : 0);

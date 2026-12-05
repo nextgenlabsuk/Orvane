@@ -75,9 +75,35 @@ export function formatWeather(place: string, d: DailyWeather | null | undefined)
 
 /** Free vs Premium. The plan itself comes from the server-side entitlements table. */
 export const PLAN_LIMITS = {
-  free: { daily: 10, horizonDays: 7, useMemory: false, maxContextItems: 40, maxHousehold: 15, maxHabits: 8 },
-  premium: { daily: 100, horizonDays: 30, useMemory: true, maxContextItems: 120, maxHousehold: 50, maxHabits: 8 },
+  free: { daily: 5, horizonDays: 7, useMemory: false, maxContextItems: 40, maxHousehold: 15, maxHabits: 8 },
+  premium: { daily: 15, horizonDays: 30, useMemory: true, maxContextItems: 120, maxHousehold: 50, maxHabits: 8 },
 } as const;
+
+/** Central AI limits. Defaults here; the live values come from the admin-only `ai_settings` table (migration 019). */
+export type AiSettings = { freeDaily: number; premiumDaily: number; maxInputTokens: number; maxOutputTokens: number };
+export const DEFAULT_AI_SETTINGS: AiSettings = { freeDaily: PLAN_LIMITS.free.daily, premiumDaily: PLAN_LIMITS.premium.daily, maxInputTokens: 6000, maxOutputTokens: 1000 };
+/** Rows from `ai_settings` → safe settings. Anything missing/invalid/absurd falls back to the default (a bad row can never open the gates). */
+export function sanitizeAiSettings(rows: unknown): AiSettings {
+  const d = DEFAULT_AI_SETTINGS, m = new Map<string, number>();
+  if (Array.isArray(rows)) for (const r of rows) if (r && typeof r.key === "string" && Number.isInteger(r.value)) m.set(r.key, r.value);
+  const pick = (k: string, def: number, lo: number, hi: number) => { const v = m.get(k); return v !== undefined && v >= lo && v <= hi ? v : def; };
+  return {
+    freeDaily: pick("free_daily_messages", d.freeDaily, 0, 1000), premiumDaily: pick("premium_daily_messages", d.premiumDaily, 0, 1000),
+    maxInputTokens: pick("max_input_tokens", d.maxInputTokens, 500, 100000), maxOutputTokens: pick("max_output_tokens", d.maxOutputTokens, 100, 8000),
+  };
+}
+export const dailyLimitFor = (plan: "free" | "premium", s: AiSettings) => (plan === "premium" ? s.premiumDaily : s.freeDaily);
+/** Rough token estimate (≈3.5 characters per token; deliberately a little high). Used only to refuse oversized prompts before paying for them. */
+export const estimateTokens = (text: string) => Math.ceil(text.length / 3.5);
+/** Drop the oldest conversation turns until system + planner context + history + message fits the input budget. null = even the bare request is too big. */
+export function fitHistory(history: { role: "user" | "assistant"; content: string }[], fixedChars: number, maxInputTokens: number) {
+  const h = [...history];
+  const total = () => estimateTokens("x".repeat(fixedChars)) + h.reduce((n, m) => n + estimateTokens(m.content), 0);
+  while (h.length && total() > maxInputTokens) h.shift();
+  return total() > maxInputTokens ? null : h;
+}
+/** The next UTC midnight, when every allowance resets. */
+export const nextResetUtc = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)).toISOString();
 
 /** An existing item the assistant is allowed to touch. Only items shown to it in the context can be targeted. */
 export type Target = { id: string; kind: string; title: string; date: string | null; time: string | null };

@@ -103,7 +103,7 @@ export function initSettingsHub(DM) {
       }
       const d = describePlan(Account);
       const known = Account.planKnown();
-      const limit = !known ? 'Checking…' : info.plan === 'premium' ? '100 a day (Premium)' : '10 a day (Free)';
+      const limit = !known ? 'Checking…' : info.plan === 'premium' ? '15 a day (Premium)' : '5 a day (Free)';
       const hasPhoto = !!Account.avatarUrl;
       const subRows = !known ? '<p class="fine" role="status">Checking your plan…</p>'
         : d.canManage ? row({ action: 'manage-subscription', icon: 'receipt', title: 'Manage subscription', sub: 'Change or cancel in your store account', chev: false })

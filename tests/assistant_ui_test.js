@@ -46,16 +46,20 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
         },
       }; return b;
     };
-    session.client = { from: q, functions: { invoke: async (name, { body }) => { state.calls.push(body); const r = state.next; state.next = null; return r; } } };
+    session.client = { from: q, functions: { invoke: async (name, { body }) => { if (body && body.action === 'status') { state.statusCalls = (state.statusCalls || 0) + 1; return state.status || { data: null, error: null }; } state.calls.push(body); const r = state.next; state.next = null; return r; } } };
     session.user = { id: 'u1', email: 'a@b.c' };
     DAYMATE.Account.set({ configured: true, user: { id: 'u1', email: 'a@b.c' } });
     window.__dates = { d1, d3, d7 };
   }, [d1, d3, d7]);
   await page.waitForTimeout(500);
+  ok('no status request before consent', !(await page.evaluate(() => window.__stub.statusCalls)));
   ok('signed in, no agreement yet: consent card', /Before you chat with Daymate AI/.test(await page.textContent('#view-assistant')));
   ok('consent card says what is sent and the free-tier caveat', /Google Gemini/.test(await page.textContent('.ai-consent')) && /improve its products/.test(await page.textContent('.ai-consent')) && /Sensitive/.test(await page.textContent('.ai-consent')));
   ok('no chat box before agreeing', !(await page.$('#aiInput')));
+  await page.evaluate(() => { window.__stub.status = { data: { plan: 'free', used: 1, limit: 5, resetsAt: new Date(Date.now() + 3600e3).toISOString() }, error: null }; });
   await page.click('[data-action="ai-consent"]'); await page.waitForSelector('#aiInput');
+  await page.waitForFunction(() => /remaining today/.test(document.querySelector('.ai-left')?.textContent || ''));
+  ok('after consent: status loaded from the server, shows 4 of 5', /4 of 5 free AI messages remaining today/.test(await page.textContent('.ai-left')) && (await page.evaluate(() => window.__stub.statusCalls)) === 1);
   ok('agreeing saved on the server and opens chat', await page.evaluate(() => !!window.__stub.consent));
 
   // the spec's example
@@ -64,7 +68,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
     { kind: 'bill', title: 'Pay electricity bill', date: d3, time: null, priority: 'high', category: 'bills', repeat: '', important: false, note: '', date_basis: 'Friday', needs_clarification: null, conflict: null },
     { kind: 'event', title: 'School appointment', date: d7, time: '14:30', priority: 'medium', category: 'family', repeat: '', important: false, note: '', date_basis: 'next Tuesday', needs_clarification: null, conflict: 'Clashes with “Dentist” at 14:00.' },
   ];
-  await page.evaluate(([a, b, c]) => { window.__stub.next = { data: { conversationId: 'c9', messageId: 'a1', reply: 'Here’s what I’d add — tap Add to confirm.', plan: 'free', used: 1, limit: 10, today: a, proposals: [
+  await page.evaluate(([a, b, c]) => { window.__stub.next = { data: { conversationId: 'c9', messageId: 'a1', reply: 'Here’s what I’d add — tap Add to confirm.', plan: 'free', used: 1, limit: 5, today: a, proposals: [
     { kind: 'task', title: 'Go shopping', date: a, time: null, priority: 'medium', category: 'shopping', repeat: '', important: false, note: '', date_basis: 'tomorrow', needs_clarification: null, conflict: null },
     { kind: 'bill', title: 'Pay electricity bill', date: b, time: null, priority: 'high', category: 'bills', repeat: '', important: false, note: '', date_basis: 'Friday', needs_clarification: null, conflict: null },
     { kind: 'event', title: 'School appointment', date: c, time: '14:30', priority: 'medium', category: 'family', repeat: '', important: false, note: '', date_basis: 'next Tuesday', needs_clarification: null, conflict: 'Clashes with “Dentist” at 14:00.' }] }, error: null }; }, [d1, d3, d7]);
@@ -79,12 +83,12 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   ok('the bill + appointment landed with the right kind/date/time', st.r.some((x) => x[1] === 'bill' && x[2] === d3 && x[4] === 'bills') && st.r.some((x) => x[1] === 'event' && x[2] === d7 && x[3] === '14:30'), JSON.stringify(st.r));
   ok('how the date was worked out is shown', /Friday/.test(await page.textContent('.ai-prop:nth-child(2)')) && /next Tuesday/.test(await page.textContent('.ai-prop:nth-child(3)')));
   ok('clash warning shown', /Clashes with .Dentist./.test(await page.textContent('.ai-prop:nth-child(3)')));
-  ok('messages-left counter', /9 messages left/.test(await page.textContent('.ai-left')));
+  ok('messages-left counter', /4 of 5 free AI messages remaining today/.test(await page.textContent('.ai-left')));
   ok('cards show what was done, with Undo', /Added/.test(await page.textContent('.ai-prop:nth-child(1)')) && !!(await page.$('.ai-prop:nth-child(1) [data-action="ai-undo"]')));
   ok('adding twice is impossible (dedupe)', await page.evaluate(() => { const before = DAYMATE.Store.state.tasks.length; window.__daymateAssistant.addProposal('a1', 0); return DAYMATE.Store.state.tasks.length === before; }));
 
   // follow-up uses the same conversation; ambiguous date asks
-  await page.evaluate(() => { window.__stub.next = { data: { conversationId: 'c9', messageId: 'a2', reply: 'When should I book the dentist?', plan: 'free', used: 2, limit: 10, proposals: [{ kind: 'event', title: 'Dentist', date: null, time: null, priority: 'medium', category: 'personal', repeat: '', important: false, note: '', date_basis: '', needs_clarification: 'Which day next week?', conflict: null }] }, error: null }; });
+  await page.evaluate(() => { window.__stub.next = { data: { conversationId: 'c9', messageId: 'a2', reply: 'When should I book the dentist?', plan: 'free', used: 2, limit: 5, proposals: [{ kind: 'event', title: 'Dentist', date: null, time: null, priority: 'medium', category: 'personal', repeat: '', important: false, note: '', date_basis: '', needs_clarification: 'Which day next week?', conflict: null }] }, error: null }; });
   await page.fill('#aiInput', 'book dentist sometime next week'); await page.click('.ai-send'); await page.waitForSelector('.ai-prop__q');
   ok('follow-up continues the same conversation', await page.evaluate(() => window.__stub.calls[1].conversationId === 'c9'));
   ok('ambiguous: shows the question + a date picker, not a date', /Which day next week/.test(await page.textContent('.ai-prop__q')) && !!(await page.$('.ai-prop__date')));
@@ -95,10 +99,21 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 
   // errors
   const failWith = (code, status = 429, extra = {}) => page.evaluate(([code, extra]) => { window.__stub.next = { data: null, error: { context: { json: async () => ({ error: code, ...extra }) } } }; }, [code, extra]);
-  await failWith('limit_reached', 429, { limit: 10, plan: 'free' });
-  await page.fill('#aiInput', 'one more'); await page.click('.ai-send'); await page.waitForSelector('.ai-error');
-  ok('limit: friendly message with the number', /today’s 10 messages/.test(await page.textContent('.ai-error')));
+  await failWith('limit_reached', 429, { limit: 5, plan: 'free', resetsAt: new Date(Date.now() + 3600e3).toISOString() });
+  await page.fill('#aiInput', 'one more'); await page.click('.ai-send'); await page.waitForSelector('#aiOut');
+  const outTxt = await page.textContent('#aiOut');
+  ok('limit: friendly exhausted message with the number and the reset time', /all 5 of today’s free AI messages/.test(outTxt) && /resets at \d\d:\d\d your time/.test(outTxt));
+  ok('limit: counter shows 0 of 5', /0 of 5 free AI messages remaining/.test(await page.textContent('.ai-left')));
+  ok('limit: free user sees a Premium upgrade option', !!(await page.$('#aiOut [data-action="open-premium"]')) || !(await page.evaluate(() => DAYMATE.Account.showUpsell())));
+  ok('limit: input and send disabled', await page.evaluate(() => document.querySelector('#aiInput').disabled && document.querySelector('.ai-send').disabled));
   ok('limit: the typed message is not lost', (await page.inputValue('#aiInput')) === 'one more');
+  // a Premium person at the limit gets the same message without the upsell
+  await page.evaluate(() => { const u = window.__daymateAssistant.ui; u.plan = 'premium'; u.limit = 15; u.used = 15; DAYMATE.views.renderAll(); });
+  ok('limit: premium wording, no upsell', /all 15 of today’s premium AI messages/.test(await page.textContent('#aiOut')) && !(await page.$('#aiOut [data-action="open-premium"]')));
+  await page.evaluate(() => { const u = window.__daymateAssistant.ui; u.plan = 'premium'; u.limit = 15; u.used = 3; DAYMATE.views.renderAll(); });
+  ok('premium counter: 12 of 15 premium', /12 of 15 premium AI messages remaining today/.test(await page.textContent('.ai-left')) && !(await page.$('#aiOut')));
+  await page.evaluate(() => { const u = window.__daymateAssistant.ui; u.plan = 'free'; u.limit = 5; u.used = 2; DAYMATE.views.renderAll(); });
+  ok('back under the limit: box enabled again', await page.evaluate(() => !document.querySelector('#aiInput').disabled));
   await failWith('ai_not_configured');
   await page.click('.ai-send'); await page.waitForFunction(() => /isn’t switched on/.test(document.querySelector('.ai-error')?.textContent || ''));
   ok('not configured: clear message', true);
