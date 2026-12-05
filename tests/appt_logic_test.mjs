@@ -25,11 +25,11 @@ t('dental: note kept', p.note === 'Orthodontic appointment.');
 t('dental: no address warning', p.check_location === '' && p.needs_clarification === null);
 
 // Nothing invented
-p = one({ ...good, phone: '0113 999 8888' }); t('invented phone dropped', p.phone === '');
-p = one({ ...good, location: '12 Other Road, Manchester, M1 4AB' }); t('invented address (postcode not in text) dropped', p.location === '');
-p = one({ ...good, parking: 'Free valet parking at the front entrance with a heated waiting room' }); t('invented parking dropped', p.parking === '');
-p = one({ ...good, organisation: 'Smile Direct Dental Group' }); t('invented organisation dropped', p.organisation === '');
-p = one({ ...good, building: 'Harvey Nichols Tower' }); t('invented building dropped', p.building === '');
+p = one({ ...good, phone: '0113 999 8888' }); t('invented phone dropped (replaced by the number really in the text)', p.phone !== '' && !/999 8888/.test(p.phone));
+p = one({ ...good, location: '12 Other Road, Manchester, M1 4AB' }); t('invented address (postcode not in text) dropped', !/M1 4AB|Other Road/.test(p.location));
+p = one({ ...good, parking: 'Free valet parking at the front entrance with a heated waiting room' }); t('invented parking dropped', !/valet|heated/i.test(p.parking));
+p = one({ ...good, organisation: 'Smile Direct Dental Group' }); t('invented organisation dropped', !/Smile Direct/.test(p.organisation));
+p = one({ ...good, building: 'Harvey Nichols Tower' }); t('invented building dropped', !/Harvey/.test(p.building));
 p = one({ ...good, location: 'High Street, Manchester, M1 1AA, Yorkshire Dales Area' }); t('partly matched address is flagged for review', p.location !== '' && p.check_location !== '', JSON.stringify([p.location, p.check_location]));
 
 // Phone formats
@@ -45,11 +45,11 @@ t('postcode helper in the app', A.postcodeOf('Unit 15, Manchester m1 1aa') === '
 p = one({ op: 'add', kind: 'event', title: 'Dentist', date: '2026-12-03', time: '09:30' }, 'dentist thursday 9.30');
 t('simple: no details, no address', p.location === '' && p.phone === '' && p.parking === '' && p.organisation === '' && p.time === '09:30');
 // Address but no phone
-p = one({ ...good, phone: null, parking: null }); t('address, no phone', p.location !== '' && p.phone === '' && p.parking === '');
+p = one({ ...good, phone: null, parking: null }); t('model omitted phone/parking: read from the text instead (never empty when the text has them)', p.location !== '' && p.phone !== '' && p.parking !== '');
 // Phone and parking, no address
-p = one({ ...good, location: null }); t('phone + parking, no address', p.location === '' && p.phone !== '' && p.parking !== '');
+p = one({ ...good, location: null }); t('model omitted address: read from the text; phone + parking kept', p.location !== '' && p.phone !== '' && p.parking !== '');
 // Missing time stays blank
-p = one({ ...good, time: null }); t('missing time left blank', p.time === null && p.date === '2027-01-20');
+p = one({ ...good, time: null }); t('model omitted time: read from "at 11:00AM" in the text', p.time === '11:00' && p.date === '2027-01-20');
 // Date not changed silently: weekday clash asks
 const clashSrc = DENTAL.replace('Wed 20 Jan', 'Tue 20 Jan');
 p = one(good, clashSrc); t('weekday/date clash asks instead of guessing', p.date === null && /Which date/.test(p.needs_clarification || ''), JSON.stringify([p.date, p.needs_clarification]));
@@ -116,7 +116,7 @@ p = run({ ...good, date: '2027-01-20' }, 'Dental Wed 20 Jan at 11. Offer ends 5 
 // only some details, no time
 p = run({ op: 'add', kind: 'event', title: 'Dentist', date: null, time: null, location: null }, 'Dentist on Wed 20 Jan'); t('some details, no time: date set, time blank, nothing invented', p.date === '2027-01-20' && p.time === null && p.location === '' && p.phone === '');
 // the time is never made up by the date resolver
-t('date resolver never sets a time', run({ ...good, time: null }).time === null);
+t('date resolver alone never invents a time (no time written -> null)', L.sanitizeProposals([{ op: 'add', kind: 'event', title: 'Dentist', date: '2027-01-20' }], TODAY, undefined, 'dentist Wed 20 Jan')[0].time === null);
 // Detail helpers
 const it = { title: 'Dental', date: '2027-01-20', time: '11:00', organisation: 'Oakfield Orthodontics', building: 'Oakfield Dental Centre', location: 'Unit 15, M1 1AA', phone: '0161 496 0123', parking: 'No onsite parking', note: 'Orthodontic appointment.' };
 t('sections in order', A.sections(it).map((s) => s.key).join() === 'who,address,postcode,phone,parking,note');

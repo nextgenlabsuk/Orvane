@@ -311,6 +311,73 @@ export function isSourceDump(note: string, source: string | undefined): boolean 
   return w.filter((x) => have.has(x)).length / w.length > 0.55;
 }
 
+/** A time the model wrote loosely ("11:00AM", "11am", "9.30 pm", "0920") as HH:MM, or null. */
+export function normTime(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const m = v.trim().toLowerCase().match(/^(\d{1,2})(?:[:.]?(\d{2}))?\s*(am|pm)?$/);
+  if (!m) return null;
+  let h = Number(m[1]); const mi = m[2] ? Number(m[2]) : 0;
+  if (m[3]) { if (h < 1 || h > 12) return null; h = (h % 12) + (m[3] === "pm" ? 12 : 0); }
+  if (h > 23 || mi > 59) return null;
+  return `${pad(h)}:${pad(mi)}`;
+}
+/** The one clock time written in the person's text ("at 11:00AM", "at 0920", "at 9.30pm"). Two different times = null (left to the model / the person). */
+export function timeFromText(text: string | undefined): string | null {
+  if (!text) return null;
+  const found = new Set<string>();
+  for (const m of text.matchAll(/\b(?:at|@|from)\s+(\d{1,2}[:.]\d{2}\s*(?:am|pm)?|\d{1,2}\s*(?:am|pm)|\d{4})\b(?![\d\/])/gi)) {
+    const raw = m[1].replace(/\s+/g, "");
+    const t = /^\d{4}$/.test(raw) ? normTime(`${raw.slice(0, 2)}:${raw.slice(2)}`) : normTime(raw);
+    if (t) found.add(t);
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
+export type ApptFields = { organisation: string; building: string; location: string; phone: string; parking: string };
+/** Appointment details read straight from the person's own text (letters, emails, texts). Used ONLY to fill what the model left empty,
+ *  so the five fields never depend on the model remembering to return them. Nothing here is invented: every value is a piece of the text. */
+export function extractApptFields(source: string | undefined): ApptFields {
+  const out: ApptFields = { organisation: "", building: "", location: "", phone: "", parking: "" };
+  if (!source) return out;
+  const text = source.replace(/\r/g, "");
+  // Telephone: after a label (Tel / Telephone / Phone / Call / Contact), never a bare number in the text.
+  const ph = text.match(/\b(?:tel(?:ephone)?|phone|call(?: us)?(?: on)?|contact(?: number)?|mobile)\b[^\d+\n]{0,20}(\+?\d[\d ()\-.]{7,18}\d)/i);
+  if (ph) out.phone = cleanPhone(ph[1]);
+  // Parking: the sentence(s) about parking, as written. Kept apart from the appointment address.
+  const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  const park = sentences.filter((s) => /\bpark(?:ing)?\b|car park/i.test(s) && !/^(?:the )?address\b/i.test(s));
+  if (park.length) out.parking = clip(park.join(" ").replace(/[\s.]+$/, "") + ".", 300);
+  // Address: the text after "address is:" / "Address:" / "Where:" up to the end of that sentence or line; the postcode must be in it.
+  const ad = text.match(/\b(?:the\s+)?(?:address|where|location|venue)(?:\s+is)?\s*[:\-]\s*([^\n]+)/i);
+  if (ad) {
+    let a = ad[1].trim();
+    const pc = ukPostcodes(a);
+    if (pc.length) {
+      const m = a.match(/^(.*?\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i);
+      if (m) a = m[1];
+      a = a.replace(/\s+/g, " ").trim();
+      const parts = a.split(",").map((s) => s.trim()).filter(Boolean);
+      // A leading name that is not a street/unit line is the organisation ("Trinity House Orthodontic, Unit 15 ...").
+      if (parts.length >= 3 && !/^\d|^(?:unit|flat|suite|floor|room|ground|first|second|the)\b/i.test(parts[0]) && !/\b(?:road|street|lane|avenue|close|drive|way|court|place|square|centre|center|park|hill)\b/i.test(parts[0])) {
+        out.organisation = clip(parts.shift(), 80);
+      }
+      out.location = tidyAddress(clip(parts.join(", "), 200), out.organisation);
+    }
+  }
+  // No labelled address: a single postcode that is not the parking one, with the place name written just before it ("at the Leeds AutoCentre (LS10 1QR)").
+  if (!out.location) {
+    const rest = text.replace(out.parking ? new RegExp(out.parking.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) : /$^/, " ");
+    const pcs = [...new Set(ukPostcodes(rest))];
+    if (pcs.length === 1) {
+      const m = rest.match(new RegExp("(?:\\bat|\\bin)\\s+(?:the\\s+)?([A-Z][A-Za-z0-9'&. -]{2,60}?)\\s*[,(]?\\s*" + pcs[0].replace(" ", "\\s*") + "\\b", "i"));
+      out.location = m ? tidyAddress(`${m[1].trim()}, ${pcs[0]}`) : pcs[0];
+    }
+  }
+  // Building: "appointment at <Name>," / "at <Name> on <day>" in the first sentence, when it is not just the organisation again.
+  const bd = text.match(/\b(?:appointment|visit|booking|clinic|session)\s+(?:is\s+)?(?:at|in)\s+((?:[A-Z][\w'&.-]*)(?:\s+[A-Z][\w'&.-]*){0,5})(?=\s*(?:,|\.|\bon\b|\bat\b|\bfor\b|$))/);
+  if (bd && bd[1].toLowerCase() !== out.organisation.toLowerCase()) out.building = clip(bd[1], 80);
+  return out;
+}
+
 const blank = (): Proposal => ({
   op: "add", kind: "task", title: "", date: null, time: null, priority: "medium", category: "personal", repeat: "", important: false,
   note: "", location: "", organisation: "", building: "", phone: "", parking: "", check_location: "", date_basis: "", needs_clarification: null, conflict: null, items: [], entries: [], every: "", value: null, requires_confirm: false,
@@ -484,17 +551,22 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
       });
       continue;
     }
-    const time = isValidTime(o.time) ? o.time : null;
     const isEvent = kind === "event";
-    const lc = isEvent ? checkedLocation(o.location, source) : { location: "", check: "" };
-    const orgName = isEvent ? groundedText(o.organisation, 80, source, 0.5) : "", bldName = isEvent ? groundedText(o.building, 80, source, 0.5) : "";
+    // The model sometimes returns an appointment with the details left empty or the time written loosely ("11:00AM"). For appointments we read them from the person's own text.
+    const fb = isEvent ? extractApptFields(source) : null;
+    const time = isValidTime(o.time) ? o.time : normTime(o.time) ?? (isEvent ? timeFromText(source) : null);
+    let lc = isEvent ? checkedLocation(o.location, source) : { location: "", check: "" };
+    if (fb && !lc.location && fb.location) lc = { location: fb.location, check: "" };
+    const orgName = isEvent ? groundedText(o.organisation, 80, source, 0.5) || fb!.organisation : "";
+    let bldName = isEvent ? groundedText(o.building, 80, source, 0.5) || fb!.building : "";
+    if (bldName && bldName.toLowerCase() === orgName.toLowerCase()) bldName = "";
     if (lc.location) lc.location = tidyAddress(lc.location, orgName, bldName);
     if (isEvent && date) { const clash = weekdayClash(source, date); if (clash) { date = null; question = clash; } }
     out.push({
       ...blank(), kind, title, date, time: date ? time : null,
       organisation: orgName, building: bldName,
-      phone: isEvent ? groundedPhone(o.phone, source) : "",
-      parking: isEvent ? groundedText(o.parking, 300, source, 0.4) : "",
+      phone: isEvent ? groundedPhone(o.phone, source) || fb!.phone : "",
+      parking: isEvent ? groundedText(o.parking, 300, source, 0.4) || fb!.parking : "",
       check_location: lc.check,
       priority: oneOf(PRIORITIES, o.priority, "medium"),
       category: oneOf(CATEGORIES, o.category, kind === "bill" ? "bills" : "personal"),

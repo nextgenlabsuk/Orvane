@@ -164,6 +164,17 @@ Deno.serve(async (req) => {
     items.filter((i) => i.kind === "appointment" && !i.done && i.time).map((i) => ({ date: i.date, time: i.time, title: i.label })),
   ) : [];
 
+  // Diagnostics (no personal text): which appointment fields the model returned vs what survived. Shows in the function logs.
+  try {
+    const rawEv = (Array.isArray(parsed?.proposals) ? parsed.proposals : []).filter((x: Record<string, unknown>) => x && x.kind === "event" && (x.op ?? "add") === "add");
+    if (rawEv.length) {
+      const F = ["organisation", "building", "location", "phone", "parking", "time"];
+      const got = (o: Record<string, unknown>) => F.filter((k) => typeof o[k] === "string" && (o[k] as string).trim()).join(",") || "none";
+      const kept = proposals.filter((x) => x.op === "add" && x.kind === "event").map((x) => got(x as unknown as Record<string, unknown>)).join(" | ");
+      console.log("appointment fields: model=", rawEv.map(got).join(" | "), "final=", kept);
+    }
+  } catch (_) { /* diagnostics only */ }
+
   // Suggestions wait for approval in memory_candidates; nothing becomes a memory until the person taps Save.
   let memorySuggestions: { id: string; category: string; content: string }[] = [];
   if (suggestMemories && parsed) {
