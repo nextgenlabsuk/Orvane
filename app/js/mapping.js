@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — local ⇄ cloud record mapping (pure functions, no DOM, no network)
+   Orvane — local ⇄ cloud record mapping (pure functions, no DOM, no network)
 
    Local collections:  tasks · reminders · shopping · shoplists (saved lists) · memories · notifications
    Cloud tables:       tasks · appointments + reminders · shopping_items · memories · notifications

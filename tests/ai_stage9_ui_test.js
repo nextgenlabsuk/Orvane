@@ -1,4 +1,4 @@
-// Browser tests: Stage 9 Daymate AI upgrade (household, chores, key dates, shopping detail, wellbeing, confirmations).
+// Browser tests: Stage 9 Orvane AI upgrade (household, chores, key dates, shopping detail, wellbeing, confirmations).
 // Run: node tests/ai_stage9_ui_test.js
 const { chromium } = require('playwright');
 const http = require('http'); const fs = require('fs'); const path = require('path');

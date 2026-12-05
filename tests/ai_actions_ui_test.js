@@ -1,4 +1,4 @@
-// Browser tests: floating Daymate AI + actions (add / move / tick off / delete / shopping) + themes.
+// Browser tests: floating Orvane AI + actions (add / move / tick off / delete / shopping) + themes.
 // Run: node tests/ai_actions_ui_test.js    (SHOTS=/some/dir also saves screenshots)
 const { chromium } = require('playwright');
 const http = require('http'); const fs = require('fs'); const path = require('path');
@@ -72,10 +72,10 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   ok('dashboard: next-up is highlighted', !!(await page.$('.timeline__item.is-next')));
   ok('dashboard: shopping overview shows the list', /Milk/.test(await page.textContent('.shopmini__card')) && /1 to buy/.test(await page.textContent('#shopHeading + .chip-btn')));
   await shot(page, '05-home-seeded-dark');
-  await page.tap('.askbar'); await page.waitForSelector('#aiSheet.is-open'); ok('dashboard: "Ask Daymate AI" bar opens the assistant', true);
+  await page.tap('.askbar'); await page.waitForSelector('#aiSheet.is-open'); ok('dashboard: "Ask Orvane AI" bar opens the assistant', true);
   await page.keyboard.press('Escape'); await page.waitForTimeout(450);
   await page.tap('#aiFab'); await page.waitForSelector('#aiSheet.is-open'); await page.waitForTimeout(500);
-  ok('sheet opens with the title "Daymate AI"', (await page.textContent('#aiSheetTitle')) === 'Daymate AI');
+  ok('sheet opens with the title "Orvane AI"', (await page.textContent('#aiSheetTitle')) === 'Orvane AI');
   ok('suggested prompts shown (5)', (await page.$$('.ai-starters .chip')).length === 5);
   const labels = await page.$$eval('.ai-starters .chip', (els) => els.map((e) => e.textContent));
   ok('prompts are the ones asked for', ['Plan my day', 'What’s coming up?', 'Add an event', 'Organise my tasks', 'Create a shopping list'].every((l) => labels.includes(l)), labels.join('|'));

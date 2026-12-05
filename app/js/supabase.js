@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Supabase client (lazy-loaded)
+   Orvane — Supabase client (lazy-loaded)
    The library is only downloaded when accounts are configured, so the app still
    works fully offline / unconfigured. The CDN version is pinned.
    ========================================================================== */

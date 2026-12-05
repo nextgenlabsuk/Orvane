@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — wellbeing logic (pure: no DOM, no network; unit-tested in tests/wellbeing_logic_test.mjs)
+   Orvane — wellbeing logic (pure: no DOM, no network; unit-tested in tests/wellbeing_logic_test.mjs)
    One table (wellbeing_entries) holds everything, told apart by `kind`:
      mood       value 1–5                       (one per day)
      water      value = glasses                 (one per day)

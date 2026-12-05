@@ -75,7 +75,7 @@ const closeAll = async (page) => { await page.keyboard.press('Escape'); await pa
       await closeAll(page);
       await pick('note'); ok('Note → Household sheet (note)', await page.isVisible('#m-household') && /note/i.test(await kindOf()), await kindOf());
       await closeAll(page);
-      await pick('ai'); ok('AI → opens Daymate AI', await page.isVisible('#aiSheet .ai-sheet__panel') || await page.evaluate(() => document.body.classList.contains('ai-open')));
+      await pick('ai'); ok('AI → opens Orvane AI', await page.isVisible('#aiSheet .ai-sheet__panel') || await page.evaluate(() => document.body.classList.contains('ai-open')));
       ok('no page errors', errors.length === 0, errors.join('; '));
     }
     await ctx.close();

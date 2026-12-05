@@ -133,7 +133,7 @@ async function dragTouch(page, fromId, toId) {
     await page.click('[data-action="look-palette"][data-id="rose"]'); await page.click('[data-action="look-apply"]'); await wait(page, 250);
     await page.click('[data-action="look-accent"][data-v="#8a62f0"]'); await page.click('[data-action="look-bg"][data-id="aurora"]'); await wait(page, 300);
     await page.click('[data-action="look-reset-theme"]'); await wait(page, 350);
-    const s = await P(page); ok('"Back to the DAYMATE theme" clears theme, accent and background', s.palette === 'default' && s.accent === '' && s.bg === 'default' && (await cssVar(page, '--page-bg')) === '' && (await attr(page, 'bg')) === 'default');
+    const s = await P(page); ok('"Back to the Orvane theme" clears theme, accent and background', s.palette === 'default' && s.accent === '' && s.bg === 'default' && (await cssVar(page, '--page-bg')) === '' && (await attr(page, 'bg')) === 'default');
     await page.click('[data-action="look-palette"][data-id="forest"]'); await page.click('[data-action="look-apply"]'); await wait(page, 250);
     await go(page, '#/more/appearance'); await page.click('[data-action="look-reset-all"]'); await wait(page, 500);
     ok('Reset everything asks first', await page.isVisible('#m-confirm')); await page.click('#confirmCancel'); await wait(page, 400); ok('cancel keeps the theme', (await P(page)).palette === 'forest');

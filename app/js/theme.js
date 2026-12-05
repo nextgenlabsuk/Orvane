@@ -1,11 +1,11 @@
 /* ==========================================================================
-   DAYMATE — appearance (Auto / Light / Dark)
+   Orvane — appearance (Auto / Light / Dark)
    The choice lives on this device only (localStorage). An inline script in index.html applies it
    before the first paint so there's no flash; this module keeps it in step with the phone's setting
    and the Settings control.
    ========================================================================== */
 const KEY = 'daymate:theme';
-const COLORS = { light: '#f3f6fc', dark: '#0a1230' };
+const COLORS = { light: '#f2f7f5', dark: '#08141a' };
 const read = () => { try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (_) { return 'auto'; } };
 const write = (v) => { try { localStorage.setItem(KEY, v); } catch (_) { /* applies for this visit only */ } };
 const prefersLight = () => !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);

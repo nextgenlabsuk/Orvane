@@ -1,12 +1,12 @@
 /* ==========================================================================
-   DAYMATE — Personalisation: pure logic (no DOM, no storage; tests/look_logic_test.mjs)
+   Orvane — Personalisation: pure logic (no DOM, no storage; tests/look_logic_test.mjs)
    A "look" is { mode: 'auto'|'light'|'dark', palette, accent: ''|'#rrggbb', bg }.
    buildTokens(look, variant) turns it into a flat map of CSS custom properties that are applied on <html>; every pair that
    carries text (text/page, muted/card, accent-text/page, on-accent/accent, text over a background scene) is nudged until it
    reaches WCAG AA (4.5:1), so a theme or a custom accent can't make something unreadable.
    ========================================================================== */
 export const PALETTES = {
-  default:  { name: 'DAYMATE', note: 'The original blue', accent: '#2f7bff' },
+  default:  { name: 'Orvane', note: 'The original jade and ink', accent: '#2bb39a' },
   ocean:    { name: 'Ocean Blue', note: 'Clean blue, light and airy', accent: '#0b7fd6', dark: { top: '#06263d', bottom: '#041a2b', tint: '150,205,255', accent: '#4bb4ff' }, light: { top: '#eaf6ff', bottom: '#d6ebff', ink: '#082a45', accent: '#0b6fc0' } },
   midnight: { name: 'Midnight', note: 'Deep navy and dark blue', accent: '#6f8cff', dark: { top: '#070d26', bottom: '#030616', tint: '140,160,255', accent: '#7b95ff' }, light: { top: '#eef0fb', bottom: '#dfe3f6', ink: '#12183a', accent: '#3a4fd0' } },
   sunset:   { name: 'Sunset', note: 'Warm orange, peach and cream', accent: '#e8641e', dark: { top: '#2a1410', bottom: '#190b0a', tint: '255,190,150', accent: '#ff8f55' }, light: { top: '#fff4ea', bottom: '#ffe1cc', ink: '#431c0c', accent: '#c4480f' } },
@@ -24,7 +24,7 @@ export const BACKGROUNDS = {
 };
 export const BG_IDS = Object.keys(BACKGROUNDS);
 export const DEFAULT_LOOK = { mode: 'auto', palette: 'default', accent: '', bg: 'default' };
-export const ACCENT_SWATCHES = ['#2f7bff', '#0b9bd6', '#14a37f', '#6bb23a', '#f0a020', '#e8641e', '#e0457b', '#8a62f0'];
+export const ACCENT_SWATCHES = ['#2bb39a', '#0b9bd6', '#14a37f', '#6bb23a', '#f0a020', '#e8641e', '#e0457b', '#8a62f0'];
 
 /* ---------------- colour helpers ---------------- */
 export const HEX = /^#[0-9a-f]{6}$/i;
@@ -63,7 +63,7 @@ const WHITE = [255, 255, 255], INK = [11, 16, 32];
 /** Everything derived from one accent colour, for one variant. Button fill + its text, link-coloured text and focus colour all clear AA. */
 export function accentTokens(hex, variant, page, card) {
   const surf = card ? [page, card] : [page];
-  const base = hexToRgb(HEX.test(hex) ? hex : '#2f7bff'); const dark = variant === 'dark';
+  const base = hexToRgb(HEX.test(hex) ? hex : '#2bb39a'); const dark = variant === 'dark';
   const lightAccent = lum(base) > 0.42;                                 // a light accent gets dark text on its buttons
   const onAccent = lightAccent ? INK : WHITE;
   let a1 = fit(base, [onAccent], 4.6); let a2 = fit(shiftH(shiftL(base, dark ? 0.04 : -0.03), 28), [onAccent], 4.6);
@@ -193,7 +193,7 @@ export function contrastReport(look, variant) {
   const card = s ? s.cardBg : (variant === 'dark' ? mix(page, [168, 190, 255], 0.14) : mix(page, WHITE, 0.7));
   const t = buildTokens(l, variant); const get = (k, d) => (t[k] && /^#/.test(t[k]) ? hexToRgb(t[k]) : d);
   const dText = variant === 'dark' ? WHITE : [14, 26, 61], dMuted = variant === 'dark' ? [179, 191, 226] : [85, 100, 143];
-  const acc = l.accent || (l.palette !== 'default' ? paletteAccent(l.palette, variant) : (variant === 'dark' ? '#2f7bff' : '#2f7bff'));
+  const acc = l.accent || (l.palette !== 'default' ? paletteAccent(l.palette, variant) : (variant === 'dark' ? '#2bb39a' : '#2bb39a'));
   const A = accentTokens(acc, variant, page, card);
   const rows = [
     ['text on page', contrast(get('--text', dText), page)], ['text on card', contrast(get('--text', dText), card)],

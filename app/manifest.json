@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "DAYMATE — Your Life, Better Organised.",
-  "short_name": "DAYMATE",
+  "name": "Orvane — Your Life, Better Organised.",
+  "short_name": "Orvane",
   "description": "Less forgetting. Less stress. More time for life.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0a1230",
-  "theme_color": "#0a1230",
+  "background_color": "#08141a",
+  "theme_color": "#08141a",
   "lang": "en-GB",
   "categories": ["productivity", "lifestyle"],
   "icons": [

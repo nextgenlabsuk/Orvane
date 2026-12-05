@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Household (Stage 6)
+   Orvane — Household (Stage 6)
    Notes, key dates and chores, stored in the existing `household_info` table and kept local-first
    like everything else. Everything here belongs to the signed-in user only; nothing is shared.
    ========================================================================== */

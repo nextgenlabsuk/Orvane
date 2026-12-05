@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — device data → account migration
+   Orvane — device data → account migration
 
    Part 1 stored everything in localStorage under `daymate:v1`. When someone
    signs in we OFFER to move that data to their account. Safety rules:
