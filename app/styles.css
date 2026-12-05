@@ -1205,7 +1205,10 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .ai { display: flex; flex-direction: column; gap: 12px; }
 .ai-center { text-align: center; padding: 30px 0; }
 .ai-bar { display: flex; gap: 8px; align-items: center; }
-.ai-left { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+.ai-left { margin-left: auto; font-size: 12.5px; color: var(--muted); text-align: right; min-width: 0; }
+.ai-out { margin: 8px 0; text-align: center; }
+.ai-out p { margin: 0 0 10px; font-size: 14px; }
+.ai-out .btn { width: 100%; }
 .ai-msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; min-height: 120px; }
 .ai-msg { display: flex; flex-direction: column; gap: 8px; max-width: 94%; }
 .ai-msg--user { align-self: flex-end; align-items: flex-end; }

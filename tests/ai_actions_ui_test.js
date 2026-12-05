@@ -39,7 +39,7 @@ async function seed(page) {
     const q = () => { const b = { select() { return b; }, order() { return b; }, limit() { return b; }, eq() { return b; }, update() { return b; }, delete() { return b; },
       maybeSingle: () => Promise.resolve({ data: { ai_consent_at: state.consent }, error: null }),
       then(res, rej) { return Promise.resolve({ data: [], error: null }).then(res, rej); } }; return b; };
-    session.client = { from: q, functions: { invoke: async (name, { body }) => { state.calls.push(body); const r = state.next; state.next = null; return r; } } };
+    session.client = { from: q, functions: { invoke: async (name, { body }) => { if (body && body.action === 'status') return { data: null, error: null }; state.calls.push(body); const r = state.next; state.next = null; return r; } } };
     session.user = { id: 'u1', email: 'a@b.c' };
     DAYMATE.Account.set({ configured: true, user: { id: 'u1', email: 'a@b.c' } });
   }, [t0, d1, d2, d3]);

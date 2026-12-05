@@ -65,7 +65,7 @@ const BENEFITS = [
 ];
 const COMPARE = [
   ['Adverts', 'Yes', 'None'],
-  ['AI messages per day', '10', '100'],
+  ['AI messages per day', '5', '15'],
   ['AI sees your plans', '7 days', '30 days'],
   ['Reminder times', 'One', 'Up to four'],
   ['Tasks, planner, reminders', 'Included', 'Included'],
