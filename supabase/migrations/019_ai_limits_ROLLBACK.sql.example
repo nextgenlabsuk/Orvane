@@ -1,0 +1,5 @@
+-- Rollback for 019 (rename to .sql to run). The old dm_ai_bump keeps working, so the previous function version still runs.
+drop function if exists public.dm_ai_status(uuid), public.dm_ai_record(uuid, date, bigint, bigint, text), public.dm_ai_refund(uuid, date),
+  public.dm_ai_reserve(uuid, integer), public.dm_ai_settings(), public.dm_ai_today();
+alter table public.ai_usage drop column if exists input_tokens, drop column if exists output_tokens, drop column if exists model;
+drop table if exists public.ai_settings;

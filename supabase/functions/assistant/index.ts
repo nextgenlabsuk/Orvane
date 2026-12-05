@@ -5,7 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getProvider, ProviderError } from "./providers.ts";
 import {
-  assignRefs, buildContext, buildSystemPrompt, clampHistory, decodeHousehold, formatWeather, markConflicts, parseModelJson, PLAN_LIMITS, sanitizeMemorySuggestions, sanitizeProposals, todayIn, type HabitDef, type HomeItem, type Item,
+  assignRefs, buildContext, buildSystemPrompt, clampHistory, dailyLimitFor, decodeHousehold, estimateTokens, fitHistory, nextResetUtc, sanitizeAiSettings, formatWeather, markConflicts, parseModelJson, PLAN_LIMITS, sanitizeMemorySuggestions, sanitizeProposals, todayIn, type HabitDef, type HomeItem, type Item,
 } from "./logic.ts";
 
 const cors = {
@@ -27,17 +27,28 @@ Deno.serve(async (req) => {
   if (uErr || !u?.user) return json({ error: "unauthorised" }, 401);
   const userId = u.user.id;
 
-  let body: { message?: unknown; conversationId?: unknown };
+  let body: { message?: unknown; conversationId?: unknown; action?: unknown };
   try { body = await req.json(); } catch (_) { return json({ error: "bad_request" }, 400); }
+  const db = createClient(url, service, { auth: { persistSession: false } });
+  // Central limits (admin-only table). If it can't be read, the built-in defaults apply — never "unlimited".
+  const { data: setRows } = await db.rpc("dm_ai_settings");
+  const cfg = sanitizeAiSettings(setRows);
+
+  // Read-only: "N of M remaining today". Uses no allowance and calls no AI.
+  if (body.action === "status") {
+    const [{ data: pr }, { data: st }] = await Promise.all([db.rpc("is_premium", { p_user: userId }), db.rpc("dm_ai_status", { p_user: userId })]);
+    const pl: "free" | "premium" = pr === true ? "premium" : "free";
+    const row = Array.isArray(st) ? st[0] : st;
+    return json({ plan: pl, used: row?.used ?? 0, limit: dailyLimitFor(pl, cfg), resetsAt: nextResetUtc() });
+  }
+
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message) return json({ error: "empty_message" }, 400);
-  if (message.length > 2500) return json({ error: "too_long", max: 2500 }, 400);
+  if (message.length > 2500 || estimateTokens(message) > cfg.maxInputTokens) return json({ error: "too_long", max: 2500 }, 400);
   const convIn = typeof body.conversationId === "string" && /^[0-9a-f-]{36}$/i.test(body.conversationId) ? body.conversationId : "";
 
   const provider = getProvider(Deno.env);
   if (!provider) return json({ error: "ai_not_configured" }, 503);
-
-  const db = createClient(url, service, { auth: { persistSession: false } });
 
   // Consent, profile and plan — all read on the server.
   const [{ data: prefs }, { data: profile }, { data: prem }] = await Promise.all([
@@ -52,10 +63,14 @@ Deno.serve(async (req) => {
   const tz = profile?.timezone || "Europe/London";
   const today = todayIn(tz);
 
-  const { data: bump, error: bErr } = await db.rpc("dm_ai_bump", { p_user: userId, p_day: today, p_limit: PLAN_LIMITS[plan].daily });
+  // Atomic, server-side allowance (UTC day). Nothing the browser sends can change it.
+  const limitToday = dailyLimitFor(plan, cfg);
+  const { data: bump, error: bErr } = await db.rpc("dm_ai_reserve", { p_user: userId, p_limit: limitToday });
   if (bErr) return json({ error: "server_error" }, 500);
   const b = Array.isArray(bump) ? bump[0] : bump;
-  if (!b?.allowed) return json({ error: "limit_reached", limit: PLAN_LIMITS[plan].daily, plan }, 429);
+  if (!b?.allowed) return json({ error: "limit_reached", limit: limitToday, used: b?.used ?? limitToday, plan, resetsAt: nextResetUtc() }, 429);
+  const day: string = b.day;
+  const giveBack = () => db.rpc("dm_ai_refund", { p_user: userId, p_day: day });
 
   // Conversation
   let conversationId = convIn;
@@ -65,12 +80,12 @@ Deno.serve(async (req) => {
   }
   if (!conversationId) {
     const { data: c, error } = await db.from("ai_conversations").insert({ user_id: userId, title: message.slice(0, 60) }).select("id").single();
-    if (error || !c) return json({ error: "server_error" }, 500);
+    if (error || !c) { await giveBack(); return json({ error: "server_error" }, 500); }
     conversationId = c.id;
   }
   const { data: past } = await db.from("ai_messages").select("role, content").eq("user_id", userId).eq("conversation_id", conversationId)
     .order("created_at", { ascending: false }).limit(12);
-  const history = clampHistory((past ?? []).reverse());
+  const fullHistory = clampHistory((past ?? []).reverse());
 
   // Planner context (their own data, limited by plan)
   const lim = PLAN_LIMITS[plan];
@@ -113,23 +128,34 @@ Deno.serve(async (req) => {
   }
   const context = buildContext({ today, items, memories: mems.data ?? [], plan, shopping, weather, home, habits });
   const system = buildSystemPrompt({ today, tz, name: (profile?.display_name || "").slice(0, 30), plan, suggestMemories, hasWeather: !!weather });
-  const messages = [...history, { role: "user" as const, content: `<planner_data>\n${context}\n</planner_data>\n\nPerson says: ${message}` }];
+  const wrapped = `<planner_data>\n${context}\n</planner_data>\n\nPerson says: ${message}`;
+  // Cost protection: keep as much recent conversation as fits the input budget; refuse (and give the message back) if even the bare request is too big.
+  const history = fitHistory(fullHistory, system.length + wrapped.length, cfg.maxInputTokens);
+  if (!history) { await giveBack(); return json({ error: "too_long", max: 2500 }, 400); }
+  const messages = [...history, { role: "user" as const, content: wrapped }];
 
   // Ask the model (one retry for temporary failures)
   let text = "";
+  let usage = { input: 0, output: 0 };
   for (let attempt = 0; attempt < 2; attempt++) {
-    try { text = await provider.complete({ system, messages, signal: AbortSignal.timeout(25000), withMemory: suggestMemories }); break; }
+    try { text = await provider.complete({ system, messages, signal: AbortSignal.timeout(25000), withMemory: suggestMemories, maxOutputTokens: cfg.maxOutputTokens, onUsage: (u) => { usage = u; } }); break; }
     catch (e) {
       const pe = e as ProviderError;
       console.error("provider error", provider.name, pe.status, String(pe.message).slice(0, 120));
       if (attempt === 1 || !pe.retryable) {
         // Give the message back: a failed call must not use up the person's allowance.
-        await db.from("ai_usage").update({ count: Math.max(0, (b.used ?? 1) - 1) }).eq("user_id", userId).eq("day", today);
+        await giveBack();
         return json({ error: pe.status === 429 ? "provider_busy" : "provider_error" }, 502);
       }
       await new Promise((r) => setTimeout(r, 800));
     }
   }
+
+  // Usage accounting (best effort: a logging problem never blocks the reply). If the provider gave no numbers, fall back to the estimate.
+  const inTok = usage.input || estimateTokens(system) + messages.reduce((n, m) => n + estimateTokens(m.content), 0);
+  const outTok = usage.output || estimateTokens(text);
+  const { error: recErr } = await db.rpc("dm_ai_record", { p_user: userId, p_day: day, p_in: inTok, p_out: outTok, p_model: `${provider.name}:${provider.model}` });
+  if (recErr) console.error("usage record failed", recErr.code);
 
   const parsed = parseModelJson(text);
   const reply = (parsed?.reply || "").trim().slice(0, 3000) || "Sorry, I couldn't put that together. Could you try rephrasing?";
@@ -163,5 +189,5 @@ Deno.serve(async (req) => {
   if (saveErr) console.error("could not save chat", saveErr.code, saveErr.message);
   await db.from("ai_conversations").update({ updated_at: new Date().toISOString() }).eq("user_id", userId).eq("id", conversationId);
 
-  return json({ conversationId, messageId, reply, proposals, memorySuggestions, plan, used: b.used, limit: lim.daily, today });
+  return json({ conversationId, messageId, reply, proposals, memorySuggestions, plan, used: b.used, limit: limitToday, today, resetsAt: nextResetUtc() });
 });

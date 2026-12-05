@@ -29,7 +29,7 @@ const ERR = {
   provider_busy: 'The AI service is busy right now. Please try again in a minute.',
   provider_error: 'The AI service had a problem. Nothing was used from your allowance. Please try again.',
   unauthorised: 'Please sign in again to use the assistant.',
-  too_long: 'That message is a bit long. Keep it under 1,000 characters.',
+  too_long: 'That message is a bit long. Please shorten it and try again.',
 };
 // Suggested prompts. `fill` puts the start of a sentence in the box instead of sending straight away.
 const STARTERS = [
@@ -52,7 +52,7 @@ export function initAssistant(DM) {
   const { $, esc, icon, plural, todayStr, parseDate, isValidDate, isValidTime, cleanText, safeLS, nowISO } = helpers(DM);
   const ui = {
     mode: 'loading', consent: null, convId: '', messages: [], busy: false, history: null, showHistory: false, skipped: new Set(), memDone: new Set(),
-    userId: '', used: null, limit: null, plan: 'free', error: '', draft: '', stick: true, undo: {}, sheetOpen: false,
+    userId: '', used: null, limit: null, plan: 'free', resetsAt: '', error: '', draft: '', stick: true, undo: {}, sheetOpen: false,
   };
   const catLabel = (k) => (CATEGORIES.find((c) => c.key === k) || CATEGORIES[0]).label;
 
@@ -72,13 +72,28 @@ export function initAssistant(DM) {
       if (error) throw error;
       ui.consent = !!(data && data.ai_consent_at);
       ui.mode = 'ready';
+      if (ui.consent) loadStatus();
     } catch (_) { ui.mode = 'error'; }
     DM.views.renderAll();
   }
+  /** Asks the server how many AI messages are left today (uses none). The server is the only source of truth; this is display only. */
+  async function loadStatus() {
+    try {
+      const { data, error } = await session.client.functions.invoke('assistant', { body: { action: 'status' } });
+      if (error || !data || typeof data.limit !== 'number') return;
+      ui.used = data.used; ui.limit = data.limit; ui.plan = data.plan; ui.resetsAt = data.resetsAt || '';
+      DM.views.renderAll();
+    } catch (_) { /* the line just stays hidden */ }
+  }
+  const resetText = () => {
+    const d = ui.resetsAt ? new Date(ui.resetsAt) : null;
+    if (!d || isNaN(d)) return 'tomorrow';
+    return `at ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} your time (midnight UTC)`;
+  };
   async function grantConsent() {
     const { error } = await session.client.from('user_preferences').update({ ai_consent_at: new Date().toISOString() }).eq('user_id', session.user.id);
     if (error) { UI.toast('Couldn’t save that. Please try again.'); return; }
-    ui.consent = true; DM.views.renderAll();
+    ui.consent = true; DM.views.renderAll(); loadStatus();
   }
   async function errorCode(err) {
     try { if (err && err.context && typeof err.context.json === 'function') { const j = await err.context.json(); return j; } } catch (_) { /* not JSON */ }
@@ -103,10 +118,10 @@ export function initAssistant(DM) {
         ui.messages.pop();
         ui.draft = text; ui.keepDraft = true;
         if (j.error === 'consent_required') { ui.consent = false; }
-        else if (j.error === 'limit_reached') ui.error = `You’ve used today’s ${j.limit} messages. They reset tomorrow.${j.plan === 'free' ? ' Premium allows more.' : ''}`;
+        else if (j.error === 'limit_reached') { ui.used = j.limit; ui.limit = j.limit; ui.plan = j.plan || ui.plan; ui.resetsAt = j.resetsAt || ui.resetsAt; ui.error = ''; }
         else ui.error = ERR[j.error] || (navigator.onLine ? 'Something went wrong. Please try again.' : 'You’re offline. Reconnect and try again.');
       } else {
-        ui.convId = data.conversationId; ui.used = data.used; ui.limit = data.limit; ui.plan = data.plan;
+        ui.convId = data.conversationId; ui.used = data.used; ui.limit = data.limit; ui.plan = data.plan; ui.resetsAt = data.resetsAt || ui.resetsAt;
         const msg = { id: data.messageId, role: 'assistant', content: data.reply, proposals: data.proposals && data.proposals.length ? data.proposals : null, memories: Array.isArray(data.memorySuggestions) && data.memorySuggestions.length ? data.memorySuggestions : null };
         ui.messages.push(msg);
         autoApply(msg);
@@ -557,11 +572,12 @@ export function initAssistant(DM) {
       body = consentCard();
     } else {
       const left = ui.limit != null ? Math.max(0, ui.limit - ui.used) : null;
+      const out = left === 0;
       body = `
         <div class="ai-bar">
           <button type="button" class="pl-today" data-action="ai-new">New chat</button>
           <button type="button" class="pl-today" data-action="ai-history" aria-expanded="${ui.showHistory}">History</button>
-          <span class="ai-left">${left != null ? `${plural(left, 'message', 'messages')} left today` : ''}</span>
+          <span class="ai-left" id="aiLeft">${left != null ? `${left} of ${ui.limit} ${ui.plan === 'premium' ? 'premium' : 'free'} AI messages remaining today` : ''}</span>
         </div>
         ${ui.showHistory ? `<section class="card">${historyPanel()}</section>` : ''}
         <ul class="ai-msgs" id="aiMsgs" aria-live="polite">
@@ -572,12 +588,13 @@ export function initAssistant(DM) {
           ${ui.busy ? `<li class="ai-msg ai-msg--assistant"><div class="ai-bubble ai-typing" aria-label="Daymate AI is thinking"><i></i><i></i><i></i></div></li>` : ''}
         </ul>
         ${ui.error ? `<p class="field__error ai-error" role="alert">${esc(ui.error)}</p>` : ''}
+        ${out ? `<div class="card ai-out" id="aiOut" role="status"><p><strong>You’ve used all ${ui.limit} of today’s ${ui.plan === 'premium' ? 'premium' : 'free'} AI messages.</strong> Your allowance resets ${esc(resetText())}.</p>${ui.plan !== 'premium' && Account.showUpsell() ? `<button type="button" class="btn btn--gold" data-action="open-premium" data-feature="ai-messages">${icon('sparkles')} Get more with Premium</button>` : ''}</div>` : ''}
         <form class="ai-form" id="aiForm" novalidate>
           <label class="sr-only" for="aiInput">Message Daymate AI</label>
-          <textarea class="input" id="aiInput" rows="1" maxlength="2500" placeholder="Ask or tell Daymate AI something…" enterkeyhint="send" ${ui.busy ? 'disabled' : ''}></textarea>
-          <button type="submit" class="btn btn--primary ai-send" ${ui.busy ? 'disabled' : ''} aria-label="Send">${icon('send')}</button>
+          <textarea class="input" id="aiInput" rows="1" maxlength="2500" placeholder="Ask or tell Daymate AI something…" enterkeyhint="send" ${ui.busy || out ? 'disabled' : ''}></textarea>
+          <button type="submit" class="btn btn--primary ai-send" ${ui.busy || out ? 'disabled' : ''} aria-label="Send">${icon('send')}</button>
         </form>
-        <p class="fine ai-note">${ui.plan === 'premium' ? 'Premium: smarter suggestions use your saved memories.' : 'Free plan: 10 messages a day. Premium allows 100 a day, memory-aware suggestions and a 30-day view.'} AI can make mistakes. Check dates.</p>`;
+        <p class="fine ai-note">${ui.plan === 'premium' ? 'Premium: smarter suggestions use your saved memories.' : `Free plan: ${ui.limit != null ? ui.limit : 5} AI messages a day. Premium allows more, plus memory-aware suggestions and a 30-day view.`} AI can make mistakes. Check dates.</p>`;
     }
     host.innerHTML = `<div class="ai">${body}</div>`;
     const input = $('#aiInput', host);
