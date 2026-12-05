@@ -14,6 +14,11 @@ export const PALETTES = {
   lavender: { name: 'Lavender Dream', note: 'Soft purple', accent: '#8a62f0', dark: { top: '#1c1440', bottom: '#100a2a', tint: '200,180,255', accent: '#ab8bff' }, light: { top: '#f5f1ff', bottom: '#e6dcff', ink: '#2a1860', accent: '#6a3fd8' } },
   rose:     { name: 'Rose', note: 'Pink and warm neutrals', accent: '#d9427a', dark: { top: '#2b1220', bottom: '#190a13', tint: '255,185,205', accent: '#ff7aa8' }, light: { top: '#fff2f4', bottom: '#fbe0e4', ink: '#4a1428', accent: '#c02362' } },
   minimal:  { name: 'Minimal', note: 'Monochrome and distraction-free', accent: '#3a3a3a', dark: { top: '#141414', bottom: '#0a0a0a', tint: '230,230,230', accent: '#e8e8e8' }, light: { top: '#f7f7f7', bottom: '#ececec', ink: '#161616', accent: '#2b2b2b' } },
+  obsidian: { name: 'Obsidian Gold', note: 'Near-black with warm gold', accent: '#c99a2e', dark: { top: '#0e0c08', bottom: '#070604', tint: '242,196,106', accent: '#f2c46a' }, light: { top: '#faf6ec', bottom: '#efe6d0', ink: '#2a2110', accent: '#8f6408' } },
+  graphite: { name: 'Graphite', note: 'Cool grey with a silver-blue accent', accent: '#6f8fb8', dark: { top: '#14171b', bottom: '#0a0c0e', tint: '190,205,225', accent: '#9db4d4' }, light: { top: '#f1f3f6', bottom: '#e2e6ec', ink: '#171b22', accent: '#3d5a80' } },
+  northern: { name: 'Northern Lights', note: 'Deep violet with an aurora-green accent', accent: '#3fb88a', dark: { top: '#150f2a', bottom: '#080614', tint: '190,170,255', accent: '#7be0b5' }, light: { top: '#f2effb', bottom: '#e3ddf5', ink: '#1e1540', accent: '#1c7a5c' } },
+  copper:   { name: 'Copper', note: 'Warm charcoal with a copper accent', accent: '#c9683a', dark: { top: '#1a1210', bottom: '#0b0706', tint: '240,170,130', accent: '#e0865a' }, light: { top: '#fbf2ed', bottom: '#f0ddd2', ink: '#2e160d', accent: '#a8431a' } },
+  sage:     { name: 'Sage', note: 'Soft, calm green-grey', accent: '#5f9a6b', dark: { top: '#101611', bottom: '#080b09', tint: '180,210,185', accent: '#9cc9a4' }, light: { top: '#f1f5ef', bottom: '#e1e9dd', ink: '#18241b', accent: '#3f7a4c' } },
 };
 export const PALETTE_IDS = Object.keys(PALETTES);
 export const MODES = ['auto', 'light', 'dark'];
