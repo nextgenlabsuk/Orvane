@@ -160,7 +160,7 @@ Deno.serve(async (req) => {
   const parsed = parseModelJson(text);
   const reply = (parsed?.reply || "").trim().slice(0, 3000) || "Sorry, I couldn't put that together. Could you try rephrasing?";
   const proposals = parsed ? markConflicts(
-    sanitizeProposals(parsed.proposals, today, refs, message),
+    sanitizeProposals(parsed.proposals, today, refs, message, fullHistory.filter((m) => m.role === "user").slice(-3).map((m) => m.content).join("\n")),
     items.filter((i) => i.kind === "appointment" && !i.done && i.time).map((i) => ({ date: i.date, time: i.time, title: i.label })),
   ) : [];
 

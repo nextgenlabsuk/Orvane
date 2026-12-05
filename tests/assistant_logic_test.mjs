@@ -325,4 +325,28 @@ globalThis.fetch = realFetch;
   t('fitHistory null when the fixed part alone is too big', L.fitHistory(h, 35000, 1000) === null);
   t('nextResetUtc is next UTC midnight', L.nextResetUtc(new Date('2026-12-05T23:59:59Z')) === '2026-12-06T00:00:00.000Z' && L.nextResetUtc(new Date('2026-12-31T10:00:00Z')) === '2027-01-01T00:00:00.000Z');
 }
+
+// --- the model forgets the date the person already gave ---
+{
+  const T = '2026-12-05'; // a Saturday
+  const mk = (extra = {}) => [{ op: 'add', kind: 'event', title: 'Cutting wood with Dad', date: null, time: '09:00', ...extra }];
+  let r = L.sanitizeProposals(mk(), T, undefined, 'cutting wood with dad at 9 tomorrow');
+  t('relative: "tomorrow" fills a missing date', r[0].date === '2026-12-06' && !r[0].needs_clarification, JSON.stringify(r[0]));
+  r = L.sanitizeProposals(mk({ needs_clarification: 'Which day should this be on?' }), T, undefined, 'cutting wood with dad at 9 tomorrow');
+  t('relative: the model\'s own "which day?" is answered from the message', r[0].date === '2026-12-06' && !r[0].needs_clarification);
+  r = L.sanitizeProposals(mk(), T, undefined, 'and cutting wood with dad at 9', 'check football tickets tomorrow at 3');
+  t('earlier message in the chat: its day is reused', r[0].date === '2026-12-06', JSON.stringify(r[0]));
+  r = L.sanitizeProposals(mk(), T, undefined, 'cutting wood with dad at 9');
+  t('no day given anywhere: still asks', r[0].date === null && /Which day/.test(r[0].needs_clarification));
+  r = L.sanitizeProposals(mk(), T, undefined, 'wood tomorrow and tickets on friday');
+  t('two different days named: not guessed, asks', r[0].date === null && !!r[0].needs_clarification);
+  r = L.sanitizeProposals(mk({ date: '2026-12-09' }), T, undefined, 'wood tomorrow');
+  t('a date the model did give is not overridden', r[0].date === '2026-12-09');
+  r = L.sanitizeProposals(mk(), T, undefined, 'wood on 3 Dec 2026');
+  t('a passed explicit date still gets the "passed" question', r[0].date === null && /passed/.test(r[0].needs_clarification));
+  r = L.sanitizeProposals(mk({ needs_clarification: 'Do you mean this Friday or next Friday?' }), T, undefined, 'wood on friday');
+  t('a specific question from the model is kept', r[0].date === null && /Friday/.test(r[0].needs_clarification));
+  t('relativeDate: weekday / next weekday / day after tomorrow', L.relativeDate('on friday', T) === '2026-12-11' && L.relativeDate('next tuesday', T) === '2026-12-08' && L.relativeDate('day after tomorrow', T) === '2026-12-07');
+  t('relativeDate: "every thursday" is a repeat, not a day', L.relativeDate('bins every thursday', T) === null);
+}
 console.log(bad ? `${bad} of ${n} FAILED` : `${n}/${n} passed`); process.exit(bad ? 1 : 0);

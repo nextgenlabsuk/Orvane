@@ -273,6 +273,25 @@ export function dateFromText(source: string | undefined, today: string): DateFro
   }
   return { status: "ask", question: `I couldn't work out which year ${label} is in. Which date did you mean?` };
 }
+/** A day the person named in words ("tomorrow", "today", "day after tomorrow", "Friday", "next Tuesday"), worked out from TODAY. Returns a date only when the text names exactly ONE such day,
+ *  so a message with two different days is left to the model / a question. A bare weekday is the next one after today; "next X" is that weekday in next calendar week (Mon-Sun). */
+export function relativeDate(text: string | undefined, today: string): string | null {
+  if (!text) return null;
+  const t = text.toLowerCase(); const found = new Set<string>();
+  const dow = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay();
+  if (/\bday after tomorrow\b/.test(t)) found.add(addDays(today, 2));
+  if (/\b(tomorrow|tmrw|tmw)\b/.test(t.replace(/day after tomorrow/g, " "))) found.add(addDays(today, 1));
+  if (/\b(today|tonight|this evening|this morning|this afternoon)\b/.test(t)) found.add(today);
+  const names: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+  for (const m of t.matchAll(/\b(next|this|on|by|for|every)?\s*(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/g)) {
+    if (m[1] === "every") continue;
+    const want = names[m[2].slice(0, 3)];
+    let d = addDays(today, 1); while (dow(d) !== want) d = addDays(d, 1);          // next such day after today
+    if (m[1] === "next") { const mondayNext = addDays(today, 8 - (dow(today) === 0 ? 7 : dow(today))); d = addDays(mondayNext, (want + 6) % 7); }
+    found.add(d);
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
 /** Tidy an address: the organisation's own name is not part of it, and the postcode sits after a comma. */
 export function tidyAddress(loc: string, ...names: string[]): string {
   let t = loc.replace(/\s+/g, " ").trim().replace(/[.;]+$/, "");
@@ -306,7 +325,7 @@ const futureDate = (v: unknown, today: string): string | null => (isRealDate(v) 
 /** Turn the model's raw proposals into safe ones. Never invents a date or an item: anything doubtful becomes a question,
  *  and a reference to an item that was not in the context is dropped. Deletes and wellbeing writes always carry
  *  requires_confirm, so the app can never apply them without a tap. */
-export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, source?: string): Proposal[] {
+export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, source?: string, earlier?: string): Proposal[] {
   if (!Array.isArray(raw)) return [];
   const out: Proposal[] = [];
   for (const r of raw.slice(0, 12)) {
@@ -444,9 +463,16 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
       if (!date && !passed && !stated && !clip(o.needs_clarification, 200)) question = null;
       else if (!date && !question) question = "Which day should this be on?";
     }
+    // The model sometimes leaves the date out although the person already said it (this message, or earlier in the same chat):
+    // fill it in ourselves - only when exactly one day is named, and never over a clash / past-date / explicit-date question.
+    let filled = false;
+    if (!date && !passed && (!question || /^which (day|date)\b/i.test(question))) {
+      const rel = relativeDate(source, today) ?? (datesInText(source ?? "").length || relativeDate(source, today) !== null ? null : relativeDate(earlier, today));
+      if (rel && rel >= today && rel <= addDays(today, 3660)) { date = rel; question = null; filled = true; }
+    }
     if (!date && !question && kind !== "chore") question = "Which day should this be on?";
     // A stated question wins: if the model says it is unsure, the person must pick the date.
-    if (question && date && clip(o.needs_clarification, 200)) date = null;
+    if (question && date && !filled && clip(o.needs_clarification, 200)) date = null;
     if (kind === "home_date" || kind === "chore") {
       const rep = typeof o.repeat === "string" ? o.repeat : "";
       out.push({
@@ -635,6 +661,7 @@ MORE RULES
 DATES (very important)
 - Work out dates from TODAY. "tomorrow" = ${addDays(today, 1)}. A bare weekday ("Friday") means the next upcoming Friday after today. "next Tuesday" means that weekday in NEXT calendar week (Monday to Sunday), not the coming one this week.
 - Set "date_basis" to a short note of how you got it, e.g. "Friday → Fri 27 Nov".
+- If the person already gave the day earlier in this conversation ("tomorrow", a weekday, a date) and now adds more things without a day, use that same day. Only ask when no day has been given anywhere.
 - If the date is unclear or missing ("sometime next week", "soon", "later"), set date to null and put a short question in needs_clarification. Never guess a date. Never guess a time: leave time null unless a time was stated.
 - Dates are YYYY-MM-DD. Times are 24-hour HH:MM.
 
