@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Home dashboard layout (edit mode, widget library, new widgets)
+   Orvane — Home dashboard layout (edit mode, widget library, new widgets)
    The Home sections that already exist are wrapped (not rebuilt) in a container so they can be reordered, hidden, restored and
    resized; four more widgets (Household, Wellbeing, Daily routines, Notes) show real data from existing collections.
    The layout is saved in Store.state.settings.personalisation.layout, so it syncs with the account like the other settings.
@@ -139,7 +139,7 @@ export function initHomeWidgets(DM) {
       <button type="button" class="btn ${on ? 'btn--ghost' : 'btn--primary'} btn--sm" data-action="${on ? 'hw-lib-hide' : 'hw-lib-add'}" data-id="${id}" aria-label="${on ? 'Hide' : 'Add'} ${esc(w.title)}">${on ? 'Hide' : 'Add'}</button></li>`; };
     libBody.innerHTML = `${hid.length ? `<h3 class="group-title">Available to add</h3><ul class="hwlibs">${hid.map((id) => row(id, false)).join('')}</ul>` : '<p class="wb-muted">Everything available is already on your dashboard.</p>'}
       ${vis.length ? `<h3 class="group-title">On your dashboard</h3><ul class="hwlibs">${vis.map((id) => row(id, true)).join('')}</ul>` : ''}
-      <p class="field__hint">Only widgets that show your real DAYMATE data are listed.</p>`;
+      <p class="field__hint">Only widgets that show your real Orvane data are listed.</p>`;
   }
 
   /* ---- the new widgets ---- */
@@ -205,7 +205,7 @@ export function initHomeWidgets(DM) {
       saved = defaultLayout(); persist(saved); apply(); renderNew(); refreshSettings(); UI.toast('Dashboard reset');
     },
     'look-reset-all': async () => {
-      const yes = await confirmDialog({ title: 'Reset all customisation?', message: 'Theme, accent colour, background and dashboard layout go back to the DAYMATE defaults.', okLabel: 'Reset everything' }); if (!yes) return;
+      const yes = await confirmDialog({ title: 'Reset all customisation?', message: 'Theme, accent colour, background and dashboard layout go back to the Orvane defaults.', okLabel: 'Reset everything' }); if (!yes) return;
       resetLookNow(DM); saved = defaultLayout(); persist(saved); const p = { ...readP(DM) }; delete p.layout; Store.setSettings({ personalisation: p }); apply(); renderNew(); refreshSettings(); UI.toast('Back to the defaults');
     },
   });

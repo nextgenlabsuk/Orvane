@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Wellbeing routines
+   Orvane — Wellbeing routines
    A "Routines" card at the top of Wellbeing (today's routines, one-tap steps), a full page at #/wellbeing/routines
    (all routines, history, edit / pause / delete) and an editor sheet. Everything goes through the normal Store
    (local-first, synced as the `routines` collection). Reminder times show in the in-app Notification centre only.
@@ -78,7 +78,7 @@ export function initRoutines(DM) {
         <button type="button" class="btn btn--primary btn--sm" data-action="rt-new"${all.length >= LIMITS.routines ? ' disabled' : ''}>${icon('plus')}Create routine</button></div>
       <h2 class="rt-title">Routines</h2>
       ${all.length ? `${sec('Today', today)}${sec('Other days', later)}${sec('Paused', paused)}
-        <p class="fine">Reminder times appear in your DAYMATE notifications while the app is open. They aren’t phone alerts. Routines are private to your account and never sent to Daymate AI. DAYMATE isn’t a medical tool.</p>` : empty}</div>`;
+        <p class="fine">Reminder times appear in your Orvane notifications while the app is open. They aren’t phone alerts. Routines are private to your account and never sent to Orvane AI. Orvane isn’t a medical tool.</p>` : empty}</div>`;
   }
 
   /* ---------------- editor ---------------- */
@@ -104,7 +104,7 @@ export function initRoutines(DM) {
       <div class="field"><span class="field__label" id="rtStepsLbl">Steps <small>(${draft.steps.length}/${LIMITS.steps})</small></span><ol class="rt-edsteps" aria-labelledby="rtStepsLbl">${draft.steps.map((s, i) => `<li><input class="input" type="text" data-step="${esc(s.id)}" maxlength="${LIMITS.step}" value="${esc(s.text)}" placeholder="Step ${i + 1}" aria-label="Step ${i + 1}" autocomplete="off" enterkeyhint="next"><button type="button" class="icon-btn" data-action="rt-step-del" data-sid="${esc(s.id)}" aria-label="Remove step ${i + 1}">${icon('x')}</button></li>`).join('')}</ol>
         <button type="button" class="chip-btn" data-action="rt-step-add"${draft.steps.length >= LIMITS.steps ? ' disabled' : ''}>${icon('plus')}Add step</button></div>
       <div class="field"><label class="field__label" for="rtTime">Reminder time <small>(optional)</small></label><div class="field__row"><input class="input" id="rtTime" type="time" value="${esc(draft.time)}"><button type="button" class="btn btn--ghost btn--sm" data-action="rt-time-clear"${draft.time ? '' : ' disabled'}>No reminder</button></div>
-        <p class="field__hint">Shows in your DAYMATE notifications while the app is open. It isn’t a phone alert.</p></div>
+        <p class="field__hint">Shows in your Orvane notifications while the app is open. It isn’t a phone alert.</p></div>
       <p class="field__error" id="rtErr" role="alert"${err ? '' : ' hidden'}>${esc(err)}</p>
       <div class="sheet__actions"><button type="button" class="btn btn--primary" data-action="rt-save">Save routine</button>${draft.id ? '<button type="button" class="btn btn--ghost rt-del" data-action="rt-del-editor">Delete</button>' : ''}</div>`;
   }

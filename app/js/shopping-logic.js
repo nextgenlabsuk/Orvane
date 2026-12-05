@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — shopping list logic (pure: no DOM, no network; unit-tested in tests/shopping_logic_test.mjs)
+   Orvane — shopping list logic (pure: no DOM, no network; unit-tested in tests/shopping_logic_test.mjs)
      • categories (the "aisles"), in the order you walk round a shop
      • guessCategory("2 litres of milk") → "dairy"
      • parseQuantity("2 litres of milk") → { name: "milk", quantity: "2 litres" }

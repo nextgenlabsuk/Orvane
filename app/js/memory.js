@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Memory (foundations)
+   Orvane — Memory (foundations)
 
    What exists today: memories the person types in themselves — add, view,
    edit, delete, search, organise by category, mark as sensitive.
@@ -59,7 +59,7 @@ export function initMemory(DM) {
         <div class="empty">
           <div class="empty__art">${icon('sparkles')}</div>
           <h3>Nothing remembered yet</h3>
-          <p>Add the little things you’d like DAYMATE to keep hold of. Try one of these to start:</p>
+          <p>Add the little things you’d like Orvane to keep hold of. Try one of these to start:</p>
           <div class="chips chips--center">
             ${[['meal_preferences', 'Favourite meals'], ['household', 'Bin day & wifi'], ['important_dates', 'Birthdays'], ['daily_routines', 'Morning routine']]
               .map(([k, l]) => `<button type="button" class="chip" data-action="add-memory" data-category="${k}">${esc(l)}</button>`).join('')}
@@ -81,7 +81,7 @@ export function initMemory(DM) {
           </div>
           <label class="switch">
             <span class="switch__text"><strong>Pause automatic memory collection</strong>
-              <small>${paused ? 'Paused.' : 'Not paused.'} When it’s not paused, Premium members get “Remember this?” suggestions in Daymate AI chats. Nothing is saved until you tap Save, and you can delete any memory here.</small></span>
+              <small>${paused ? 'Paused.' : 'Not paused.'} When it’s not paused, Premium members get “Remember this?” suggestions in Orvane AI chats. Nothing is saved until you tap Save, and you can delete any memory here.</small></span>
             <input type="checkbox" class="switch__input" data-memory-pause ${paused ? 'checked' : ''} aria-label="Pause automatic memory collection">
             <i class="switch__ui" aria-hidden="true"></i>
           </label>
@@ -102,9 +102,9 @@ export function initMemory(DM) {
 
         ${DM.Account.showUpsell() ? `        <h3 class="group-title">With Premium</h3>
         <ul class="features">
-          <li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="ai-memory"><span class="feature__icon">${icon('sparkles')}</span><span class="feature__text"><strong>AI-powered memory</strong><small>Daymate AI suggests memories for your approval and uses them in its answers.</small></span><span class="feature__side"><span class="badge badge--premium">${icon('lock')}Premium</span></span></button></li>
+          <li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="ai-memory"><span class="feature__icon">${icon('sparkles')}</span><span class="feature__text"><strong>AI-powered memory</strong><small>Orvane AI suggests memories for your approval and uses them in its answers.</small></span><span class="feature__side"><span class="badge badge--premium">${icon('lock')}Premium</span></span></button></li>
         </ul>` : ''}
-        <p class="fine">Memories are private to your account. DAYMATE never collects sensitive details on its own. Anything you mark as sensitive stays hidden until you tap it.</p>
+        <p class="fine">Memories are private to your account. Orvane never collects sensitive details on its own. Anything you mark as sensitive stays hidden until you tap it.</p>
       </div>`;
 
     const search = $('#memSearch', host);
@@ -117,7 +117,7 @@ export function initMemory(DM) {
       });
     }
     const pause = $('[data-memory-pause]', host);
-    if (pause) pause.addEventListener('change', () => { Store.setSettings({ memoryPaused: pause.checked }); UI.toast(pause.checked ? 'Automatic collection paused' : 'On. Daymate AI may suggest memories. You approve each one.'); });
+    if (pause) pause.addEventListener('change', () => { Store.setSettings({ memoryPaused: pause.checked }); UI.toast(pause.checked ? 'Automatic collection paused' : 'On. Orvane AI may suggest memories. You approve each one.'); });
   }
 
   /* ---- add / edit sheet ---- */
@@ -144,7 +144,7 @@ export function initMemory(DM) {
     e.preventDefault();
     const form = e.currentTarget;
     const content = cleanMultiline($('#memoryContent').value, 1000);
-    if (!content) { $('#memoryContent').classList.add('is-invalid'); $('#memoryContentError').textContent = 'Write something for DAYMATE to remember.'; $('#memoryContent').focus(); return; }
+    if (!content) { $('#memoryContent').classList.add('is-invalid'); $('#memoryContentError').textContent = 'Write something for Orvane to remember.'; $('#memoryContent').focus(); return; }
     const category = MEMORY_CATEGORIES.some((c) => c.key === $('#memoryCategory').value) ? $('#memoryCategory').value : 'conversation_info';
     const fields = { category, title: cleanText($('#memoryTitle').value, 80), content, sensitive: $('#memorySensitive').checked };
     if (form.dataset.id) Store.update('memories', form.dataset.id, fields);

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Personalisation (themes, accent colour, backgrounds)
+   Orvane — Personalisation (themes, accent colour, backgrounds)
    The look lives in Store.state.settings.personalisation (so it syncs with the account like the other settings and works signed
    out) and is mirrored to localStorage so the page can be painted in the right colours before any script runs (see index.html).
    Colours are CSS custom properties set on <html>; nothing here touches the Liquid Glass structure, it only changes tokens.
@@ -8,7 +8,7 @@ import { PALETTES, PALETTE_IDS, BACKGROUNDS, BG_IDS, ACCENT_SWATCHES, DEFAULT_LO
 import { getThemePref, setThemePref } from './theme.js';
 
 const KEY = 'daymate:look';
-const STOCK = { dark: { page: 'linear-gradient(180deg, #0b1537 0%, #08102b 100%)', accent: 'linear-gradient(145deg, #2f6fee, #5e5fe8)', text: '#ffffff', card: 'rgba(168, 190, 255, 0.18)' }, light: { page: 'linear-gradient(165deg, #eef4ff 0%, #e8eefc 48%, #f0eaff 100%)', accent: 'linear-gradient(145deg, #2f6fee, #5e5fe8)', text: '#0e1a3d', card: 'rgba(255, 255, 255, 0.78)' } };
+const STOCK = { dark: { page: 'linear-gradient(180deg, #0a1a20 0%, #060f14 100%)', accent: 'linear-gradient(145deg, #0d7f6a, #17708f)', text: '#ffffff', card: 'rgba(168, 190, 255, 0.18)' }, light: { page: 'linear-gradient(165deg, #eef6f3 0%, #e6f0ed 48%, #eaf2f6 100%)', accent: 'linear-gradient(145deg, #0d7f6a, #17708f)', text: '#0b2420', card: 'rgba(255, 255, 255, 0.78)' } };
 
 export const readP = (DM) => { const p = DM.Store.state.settings.personalisation; return p && typeof p === 'object' ? p : {}; };
 export const writeP = (DM, patch) => DM.Store.setSettings({ personalisation: { ...readP(DM), ...patch } });
@@ -24,7 +24,7 @@ export function initLook(DM) {
     applied.forEach((k) => { if (!(k in t)) root.style.removeProperty(k); });
     Object.keys(t).forEach((k) => root.style.setProperty(k, t[k]));
     applied = Object.keys(t); root.dataset.palette = look.palette; root.dataset.bg = look.bg;
-    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', t['--navy-900'] || (variant === 'light' ? '#f3f6fc' : '#0a1230'));
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', t['--navy-900'] || (variant === 'light' ? '#f2f7f5' : '#08141a'));
   }
   function mirror(look) {
     if (isDefaultLook({ ...look, mode: 'auto' })) { try { localStorage.removeItem(KEY); } catch (_) { /* ignore */ } return; }
@@ -78,7 +78,7 @@ export function initLook(DM) {
     'look-accent': (el) => commit({ accent: el.dataset.v }),
     'look-accent-reset': () => commit({ accent: '' }),
     'look-bg': (el) => { if (BACKGROUNDS[el.dataset.id]) commit({ bg: el.dataset.id }); },
-    'look-reset-theme': () => { commit({ palette: 'default', accent: '', bg: 'default' }); DM.UI.toast('Back to the DAYMATE theme'); },
+    'look-reset-theme': () => { commit({ palette: 'default', accent: '', bg: 'default' }); DM.UI.toast('Back to the Orvane theme'); },
   });
   sync();
 }
@@ -113,7 +113,7 @@ export function lookSettingsHtml(DM) {
     <div class="swatches" role="group" aria-label="Accent colour">${sw}
       <label class="swatch swatch--pick${acc && !ACCENT_SWATCHES.includes(acc) ? ' is-on' : ''}" style="--sw:${esc(acc || colour)}"><span class="sr-only">Pick any colour</span><input type="color" id="lookAccent" value="${esc(acc || colour)}"></label></div>
     <div class="rows">${acc ? `<button type="button" class="row" data-action="look-accent-reset"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Use the theme’s colour</strong><small>Remove your custom accent</small></span></button>` : ''}</div>
-    <p class="field__hint">Buttons, highlights and links use this colour. DAYMATE adjusts the shade a little where needed so text stays easy to read.</p>
+    <p class="field__hint">Buttons, highlights and links use this colour. Orvane adjusts the shade a little where needed so text stays easy to read.</p>
     <h3 class="group-title">Background</h3>
     <ul class="bgopts" aria-label="Backgrounds">${bgs}</ul>
     <p class="field__hint">Backgrounds are tiny built-in pictures, so they load instantly and work offline. A soft overlay keeps text readable.</p>${eff ? '' : ''}`;

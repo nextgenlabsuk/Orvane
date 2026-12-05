@@ -53,7 +53,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   }, [d1, d3, d7]);
   await page.waitForTimeout(500);
   ok('no status request before consent', !(await page.evaluate(() => window.__stub.statusCalls)));
-  ok('signed in, no agreement yet: consent card', /Before you chat with Daymate AI/.test(await page.textContent('#view-assistant')));
+  ok('signed in, no agreement yet: consent card', /Before you chat with Orvane AI/.test(await page.textContent('#view-assistant')));
   ok('consent card says what is sent and the free-tier caveat', /Google Gemini/.test(await page.textContent('.ai-consent')) && /improve its products/.test(await page.textContent('.ai-consent')) && /Sensitive/.test(await page.textContent('.ai-consent')));
   ok('no chat box before agreeing', !(await page.$('#aiInput')));
   await page.evaluate(() => { window.__stub.status = { data: { plan: 'free', used: 1, limit: 5, resetsAt: new Date(Date.now() + 3600e3).toISOString() }, error: null }; });
@@ -139,7 +139,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   ok('planner month view has dots for the new items', (await page.$$('.pl-dot')).length >= 3);
   // More menu entry + sign-out reset
   await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(300);
-  ok('More tab has an Ask DAYMATE row', /Ask DAYMATE/.test(await page.textContent('#view-more')));
+  ok('More tab has an Ask Orvane row', /Ask Orvane/.test(await page.textContent('#view-more')));
   await page.evaluate(async () => { const { session } = await import('./js/session.js'); session.user = null; DAYMATE.Account.set({ user: null }); location.hash = '#/assistant'; });
   await page.waitForTimeout(400);
   ok('after sign-out the chat is gone', /Sign in to use the assistant/.test(await page.textContent('#view-assistant')) && !(await page.$('.ai-msg')));

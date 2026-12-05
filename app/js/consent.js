@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — privacy choices + Google Analytics 4 (consent first)
+   Orvane — privacy choices + Google Analytics 4 (consent first)
 
    • Nothing from Google is loaded until the person taps "Allow analytics".
    • Choosing "No thanks" (or doing nothing) means no analytics, ever, and no
@@ -82,7 +82,7 @@ export function initConsent(DM) {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', 'Privacy choices');
     el.innerHTML = `
-      <h2>Help improve DAYMATE?</h2>
+      <h2>Help improve Orvane?</h2>
       <p>With your OK, we use Google Analytics to count which screens are used. It never sees your tasks, memories or name. You can change this any time in Settings.</p>
       <div class="consent__btns">
         <button type="button" class="btn btn--primary" data-consent="yes">Allow analytics</button>
@@ -119,7 +119,7 @@ export function initConsent(DM) {
       </button>` : ''}
       <a class="row" href="../privacy.html">
         <span class="row__icon"><svg class="icon"><use href="#i-lock"/></svg></span>
-        <span class="row__text"><strong>Privacy policy</strong><small>What DAYMATE stores and why</small></span>
+        <span class="row__text"><strong>Privacy policy</strong><small>What Orvane stores and why</small></span>
       </a>`;
   }
 

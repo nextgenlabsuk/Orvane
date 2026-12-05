@@ -1,7 +1,7 @@
 /* ==========================================================================
-   DAYMATE — Home dashboard layout: pure logic (no DOM, no storage; tests/widgets_logic_test.mjs)
+   Orvane — Home dashboard layout: pure logic (no DOM, no storage; tests/widgets_logic_test.mjs)
    A layout is { order: [every widget id, in display order], hidden: [ids], sizes: { id: 's'|'m'|'l' } }.
-   Only widgets that show real DAYMATE data are in the registry. Widgets for features that don't exist yet
+   Only widgets that show real Orvane data are in the registry. Widgets for features that don't exist yet
    (health & activity, a daily AI briefing, a month calendar) are deliberately not listed.
    ========================================================================== */
 export const SIZES = ['s', 'm', 'l'];
@@ -12,7 +12,7 @@ export const WIDGETS = [
   { id: 'overview',  title: 'Daily overview',    desc: 'Today at a glance: progress, what’s left and reminders', icon: 'sparkles', def: true },
   { id: 'weather',   title: 'Weather',           desc: 'Today’s forecast for your saved location', icon: 'target', def: true, legacy: 'showWeather' },
   { id: 'quick',     title: 'Quick actions',     desc: 'Add a task, a reminder, shopping or open the planner', icon: 'plus', def: true },
-  { id: 'ask',       title: 'Ask Daymate AI',    desc: 'Open the assistant from Home', icon: 'sparkles', def: true },
+  { id: 'ask',       title: 'Ask Orvane AI',    desc: 'Open the assistant from Home', icon: 'sparkles', def: true },
   { id: 'schedule',  title: 'Today’s appointments', desc: 'A timeline of today with “next up”', icon: 'calendar', def: true, legacy: 'showSchedule', sizes: ['s', 'm', 'l'] },
   { id: 'tasks',     title: 'Tasks',             desc: 'Your task list with filters', icon: 'list', def: true },
   { id: 'upcoming',  title: 'Upcoming reminders', desc: 'Reminders and appointments coming up', icon: 'bell', def: true },

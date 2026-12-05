@@ -4,10 +4,10 @@
   <!-- Google Analytics is loaded by js/consent.js only after the person agrees (see privacy.html). Do not add a gtag snippet here. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DAYMATE — Your Life, Better Organised.</title>
-  <meta name="description" content="DAYMATE brings everyday life together in one place. Less forgetting. Less stress. More time for life.">
+  <title>Orvane — Your Life, Better Organised.</title>
+  <meta name="description" content="Orvane brings everyday life together in one place. Less forgetting. Less stress. More time for life.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0a1230">
+  <meta name="theme-color" content="#08141a">
   <meta name="color-scheme" content="dark">
 
   <!-- PWA preparation -->
@@ -17,14 +17,14 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="DAYMATE">
+  <meta name="apple-mobile-web-app-title" content="Orvane">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
 
   <script>/* Apply the saved appearance before first paint (no flash). Kept in step by js/theme.js. */
     (function () { try { var p = localStorage.getItem('daymate:theme'); var l = p === 'light' || (p !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
       var r = document.documentElement; r.dataset.theme = l ? 'light' : 'dark';
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', l ? '#f3f6fc' : '#0a1230'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', l ? 'light' : 'dark');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', l ? '#f2f7f5' : '#08141a'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', l ? 'light' : 'dark');
       var k = JSON.parse(localStorage.getItem('daymate:look') || 'null'); if (k && k.css) { var c = k.css[l ? 'light' : 'dark'] || {}; for (var n in c) r.style.setProperty(n, c[n]); r.dataset.palette = k.p; r.dataset.bg = k.bg; if (c['--navy-900']) document.querySelector('meta[name="theme-color"]').setAttribute('content', c['--navy-900']); } } catch (e) { document.documentElement.dataset.theme = 'dark'; } })();
   </script>
   <link rel="stylesheet" href="styles.css">
@@ -85,16 +85,16 @@
   <!-- ============ LOG-IN GATE: covers the app until someone is signed in (see js/auth.js, CONFIG.requireLogin) ============ -->
   <div class="gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
     <div class="gate__card">
-      <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="220" height="54"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="220" height="54"></span>
+      <span class="logo"><img class="on-dark" src="assets/brand/orvane-logo-dark.svg" alt="Orvane" width="220" height="54"><img class="on-light" src="assets/brand/orvane-logo-light.svg" alt="" width="220" height="54"></span>
       <h1 id="gateTitle">Your day. Organised.</h1>
-      <p class="gate__lead" id="gateLead">Log in to open DAYMATE, or create a free account in under a minute.</p>
+      <p class="gate__lead" id="gateLead">Log in to open Orvane, or create a free account in under a minute.</p>
       <div class="gate__actions" id="gateActions" hidden>
         <button type="button" class="btn btn--primary" data-action="open-auth" data-mode="signin">Log in</button>
         <button type="button" class="btn btn--ghost" data-action="open-auth" data-mode="signup">Create free account</button>
       </div>
       <p class="gate__status" id="gateStatus" role="status"></p>
       <button type="button" class="btn btn--ghost" id="gateRetry" hidden>Try again</button>
-      <p class="gate__fine"><button type="button" class="link-btn" data-action="install-app" id="gateInstall">Install DAYMATE</button><span aria-hidden="true"> · </span><a href="../privacy.html">Privacy</a><span aria-hidden="true"> · </span><a href="../terms.html">Terms</a></p>
+      <p class="gate__fine"><button type="button" class="link-btn" data-action="install-app" id="gateInstall">Install Orvane</button><span aria-hidden="true"> · </span><a href="../privacy.html">Privacy</a><span aria-hidden="true"> · </span><a href="../terms.html">Terms</a></p>
     </div>
   </div>
 
@@ -103,7 +103,7 @@
     <!-- ============ NAVIGATION: bottom tab bar on mobile, sidebar on desktop ============ -->
     <nav class="nav" id="nav" aria-label="Main">
       <div class="nav__brand" aria-hidden="true">
-        <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="139" height="34"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="139" height="34"></span>
+        <span class="logo"><img class="on-dark" src="assets/brand/orvane-logo-dark.svg" alt="Orvane" width="139" height="34"><img class="on-light" src="assets/brand/orvane-logo-light.svg" alt="" width="139" height="34"></span>
       </div>
       <a class="nav__item" href="#/home" data-route="home">
         <svg class="icon"><use href="#i-home"/></svg><span>Home</span>
@@ -140,8 +140,8 @@
       <!-- ============ HEADER ============ -->
       <header class="topbar">
         <div class="topbar__row">
-          <a class="brand" href="#/home" aria-label="DAYMATE home">
-            <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="123" height="30"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="123" height="30"></span>
+          <a class="brand" href="#/home" aria-label="Orvane home">
+            <span class="logo"><img class="on-dark" src="assets/brand/orvane-logo-dark.svg" alt="Orvane" width="123" height="30"><img class="on-light" src="assets/brand/orvane-logo-light.svg" alt="" width="123" height="30"></span>
           </a>
           <span class="topbar__actions">
           <a class="bell" id="bellBtn" href="#/notifications" aria-label="Notifications">
@@ -182,8 +182,8 @@
                     <svg viewBox="0 0 80 80" aria-hidden="true">
                       <defs>
                         <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0" stop-color="#6cc4ff"/>
-                          <stop offset="1" stop-color="#2f7bff"/>
+                          <stop offset="0" stop-color="#7fe3d0"/>
+                          <stop offset="1" stop-color="#2bb39a"/>
                         </linearGradient>
                       </defs>
                       <circle class="ring__track" cx="40" cy="40" r="34"/>
@@ -202,20 +202,20 @@
 
               <!-- Quick actions -->
               <section class="quick" aria-label="Quick actions">
-                <button type="button" class="qa" data-action="add-task" style="--g1:#2f7bff;--g2:#3fd2ff">
+                <button type="button" class="qa" data-action="add-task" style="--g1:#12957c;--g2:#2ab59a">
                   <span class="qa__icon"><svg class="icon"><use href="#i-plus"/></svg></span>
                   <span class="qa__label">Add task</span>
                 </button>
-                <button type="button" class="qa" data-action="add-reminder" style="--g1:#6a6bff;--g2:#2f7bff">
+                <button type="button" class="qa" data-action="add-reminder" style="--g1:#0e7a80;--g2:#12957c">
                   <span class="qa__icon"><svg class="icon"><use href="#i-bell"/></svg></span>
                   <span class="qa__label">Add reminder</span>
                 </button>
-                <button type="button" class="qa" data-action="open-shopping" style="--g1:#1fb6c9;--g2:#3fd2ff">
+                <button type="button" class="qa" data-action="open-shopping" style="--g1:#17879a;--g2:#1fae9c">
                   <span class="qa__icon"><svg class="icon"><use href="#i-basket"/></svg></span>
                   <span class="qa__badge" id="qaShopBadge" hidden>0</span>
                   <span class="qa__label">Shopping list</span>
                 </button>
-                <a class="qa" href="#/planner" style="--g1:#8a6bff;--g2:#4d9bff">
+                <a class="qa" href="#/planner" style="--g1:#14a08e;--g2:#3cc4aa">
                   <span class="qa__icon"><svg class="icon"><use href="#i-calendar"/></svg></span>
                   <span class="qa__label">View planner</span>
                 </a>
@@ -265,7 +265,7 @@
               <!-- Premium teaser -->
               <button type="button" class="promo" id="homePromo" hidden data-action="open-premium">
                 <span class="promo__icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>
-                <span class="promo__text"><strong>DAYMATE Premium</strong><small id="homePromoSub">No ads · smarter AI · memory · morning briefings</small></span>
+                <span class="promo__text"><strong>Orvane Premium</strong><small id="homePromoSub">No ads · smarter AI · memory · morning briefings</small></span>
                 <svg class="icon promo__chev"><use href="#i-chevron"/></svg>
               </button>
             </div>
@@ -741,8 +741,8 @@
       <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span></div>
       <form class="sheet__form" id="welcomeForm" novalidate>
         <div class="sheet__scroll welcome">
-          <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="196" height="48"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="196" height="48"></span>
-          <h2 id="welcomeTitle">Welcome to DAYMATE</h2>
+          <span class="logo"><img class="on-dark" src="assets/brand/orvane-logo-dark.svg" alt="Orvane" width="196" height="48"><img class="on-light" src="assets/brand/orvane-logo-light.svg" alt="" width="196" height="48"></span>
+          <h2 id="welcomeTitle">Welcome to Orvane</h2>
           <p class="welcome__tag">Your Life, Better Organised.</p>
           <p class="welcome__text">Less forgetting. Less stress. More time for life.</p>
           <div class="field">
@@ -783,7 +783,7 @@
       <div class="sheet__head">
         <span class="sheet__grab" aria-hidden="true"></span>
         <div class="sheet__titlebar">
-          <h2 id="installTitle">Add DAYMATE to your Home Screen</h2>
+          <h2 id="installTitle">Add Orvane to your Home Screen</h2>
           <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
         </div>
       </div>
@@ -813,7 +813,7 @@
           </div>
           <div id="authBody">
             <div class="auth-hero">
-              <span class="logo"><img class="on-dark" src="assets/brand/daymate-logo-dark.svg" alt="DAYMATE" width="163" height="40"><img class="on-light" src="assets/brand/daymate-logo-light.svg" alt="" width="163" height="40"></span>
+              <span class="logo"><img class="on-dark" src="assets/brand/orvane-logo-dark.svg" alt="Orvane" width="163" height="40"><img class="on-light" src="assets/brand/orvane-logo-light.svg" alt="" width="163" height="40"></span>
               <h2 id="authHeading">Welcome back</h2>
               <p id="authLead"></p>
             </div>
@@ -916,7 +916,7 @@
             <input class="input" id="memoryTitle" type="text" maxlength="80" placeholder="e.g. Bin day" autocomplete="off">
           </div>
           <div class="field">
-            <label class="field__label" for="memoryContent">What should DAYMATE remember?</label>
+            <label class="field__label" for="memoryContent">What should Orvane remember?</label>
             <textarea class="input input--area" id="memoryContent" rows="4" maxlength="1000" placeholder="Write it in your own words"></textarea>
             <p class="field__error" id="memoryContentError" role="alert"></p>
           </div>
@@ -933,7 +933,7 @@
   <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
   <noscript>
-    <div class="noscript">DAYMATE needs JavaScript to run. Please enable it in your browser settings.</div>
+    <div class="noscript">Orvane needs JavaScript to run. Please enable it in your browser settings.</div>
   </noscript>
 
   <script src="app.js" defer></script>
