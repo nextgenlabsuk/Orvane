@@ -66,6 +66,7 @@ export function initSettingsHub(DM) {
     ['privacy', 'Usage analytics', 'analytics privacy tracking consent'],
     ['privacy', 'Permissions', 'permissions location notifications camera privacy policy'],
     ['data', 'Download a backup', 'backup export download data save'],
+    ['data', 'Export calendar (.ics)', 'calendar export ics apple google outlook'],
     ['data', 'Erase all data', 'erase delete reset clear data'],
     ['data', 'Sync status', 'sync status cloud account offline'],
     ['help', 'Check for updates', 'update version check latest install'],
@@ -171,6 +172,7 @@ export function initSettingsHub(DM) {
       return `<p class="sync-line" role="status"><i class="sync-dot sync-dot--${esc(Account.user ? Account.syncState : 'local')}"></i>${esc(info.syncLine)}</p>
       <div class="rows">
         ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Saves your tasks, reminders, memories and list as a file', chev: false })}
+        ${row({ action: 'export-ics', icon: 'calendar', title: 'Export calendar (.ics)', sub: 'Open your dates in Apple, Google or Outlook calendar', chev: false })}
         ${row({ action: 'open-settings', icon: 'user', title: 'Account data', sub: 'Account, sign-out and erase options' })}
         ${row({ action: 'reset-data', icon: 'trash', title: 'Erase all data', sub: 'Removes everything on this device and in your account', danger: true, chev: false })}
       </div><p class="fine">Erasing always asks you to confirm first.</p>`;
@@ -251,7 +253,8 @@ export function initSettingsHub(DM) {
       ${group('App settings', `${pageRow('privacy')}${pageRow('data')}${pageRow('help')}
         ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Orvane', sub: 'Add it to your Home Screen like an app', chev: false })}
         ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
-        ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Save your data as a file', chev: false })}`)}
+        ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Save your data as a file', chev: false })}
+        ${row({ action: 'export-ics', icon: 'calendar', title: 'Export calendar (.ics)', sub: 'Open your dates in another calendar app', chev: false })}`)}
 
       ${Account.user ? group('Security', `
         ${row({ action: 'change-password', icon: 'lock', title: 'Change password', sub: 'We email you a secure link to choose a new one', chev: false })}
