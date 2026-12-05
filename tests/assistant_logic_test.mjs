@@ -349,4 +349,40 @@ globalThis.fetch = realFetch;
   t('relativeDate: weekday / next weekday / day after tomorrow', L.relativeDate('on friday', T) === '2026-12-11' && L.relativeDate('next tuesday', T) === '2026-12-08' && L.relativeDate('day after tomorrow', T) === '2026-12-07');
   t('relativeDate: "every thursday" is a repeat, not a day', L.relativeDate('bins every thursday', T) === null);
 }
+// ---- Appointment fields read from the person's own text (model left them empty: live record 4 Dec 2026) ----
+{
+  const T = '2026-12-05';
+  const DENT = `This is a reminder that you have a dental appointment at Trinity House Leeds, on Wed 20 Jan at 11:00AM.\n\nThe address is: Trinity House Orthodontic, Unit 15 Penny Hill Centre, Church Street Leeds LS10 2AP.\n\nWe do not have onsite parking but there is parking available within short walking distance at Morrisons Car Park Penny Hill Hunslet, Leeds, LS10 2AP.\n\nTelephone: 01133502400.\n\nAdd this to my calendar.`;
+  const empty = { op: 'add', kind: 'event', title: 'Dental Appointment', date: '2027-01-20', time: null };
+  let p = L.sanitizeProposals([empty], T, undefined, DENT)[0];
+  t('empty model fields: organisation read from the address line', p.organisation === 'Trinity House Orthodontic', p.organisation);
+  t('empty model fields: building read from "appointment at"', p.building === 'Trinity House Leeds', p.building);
+  t('empty model fields: Where is the appointment address with postcode', /^Unit 15 Penny Hill Centre, Church Street/.test(p.location) && /LS10 2AP$/.test(p.location) && !/Orthodontic|Morrisons/.test(p.location), p.location);
+  t('empty model fields: telephone tidy', p.phone === '0113 350 2400', p.phone);
+  t('empty model fields: parking kept apart from Where', /Morrisons Car Park/.test(p.parking) && /onsite parking/.test(p.parking) && !/Morrisons/.test(p.location));
+  t('empty model fields: time 11:00 from "at 11:00AM"', p.time === '11:00', p.time);
+  t('empty model fields: date + title kept, notes empty, no question', p.date === '2027-01-20' && p.title === 'Dental Appointment' && p.note === '' && !p.needs_clarification);
+  // the model's own good values win over the fallback
+  const full = { ...empty, time: '11:00', organisation: 'Trinity House Orthodontic', building: 'Trinity House Leeds', location: 'Unit 15 Penny Hill Centre, Church Street, Leeds, LS10 2AP', phone: '01133502400', parking: 'No onsite parking. Morrisons Car Park, Penny Hill, Hunslet, Leeds, LS10 2AP. Short walking distance.' };
+  p = L.sanitizeProposals([full], T, undefined, DENT)[0];
+  t('model values kept when present', p.location === 'Unit 15 Penny Hill Centre, Church Street, Leeds, LS10 2AP' && p.parking.startsWith('No onsite parking.') && p.phone === '0113 350 2400' && p.time === '11:00');
+  // invented details are still dropped, and the fallback never invents
+  p = L.sanitizeProposals([{ ...empty, phone: '0161 000 0000', location: '1 Fake St, Leeds LS1 1AA', organisation: 'Zed Corp' }], T, undefined, DENT)[0];
+  t('invented phone / address / organisation replaced by what the text says', p.phone === '0113 350 2400' && !/Fake/.test(p.location) && p.organisation === 'Trinity House Orthodontic');
+  p = L.sanitizeProposals([empty], T, undefined, 'dentist on Wed 20 Jan')[0];
+  t('missing optional info: fields stay empty, no error', !p.organisation && !p.building && !p.location && !p.phone && !p.parking && p.time === null);
+  // other layouts
+  const GP = 'Add this to my calendar. NHS reminder: you have a GP appointment with Dr Sarah Williams at Armley Medical Practice on 16 Dec 2026 at 9.30am. Address: Armley Medical Practice, 12 Town Street, Leeds LS12 3AB. Tel: 0113 496 0000. Parking is available at the rear of the building.';
+  p = L.sanitizeProposals([{ op: 'add', kind: 'event', title: 'GP appointment' }], T, undefined, GP)[0];
+  t('GP letter: date 16 Dec, time 09:30, phone, parking sentence, address', p.date === '2026-12-16' && p.time === '09:30' && p.phone === '0113 496 0000' && /rear of the building/.test(p.parking) && /12 Town Street.*LS12 3AB$/.test(p.location), JSON.stringify([p.date, p.time, p.phone, p.parking, p.location]));
+  const MOT = "Add this to my calendar. Hi Luke, it's Halfords. One last reminder about your MOT tomorrow at 0920 at the Leeds AutoCentre (LS10 1QR).";
+  p = L.sanitizeProposals([{ op: 'add', kind: 'event', title: 'MOT' }], T, undefined, MOT)[0];
+  t('address-only text (postcode, no label): Where filled, date tomorrow, time 09:20', p.location === 'Leeds AutoCentre, LS10 1QR' && p.date === '2026-12-06' && p.time === '09:20', JSON.stringify([p.location, p.date, p.time]));
+  p = L.sanitizeProposals([{ op: 'add', kind: 'task', title: 'Ring dentist', date: '2026-12-06' }], T, undefined, 'ring the dentist tomorrow at 5pm Tel: 01133502400')[0];
+  t('a task never gets appointment fields', !p.phone && !p.parking && !p.organisation && p.time === null);
+  p = L.sanitizeProposals([{ ...empty, time: '11:00AM' }], T, undefined, 'dentist Wed 20 Jan')[0];
+  t('loose model time "11:00AM" normalised', p.time === '11:00');
+  t('two different times in the text: not guessed', L.timeFromText('bus at 9.30am, appointment at 2pm') === null);
+  t('normTime', L.normTime('12am') === '00:00' && L.normTime('12pm') === '12:00' && L.normTime('9.30pm') === '21:30' && L.normTime('0920') === '09:20' && L.normTime('25:00') === null && L.normTime('soon') === null);
+}
 console.log(bad ? `${bad} of ${n} FAILED` : `${n}/${n} passed`); process.exit(bad ? 1 : 0);
