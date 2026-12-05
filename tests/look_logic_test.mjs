@@ -3,8 +3,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`);
 
 // every theme in the brief exists, with a light and a dark variant (the stock one is the existing design)
-eq(L.PALETTE_IDS, ['default', 'ocean', 'midnight', 'sunset', 'forest', 'lavender', 'rose', 'minimal'], 'palettes');
-['Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Minimal'].forEach((n) => ok(Object.values(L.PALETTES).some((p) => p.name === n), `theme named ${n}`));
+eq(L.PALETTE_IDS, ['default', 'ocean', 'midnight', 'sunset', 'forest', 'lavender', 'rose', 'minimal', 'obsidian', 'graphite', 'northern', 'copper', 'sage'], 'palettes');
+['Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage', 'Minimal'].forEach((n) => ok(Object.values(L.PALETTES).some((p) => p.name === n), `theme named ${n}`));
 L.PALETTE_IDS.filter((p) => p !== 'default').forEach((p) => ok(L.PALETTES[p].light && L.PALETTES[p].dark, `${p} has light + dark`));
 eq(L.BG_IDS, ['default', 'clouds', 'mountains', 'ocean', 'forest', 'aurora', 'sunset', 'plain'], 'backgrounds');
 
