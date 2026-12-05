@@ -1,10 +1,10 @@
 /* ==========================================================================
-   DAYMATE — in-app notification rules (pure, testable)
+   Orvane — in-app notification rules (pure, testable)
 
    This mirrors the SQL function due_notification_candidates() so that the
    in-app notification centre and the server's push notifications agree and
    share the same dedupe keys (the same alert is never created twice).
-   It only fills the in-app centre while DAYMATE is open. Phone (push)
+   It only fills the in-app centre while Orvane is open. Phone (push)
    notifications are scheduled and sent by the server, never by browser timers.
    ========================================================================== */
 export const CATCHUP_MIN = 120;      // same window the server uses

@@ -1,10 +1,10 @@
 /* ==========================================================================
-   DAYMATE — Weather
+   Orvane — Weather
    • Home-screen weather card (tap for the full forecast)
    • One place that owns the weather location: current location (with permission) or a postcode / town
    • Data: Open-Meteo (free, no key). Postcodes: postcodes.io (free, UK). Towns: Open-Meteo geocoding.
    • Fetches at most once every 30 minutes (and only while the app is visible); results are cached on the device.
-   • Signed-in people also have their (rounded) location saved to their account so Daymate AI can answer weather questions.
+   • Signed-in people also have their (rounded) location saved to their account so Orvane AI can answer weather questions.
    ========================================================================== */
 import { session } from './session.js';
 import { getPref, setPref } from './prefs.js';
@@ -143,7 +143,7 @@ export function useCurrentLocation() {
     (pos) => { st.busy = false; setLocation({ name: 'Current location', lat: r2(pos.coords.latitude), lon: r2(pos.coords.longitude), mode: 'auto' }); },
     (err) => {
       st.busy = false; st.denied = err && err.code === 1;
-      st.msg = st.denied ? 'Location is blocked for DAYMATE. You can allow it in your phone or browser settings, or enter a postcode or town instead.' : 'Couldn’t get your location. Try again, or enter a postcode or town.';
+      st.msg = st.denied ? 'Location is blocked for Orvane. You can allow it in your phone or browser settings, or enter a postcode or town instead.' : 'Couldn’t get your location. Try again, or enter a postcode or town.';
       redraw();
     },
     { enableHighAccuracy: false, timeout: 10000, maximumAge: 10 * 60 * 1000 });
@@ -177,7 +177,7 @@ function cardHtml() {
   const j = st.data;
   if (!st.loc) {
     return `<div class="card wxcard wxcard--empty"><span class="wxcard__ico">${wxIcon(2)}</span>
-      <div class="wxcard__txt"><strong>See today’s weather</strong><small>${esc(st.msg || 'Add your location to see it here and let Daymate AI plan around it.')}</small></div>
+      <div class="wxcard__txt"><strong>See today’s weather</strong><small>${esc(st.msg || 'Add your location to see it here and let Orvane AI plan around it.')}</small></div>
       <div class="wxcard__btns"><button type="button" class="btn btn--primary btn--sm" data-action="weather-locate">Use my location</button><button type="button" class="btn btn--ghost btn--sm" data-action="weather-settings">Enter a postcode</button></div></div>`;
   }
   if (!j && st.status === 'loading') return `<div class="card wxcard wxcard--loading" aria-busy="true" role="status"><span class="wxcard__skel"></span><div class="wxcard__txt"><i class="skel skel--a"></i><i class="skel skel--b"></i></div></div>`;

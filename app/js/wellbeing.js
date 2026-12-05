@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Wellbeing (Stage 7)
+   Orvane — Wellbeing (Stage 7)
    Daily mood, water, sleep, simple habits and personal notes, plus a look back over 7 or 30 days.
    Local-first like everything else; saved to the user's own account rows only.
    Deliberately plain: no scores, no targets imposed, no advice. Not a medical tool.
@@ -105,7 +105,7 @@ export function initWellbeing(DM) {
       ${historyHtml()}
       <section class="section" aria-labelledby="wb-h-notes"><div class="section__head"><h2 id="wb-h-notes">Notes</h2><button type="button" class="chip-btn" data-action="wb-note-new">${icon('plus')}Add</button></div>${noteList}</section>
       <div class="wb-foot"><button type="button" class="chip-btn" data-action="wb-targets">${icon('sliders')}Targets</button>
-        <p class="fine">Just for you: private to your account and never sent to Daymate AI. DAYMATE doesn’t give medical advice and isn’t a medical tool.</p></div>
+        <p class="fine">Just for you: private to your account and never sent to Orvane AI. Orvane doesn’t give medical advice and isn’t a medical tool.</p></div>
     </div>`;
   }
   DM.registerRoute('wellbeing', { render });

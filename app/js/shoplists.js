@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Saved shopping lists (reusable templates)
+   Orvane — Saved shopping lists (reusable templates)
    A "Saved lists" section inside the Shopping sheet, plus an editor sheet. Everything goes through the normal Store
    (local-first, synced as the `shoplists` collection) and adds to the active list with the normal `shopping` records, so
    nothing about the existing shopping list changes. Adding a saved list NEVER removes, clears or overwrites what's there.

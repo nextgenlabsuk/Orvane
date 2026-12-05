@@ -1,12 +1,12 @@
 /* ==========================================================================
-   DAYMATE — service-worker.js (Part 2: offline shell + Web Push)
+   Orvane — service-worker.js (Part 2: offline shell + Web Push)
    Offline-capable app shell. All paths are relative so it works on GitHub
    Pages project sites (https://user.github.io/repo/).
 
    IMPORTANT: bump VERSION every time you deploy changed files. That creates
    a fresh cache and tells installed copies of the app that an update exists.
    ========================================================================== */
-const VERSION = 'v0.22.8';
+const VERSION = 'v0.23.0';
 const CACHE = `daymate-app-${VERSION}`;
 
 const APP_SHELL = [
@@ -59,8 +59,8 @@ const APP_SHELL = [
   './js/sync.js',
   './manifest.json',
   './assets/logo-mark.svg',
-  './assets/brand/daymate-logo-dark.svg',
-  './assets/brand/daymate-logo-light.svg',
+  './assets/brand/orvane-logo-dark.svg',
+  './assets/brand/orvane-logo-light.svg',
   './icons/icon.svg',
   './icons/favicon.svg',
   './icons/icon-192.png',
@@ -131,7 +131,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data ? event.data.text() : '' }; }
-  const title = String(data.title || 'DAYMATE').slice(0, 120);
+  const title = String(data.title || 'Orvane').slice(0, 120);
   const options = {
     body: String(data.body || '').slice(0, 240),
     tag: data.tag || undefined,

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — Planner (Day · Week · Month)
+   Orvane — Planner (Day · Week · Month)
 
    One screen over the SAME tasks and reminders as Home — no second data
    store. Appointments and important dates are reminders of type "event".

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAYMATE — advertising for FREE accounts only
+   Orvane — advertising for FREE accounts only
 
    • Premium accounts never see an advert and nothing from an ad network is ever
      requested for them. While a signed-in person's plan is still loading, no ad is shown.
@@ -7,7 +7,7 @@
      no fake adverts.
    • Ad cookies need the person's OK (a card in the ad space, not a pop-up). "No thanks"
      means the ad network is never contacted. They can change their mind in Settings.
-   • Only non-personalised ads are requested. DAYMATE sends the ad network nothing about
+   • Only non-personalised ads are requested. Orvane sends the ad network nothing about
      tasks, memories, names or emails.
    • Ads sit at the bottom of Home, Planner and More — never over a form, the assistant,
      a sheet, or a button. Each ad is loaded once, not on every screen refresh.
@@ -58,7 +58,7 @@ export function initAds(DM) {
   function consentCard() {
     return `<p class="ad-slot__label">Advertisement</p>
       <div class="ad-consent">
-        <p><strong>Adverts keep DAYMATE free.</strong> Allow ad cookies to see non-personalised ads. Nothing from your planner is shared. Premium removes ads completely.</p>
+        <p><strong>Adverts keep Orvane free.</strong> Allow ad cookies to see non-personalised ads. Nothing from your planner is shared. Premium removes ads completely.</p>
         <div class="ad-consent__btns">
           <button type="button" class="btn btn--primary" data-ads-choice="allow">Allow ads</button>
           <button type="button" class="btn btn--ghost" data-ads-choice="deny">No thanks</button>

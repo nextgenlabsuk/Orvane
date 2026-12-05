@@ -1,7 +1,7 @@
 /* ==========================================================================
-   DAYMATE — Home dashboard extras
+   Orvane — Home dashboard extras
    Adds the three things the Home screen was missing, using the same Store as everything else:
-     • "Ask Daymate AI" bar (opens the floating assistant)
+     • "Ask Orvane AI" bar (opens the floating assistant)
      • Today's schedule (a timeline of what's on today, with "next up")
      • Shopping list overview
    ========================================================================== */
@@ -19,7 +19,7 @@ export function initDashboard(DM) {
 
   const ask = document.createElement('button');
   ask.type = 'button'; ask.className = 'askbar'; ask.dataset.action = 'open-ai';
-  ask.innerHTML = `<span class="askbar__icon">${icon('sparkles')}</span><span class="askbar__text">Ask Daymate AI…<small>“Plan my day” · “Add dentist Friday 2pm” · “Add milk to my list”</small></span><span class="askbar__go">${icon('chevron')}</span>`;
+  ask.innerHTML = `<span class="askbar__icon">${icon('sparkles')}</span><span class="askbar__text">Ask Orvane AI…<small>“Plan my day” · “Add dentist Friday 2pm” · “Add milk to my list”</small></span><span class="askbar__go">${icon('chevron')}</span>`;
   quick.after(ask);
 
   const sched = document.createElement('section');
@@ -54,7 +54,7 @@ export function initDashboard(DM) {
               <span class="timeline__txt"><strong>${esc(i.title)}</strong><small>${i.type === 'task' ? 'Task' : esc(kindLabel(i.type))}${n === nextIdx ? ' · Next up' : ''}</small></span></span>
             ${i.type === 'event' ? locHtml(i.location) + DM.helpers.apptHtml(i) : ''}
           </li>`).join('')}</ol>${items.length > SCHED_MAX[sizeOf('schedule')] ? `<a class="link-btn" href="#/planner">${plural(items.length - SCHED_MAX[sizeOf('schedule')], 'more', 'more')} today</a>` : ''}`
-      : `<div class="card mini-empty"><span class="mini-empty__ico">${icon('calendar-check')}</span><div><strong>Nothing scheduled today</strong><p>Enjoy the space, or ask Daymate AI to help plan your day.</p></div></div>`;
+      : `<div class="card mini-empty"><span class="mini-empty__ico">${icon('calendar-check')}</span><div><strong>Nothing scheduled today</strong><p>Enjoy the space, or ask Orvane AI to help plan your day.</p></div></div>`;
     sched.innerHTML = `<div class="section__head"><h2 id="schedHeading">Today’s schedule</h2><a class="chip-btn" href="#/planner">${icon('calendar')}Planner</a></div>${body}`;
   }
 
@@ -67,7 +67,7 @@ export function initDashboard(DM) {
       ? `<ul class="shopmini">${left.slice(0, SHOP_MAX[sizeOf('shopping')]).map((i) => `<li>${icon('basket')}<span>${esc(i.name)}</span>${i.quantity ? `<em class="shopmini__qty">${esc(i.quantity)}</em>` : ''}</li>`).join('')}</ul>
          ${left.length > SHOP_MAX[sizeOf('shopping')] ? `<p class="shopmini__more">${SHOP_MAX[sizeOf('shopping')] ? '+ ' : ''}${plural(left.length - SHOP_MAX[sizeOf('shopping')], 'more item', 'more items')}</p>` : ''}
          <div class="shopmini__bar" role="img" aria-label="${pct}% ticked off"><i style="width:${pct}%"></i></div>`
-      : `<p class="shopmini__empty">${all.length ? 'Everything’s ticked off. Nice.' : 'Your list is empty. Say “add milk and bread to my shopping list” to Daymate AI.'}</p>`;
+      : `<p class="shopmini__empty">${all.length ? 'Everything’s ticked off. Nice.' : 'Your list is empty. Say “add milk and bread to my shopping list” to Orvane AI.'}</p>`;
     shop.innerHTML = `<div class="section__head"><h2 id="shopHeading">Shopping list</h2><button type="button" class="chip-btn" data-action="open-shopping">${icon('basket')}${left.length ? plural(left.length, 'to buy', 'to buy') : 'Open'}</button></div>
       <button type="button" class="card shopmini__card" data-action="open-shopping" aria-label="Open shopping list">${body}</button>`;
   }
