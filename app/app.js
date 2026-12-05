@@ -44,7 +44,7 @@
   const APP = {
     name: 'DAYMATE',
     tagline: 'Your Life, Better Organised.',
-    version: '0.22.6',
+    version: '0.22.7',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -771,8 +771,8 @@
 
     function close(id) {
       const el = document.getElementById(id);
-      if (!el || el.hidden || !stack.includes(id)) return;
-      stack.splice(stack.lastIndexOf(id), 1);
+      if (!el || el.hidden) return;
+      const at = stack.lastIndexOf(id); if (at >= 0) stack.splice(at, 1);       // even if it somehow isn't tracked, it still closes
       el.dispatchEvent(new CustomEvent('modal:close'));
       el.classList.remove('is-open');
       el.classList.add('is-closing');
@@ -1662,14 +1662,34 @@
     Modal.close('m-settings');
     UI.toast('All data erased');
     ui.welcomed = false;
-    setTimeout(maybeWelcome, 600);
+    setTimeout(() => maybeWelcome(), 600);
   }
 
-  function maybeWelcome() {
-    if (Store.state.settings.onboarded || ui.welcomed) return;
+  /** The name question has ONE owner: the saved profile (Store.settings.name, synced to profiles.display_name).
+   *  It is asked only when there is genuinely no saved name, only after the account's own data has been loaded
+   *  (so a Home Screen install, a new device or a refresh can never look like a brand-new person), and at most once. */
+  function welcomeDecision() {
+    const s = Store.state.settings;
+    if (ui.welcomed || s.onboarded) return 'never';
+    if (s.name) { Store.setSettings({ onboarded: true }); return 'never'; }     // a name is already saved: nothing to ask
+    if (document.querySelector('.modal:not([hidden])')) return 'wait';          // never on top of another sheet
     const gate = document.getElementById('authGate');
-    if (gate && !gate.hidden) { setTimeout(maybeWelcome, 700); return; }      // the log-in page comes first
+    if (gate && !gate.hidden) return 'wait';                                    // the log-in page comes first
+    if (Account.configured) {
+      if (!Account.authResolved) return 'wait';
+      if (Account.user) {
+        if (Account.syncState === 'syncing') return 'wait';                     // the saved profile is still on its way
+        if (Account.syncState !== 'synced') return 'never';                     // offline / error: we can't tell, so don't ask this time
+      }
+    }
+    return 'ask';
+  }
+  function maybeWelcome(tries = 0) {
+    const d = welcomeDecision();
+    if (d === 'wait') { if (tries < 80) setTimeout(() => maybeWelcome(tries + 1), 700); return; }
+    if (d !== 'ask') return;
     ui.welcomed = true;
+    Store.setSettings({ onboarded: true });             // mark it NOW: whatever happens next (skip, close, failed save, refresh) it never comes back
     $('#welcomeName').value = '';
     Modal.open('m-welcome', { focus: '#welcomeName' });
   }
@@ -1732,7 +1752,19 @@
     if (!intent || Date.now() - (intent.ts || 0) > 60 * 60 * 1000) { try { localStorage.removeItem('daymate:intent'); } catch (_) { /* ignore */ } return; }
     const clear = (k) => { try { const cur = JSON.parse(localStorage.getItem('daymate:intent') || '{}'); delete cur[k]; Object.keys(cur).some((x) => x !== 'ts') ? localStorage.setItem('daymate:intent', JSON.stringify(cur)) : localStorage.removeItem('daymate:intent'); } catch (_) { /* ignore */ } };
     if (intent.mode && Account.user) clear('mode');                 // already signed in: a stale "sign up" hint must not linger
-    if (intent.install) { clear('install'); if (!isStandalone()) setTimeout(openInstallHelp, 700); }
+    if (intent.install) {
+      clear('install');
+      // The website's "Add to Home Screen" button asked for the steps. Show them once, never on top of the log-in page or another sheet.
+      if (!isStandalone()) {
+        let tries = 0;
+        const t = setInterval(() => {
+          if (++tries > 240) { clearInterval(t); return; }
+          const gate = document.getElementById('authGate');
+          if ((gate && !gate.hidden) || document.querySelector('.modal:not([hidden])')) return;
+          clearInterval(t); openInstallHelp();
+        }, 500);
+      }
+    }
     if (intent.upgrade) {
       let tries = 0;
       const t = setInterval(() => {
@@ -1883,11 +1915,9 @@
 
     $('#welcomeForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      Store.setSettings({ name: cleanText($('#welcomeName').value, 30), onboarded: true });
+      const typed = cleanText($('#welcomeName').value, 30);
+      if (typed) Store.setSettings({ name: typed, onboarded: true });         // never replace a saved name with nothing
       Modal.close('m-welcome');
-    });
-    $('#m-welcome').addEventListener('modal:close', () => {
-      if (!Store.state.settings.onboarded) Store.setSettings({ onboarded: true });
     });
 
     ['#quickAddInput', '#shoppingInput', '#taskTitle', '#reminderTitle'].forEach((sel) => {
@@ -2007,7 +2037,7 @@
     ui.sig = timeSignature();
     setInterval(tickCheck, 30000);
     registerServiceWorker();
-    setTimeout(maybeWelcome, 450);
+    setTimeout(() => maybeWelcome(), 450);
     setTimeout(runIntents, 900);
     exposeBridge();
   }

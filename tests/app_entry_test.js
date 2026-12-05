@@ -79,16 +79,19 @@ const FAKE_PROMPT = () => { window.__prompted = 0; setTimeout(() => { const e = 
 
   // ---- ?install ----
   { const { ctx, page } = await open(browser, base + '?install=1', { ua: IOS });
-    ok('?install=1 opens the install steps, even before logging in', await page.isVisible('#m-install'));
+    ok('?install=1 while signed out: the log-in page only, the steps do NOT sit on top of it', await page.isVisible('#m-auth') && !(await page.isVisible('#m-install'))); await ctx.close(); }
+  const settleWelcome = async (page) => { await page.waitForTimeout(2500); if (await page.isVisible('#m-welcome')) { await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); } await page.waitForTimeout(3500); };
+  { const { ctx, page } = await open(browser, base + '?install=1', { ua: IOS, signedIn: true }); await settleWelcome(page);
+    ok('?install=1 once signed in: opens the install steps (after any welcome step)', await page.isVisible('#m-install'));
     const t = await page.textContent('#installBody'); ok('iPhone steps: Safari, Share, Add to Home Screen, Open as Web App', ['Safari', 'Share', 'Add to Home Screen', 'Open as Web App'].every((x) => t.includes(x)));
     ok('steps carry icons (visual instructions)', (await page.$$('#installBody .inst__ic svg')).length >= 4); await ctx.close(); }
   { const { ctx, page } = await open(browser, base + '?install=1', { standalone: true });
     ok('already installed: ?install=1 does nothing', !(await page.isVisible('#m-install'))); await ctx.close(); }
-  { const { ctx, page } = await open(browser, base + '?install=1', { extra: FAKE_PROMPT });
+  { const { ctx, page } = await open(browser, base + '?install=1', { extra: FAKE_PROMPT, signedIn: true }); await settleWelcome(page);
     ok('Chrome with an install prompt available: the steps offer "Install DAYMATE now"', await page.isVisible('#m-install') && await page.isVisible('#installBody [data-action=install-app]'));
     await page.click('#installBody [data-action=install-app]'); await page.waitForTimeout(300);
     ok('…and it calls the browser install prompt', (await page.evaluate(() => window.__prompted)) === 1); await ctx.close(); }
-  { const { ctx, page } = await open(browser, base + '?install=1', { ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36' });
+  { const { ctx, page } = await open(browser, base + '?install=1', { signedIn: true, ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36' }); await settleWelcome(page);
     const t = await page.textContent('#installBody'); ok('Android steps mention the Chrome menu and Install app', /menu/.test(t) && /Install app/.test(t)); await ctx.close(); }
 
   // ---- the discreet install prompt ----

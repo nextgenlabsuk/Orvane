@@ -306,6 +306,7 @@ export function initAuth(DM) {
     gateEl.hidden = !up;
     const app = $('#app'); if (app) app.inert = up;
     document.documentElement.classList.toggle('is-gated', up);
+    if (up) { for (const id of ['m-install', 'm-welcome']) { const m = document.getElementById(id); if (m && !m.hidden) Modal.close(id); } }     // nothing else may sit on top of (or be left behind by) the log-in page
     if (!up) { gate.opened = false; return; }
     $('#gateActions').hidden = phase !== 'login';
     $('#gateRetry').hidden = phase !== 'offline';
