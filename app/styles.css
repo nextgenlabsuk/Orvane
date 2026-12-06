@@ -1899,3 +1899,17 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 /* Settings rows can never push the page sideways (a long theme name used to widen the grid track) */
 .rows { grid-template-columns: minmax(0, 1fr); }
 .rows > * { min-width: 0; }
+
+/* Polish C2: roomier spacing, calmer cards, softer icons (appended; nothing removed) */
+.main { padding-left: 22px; padding-right: 22px; }
+.section { margin-top: 32px; }
+.section__head { margin-bottom: 14px; }
+.card { border-radius: 26px; }
+.row { padding: 15px 16px; gap: 15px; }
+.row + .row { margin-top: 12px; }
+.task { padding: 14px 10px 14px 18px; }
+.qa { padding: 17px 4px 14px; gap: 10px; }
+.icon { stroke-width: 1.75; }
+.nav__item .icon { stroke-width: 1.7; }
+.card, .row, .qa, .task, .up { transition-property: transform, border-color, box-shadow, background; }
+@media (prefers-reduced-motion: reduce) { .card, .row, .qa, .task, .up { transition: none; } }
