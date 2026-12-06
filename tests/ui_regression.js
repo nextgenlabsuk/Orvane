@@ -17,7 +17,7 @@ const results = []; const ok = (n, c, d = '') => { results.push([n, !!c, d]); };
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   let askedPermission = false;
-  await page.addInitScript(() => { window.__permAsked = false; const N = window.Notification; if (N) { const orig = N.requestPermission; N.requestPermission = function () { window.__permAsked = true; return orig.apply(this, arguments); }; } });
+  await page.addInitScript(() => { try { localStorage.setItem('daymate:getting-started', '{"dismissed":true}'); } catch (_) {} window.__permAsked = false; const N = window.Notification; if (N) { const orig = N.requestPermission; N.requestPermission = function () { window.__permAsked = true; return orig.apply(this, arguments); }; } });
 
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
   await page.waitForTimeout(700);
@@ -121,8 +121,8 @@ const results = []; const ok = (n, c, d = '') => { results.push([n, !!c, d]); };
   ok('alerts are not re-created after clearing (dedupe)', (await page.evaluate(() => window.DAYMATE.Store.state.notifications.length)) === before);
 
   // Notification settings + permission rules
-  await page.goto(base + '#/more'); await page.waitForTimeout(300);
-  await page.click('[data-action=open-notify-prefs]'); await page.waitForTimeout(500);
+  await page.goto(base + '#/more/notifications'); await page.waitForTimeout(300);
+  await page.click('.sp-page [data-action=open-notify-prefs], #view-more [data-action=open-notify-prefs]'); await page.waitForTimeout(500);
   const body = await page.textContent('#notifyBody');
   ok('signed-out: push panel asks to sign in (no permission prompt)', body.includes('Sign in to get phone notifications') || body.includes('Not set up yet'));
   ok('permission still not requested', !(await page.evaluate(() => window.__permAsked)));

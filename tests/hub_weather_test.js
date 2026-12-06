@@ -17,7 +17,7 @@ async function boot(browser, { geo = true, forecast = true, vp = { width: 390, h
   await ctx.route(/api\.open-meteo\.com/, (r) => { hits.forecast++; hits.urls.push(r.request().url()); return forecast ? r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }) : r.abort(); });
   await ctx.route(/api\.postcodes\.io/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { outcode: 'LS6', admin_district: 'Manchester', country: 'England', latitude: 53.8123, longitude: -1.5791 } }) }));
   await ctx.route(/geocoding-api\.open-meteo\.com/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ results: [{ name: 'York', admin1: 'England', country: 'United Kingdom', latitude: 53.96, longitude: -1.08 }] }) }));
-  await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('daymate:getting-started', '{"dismissed":true}'); localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
   await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500);

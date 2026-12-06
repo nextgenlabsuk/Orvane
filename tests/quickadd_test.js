@@ -30,14 +30,14 @@ const closeAll = async (page) => { await page.keyboard.press('Escape'); await pa
   for (const theme of ['dark', 'light']) for (const w of [320, 390, 430]) {
     const { ctx, page, errors } = await boot(browser, base, { width: w, height: 800 }, theme); const tag = `${theme} ${w}px`;
     const fab = await rect(page, '#qaFab'), nav = await rect(page, '#nav');
-    ok(`${tag}: centred horizontally`, Math.abs(fab.cx - w / 2) <= 1, JSON.stringify(fab));
-    ok(`${tag}: floats above nav, clear gap`, fab.b <= nav.y - 4 && nav.y - fab.b < 40, `fabBottom=${fab.b} navTop=${nav.y}`);
+    ok(`${tag}: sits at the right edge, level with the nav`, Math.abs(fab.r - (w - 12)) <= 1 && Math.abs(fab.b - nav.b) <= 10, JSON.stringify(fab));
+    ok(`${tag}: beside the nav, never over it`, fab.x >= nav.r + 4, `fabBottom=${fab.b} navTop=${nav.y}`);
     ok(`${tag}: touch target >= 48px`, fab.w >= 48 && fab.h >= 48);
     ok(`${tag}: not inside the nav element`, await page.evaluate(() => !document.getElementById('nav').contains(document.getElementById('qaFab'))));
     const ai = await page.evaluate(() => { const a = document.getElementById('aiFab'); if (!a || a.hidden) return null; const r = a.getBoundingClientRect(); return { x: r.x, r: r.right, y: r.y, b: r.bottom }; });
     ok(`${tag}: does not overlap AI button`, !ai || ai.x >= fab.r || ai.r <= fab.x || ai.y >= fab.b || ai.b <= fab.y, JSON.stringify(ai));
     ok(`${tag}: nav unchanged`, (await page.$$eval('.nav__item span', (n) => n.map((x) => x.textContent))).join('|') === 'Home|Planner|Wellbeing|Household|Settings');
-    ok(`${tag}: content padding clears the button`, await page.evaluate(() => { const s = document.querySelector('.shell'); const pb = parseFloat(getComputedStyle(s).paddingBottom); const nav = document.getElementById('nav').getBoundingClientRect(); return pb >= (innerHeight - nav.y) + 60; }));
+    ok(`${tag}: content padding clears the button`, await page.evaluate(() => { const s = document.querySelector('.shell'); const pb = parseFloat(getComputedStyle(s).paddingBottom); const nav = document.getElementById('nav').getBoundingClientRect(); return pb >= (innerHeight - nav.y) + 20; }));
     if (theme === 'dark' && w === 390) {
       ok('safe-area inset is used for the offset', fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8').includes('.qa-fab {') && /\.qa-fab \{[^}]*var\(--safe-b\)/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')));
       ok('accessible name + dialog popup', await page.evaluate(() => { const f = document.getElementById('qaFab'); return f.getAttribute('aria-label') === 'Quick add' && f.getAttribute('aria-haspopup') === 'dialog' && f.tagName === 'BUTTON'; }));
@@ -98,7 +98,7 @@ const closeAll = async (page) => { await page.keyboard.press('Escape'); await pa
   {
     const { ctx, page, errors } = await boot(browser, base, { width: 1280, height: 800 }, 'dark');
     const fab = await rect(page, '#qaFab'); const exp = 256 + (1280 - 256) / 2;
-    ok('desktop: centred over the content area', Math.abs(fab.cx - exp) <= 2, `cx=${fab.cx} expected≈${exp}`);
+    ok('desktop: bottom-right of the screen (Ask Orvane sits beside it)', Math.abs(fab.r - (1280 - 28)) <= 2, `right=${fab.r}`);
     ok('desktop: sits near the bottom, inside the viewport', fab.b <= 800 && fab.b > 700);
     await page.click('#qaFab'); await page.waitForTimeout(450); ok('desktop: opens the sheet', await page.isVisible('#m-quickadd'));
     ok('desktop: no page errors', errors.length === 0, errors.join('; '));

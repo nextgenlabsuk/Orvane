@@ -10,7 +10,7 @@ const PALS = ['default', 'ocean', 'midnight', 'sunset', 'forest', 'lavender', 'r
 async function boot(browser, base, o = {}) {
   const ctx = await browser.newContext({ viewport: o.vp || { width: 390, height: 844 }, hasTouch: !!o.touch, colorScheme: o.scheme || 'light' });
   const reqs = []; await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication|open-meteo|postcodes\.io/, (r) => r.abort());
-  await ctx.addInitScript((t) => { try { localStorage.setItem('daymate:consent', '{"analytics":false}'); if (t && !sessionStorage.getItem('seeded')) { localStorage.setItem('daymate:theme', t); sessionStorage.setItem('seeded', '1'); } } catch (_) {} }, o.theme);
+  await ctx.addInitScript((t) => { try { localStorage.setItem('daymate:getting-started', '{"dismissed":true}'); localStorage.setItem('daymate:consent', '{"analytics":false}'); if (t && !sessionStorage.getItem('seeded')) { localStorage.setItem('daymate:theme', t); sessionStorage.setItem('seeded', '1'); } } catch (_) {} }, o.theme);
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('request', (r) => reqs.push(r.url()));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
   await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(700);

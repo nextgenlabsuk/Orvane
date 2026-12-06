@@ -56,6 +56,7 @@ const DENTAL = (d) => P({ kind: 'event', title: 'Dental Appointment', date: d, t
   location: 'Unit 4 Example Court, High Street, Manchester, M1 1AA', phone: '0161 496 0123', parking: 'No onsite parking. Nearby parking is available at Market Square Car Park Car Park, Example Court, Exampleton, Manchester, M1 1AA.', note: 'Orthodontic appointment.', category: 'personal' });
 const appts = (page) => state(page, 'reminders').then((r) => r.filter((x) => x.kind === 'event'));
 
+const openAiFromQuickAdd = async (page) => { await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { const t = [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)); t.click(); }); };
 (async () => {
   await new Promise((r) => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
@@ -63,7 +64,7 @@ const appts = (page) => state(page, 'reminders').then((r) => r.filter((x) => x.k
     let { ctx, page, errors } = await boot(browser, { scheme }); const tag = scheme;
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base }).catch(() => {});
     const ids = await seed(page);
-    await page.tap('#aiFab'); await page.waitForSelector('#aiSheet.is-open'); await page.waitForTimeout(400);
+    await openAiFromQuickAdd(page); await page.waitForSelector('#aiSheet.is-open'); await page.waitForTimeout(400);
 
     // 1) the dental example: structured preview, nothing saved yet
     const before = (await appts(page)).length;
@@ -126,7 +127,7 @@ const appts = (page) => state(page, 'reminders').then((r) => r.filter((x) => x.k
 
     // 6) simple title+time appointment: unchanged behaviour (added straight away, no preview)
     await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(250);
-    await page.tap('#aiFab'); await page.waitForSelector('#aiSheet.is-open'); await page.waitForTimeout(400);
+    await openAiFromQuickAdd(page); await page.waitForSelector('#aiSheet.is-open'); await page.waitForTimeout(400);
     await reply(page, { reply: 'Done.', proposals: [P({ kind: 'event', title: 'Haircut', date: ids.d2, time: '10:00' })] });
     await ask(page, 'haircut friday 10');
     ok(`${tag}: simple appointment still added immediately`, (await appts(page)).some((x) => x.title === 'Haircut' && x.time === '10:00' && !x.phone && !x.location));

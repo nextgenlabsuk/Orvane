@@ -58,6 +58,7 @@ const tap = async (page, sel) => { await page.click(sel); await page.waitForTime
 const hh = (page) => page.evaluate(() => DAYMATE.Store.state.household.map((x) => ({ ...x })));
 const target = (id, kind, title, date = null) => ({ id, kind, title, date, time: null });
 
+const openAiFromQuickAdd = async (page) => { await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { const t = [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)); t.click(); }); };
 (async () => {
   await new Promise((r) => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
@@ -66,7 +67,7 @@ const target = (id, kind, title, date = null) => ({ id, kind, title, date, time:
     const { ctx, page, errors } = await boot(browser, { width: w });
     const ids = await seed(page); const today = ids.t0;
     await page.evaluate(() => { const S = DAYMATE.Store; S.add('household', { kind: 'note', title: 'Bin day', text: 'Thursday', createdAt: '' }); S.add('wellbeing', { kind: 'habit_def', day: new Date().toLocaleDateString('en-CA'), ref: '', value: 1, text: 'Go for a walk' }); });
-    await page.tap('#aiFab'); await page.waitForSelector('#aiSheet.is-open'); await page.waitForTimeout(450);
+    await openAiFromQuickAdd(page); await page.waitForSelector('#aiSheet.is-open'); await page.waitForTimeout(450);
     const q = async (text, proposals, replyText = 'Done.') => { await reply(page, { reply: replyText, proposals }); await ask(page, text); };
 
     /* ---- shopping: quantities and aisles ---- */
