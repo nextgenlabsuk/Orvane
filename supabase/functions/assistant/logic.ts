@@ -304,6 +304,8 @@ export function dayOfMonthDate(text: string | undefined, today: string): string 
   }
   return found.size === 1 ? [...found][0] : null;
 }
+/** "3rd floor", "2nd time": an ordinal that is not a day of the month, taken out before looking for "the 18th". */
+export const noOrdinalNouns = (t: string | undefined): string => (t ?? "").replace(/\b\d{1,2}(?:st|nd|rd|th)\s+(?:floor|time|place|row|year|grade|class|attempt|gear|half|quarter|series|round)\b/gi, " ");
 /** "from tomorrow to Tuesday", "from today to tomorrow": where an item is going is the day written after "to". Returns it only when the "to ..." parts name exactly one day. */
 export function destinationDay(text: string | undefined, today: string): string | null {
   if (!text) return null;
@@ -587,7 +589,7 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
     // fill it in ourselves - only when exactly one day is named, and never over a clash / past-date / explicit-date question.
     let filled = false;
     if (!date && !passed && (!question || /^which (day|date)\b/i.test(question))) {
-      const rel = relativeDate(source, today) ?? (datesInText(source ?? "").length || relativeDate(source, today) !== null ? null : relativeDate(earlier, today));
+      const rel = relativeDate(source, today) ?? (datesInText(source ?? "").length ? null : (dayOfMonthDate(noOrdinalNouns(source), today) ?? relativeDate(earlier, today)));
       if (rel && rel >= today && rel <= addDays(today, 3660)) { date = rel; question = null; filled = true; }
     }
     if (!date && !question && kind !== "chore") question = "Which day should this be on?";

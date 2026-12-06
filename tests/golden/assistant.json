@@ -894,6 +894,44 @@
         ]
       },
       "safety": false
+    },
+    {
+      "name": "'on the 18th' with no month is the next 18th",
+      "message": "Sam breaks up from school on the 18th for Christmas holiday",
+      "raw": [
+        {
+          "op": "add",
+          "kind": "event",
+          "title": "Sam breaks up from school",
+          "date": null
+        }
+      ],
+      "expect": {
+        "count": 1,
+        "dates": [
+          "2026-12-18"
+        ]
+      },
+      "safety": false
+    },
+    {
+      "name": "'3rd floor' is not a day",
+      "message": "meeting on the 3rd floor",
+      "raw": [
+        {
+          "op": "add",
+          "kind": "task",
+          "title": "Meeting",
+          "date": null
+        }
+      ],
+      "expect": {
+        "count": 1,
+        "asks": [
+          true
+        ]
+      },
+      "safety": false
     }
   ]
 }

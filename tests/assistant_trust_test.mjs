@@ -80,4 +80,9 @@ t('multi-move grouped, needs tap', many.length === 2 && many.every((p) => p.requ
 t('multi-move warns about repeats', /repeat/.test(warn));
 t('single move not grouped', T.groupMoves(one) === '' && one[0].group === '');
 
+const mkU = (o) => ({ op: 'add', kind: 'event', title: 'Sam', date: null, needs_clarification: 'Which day should this be on?', ...o });
+t('undated add says nothing is added yet', T.undatedNote([mkU({})]).includes('Nothing is added yet'));
+t('dated add: no note', T.undatedNote([mkU({ date: '2026-12-18', needs_clarification: null })]) === '');
+t('shopping: no note', T.undatedNote([mkU({ kind: 'shopping' })]) === '');
+
 console.log(bad ? `${bad} FAILED of ${n}` : `${n}/${n} passed`); process.exit(bad ? 1 : 0);
