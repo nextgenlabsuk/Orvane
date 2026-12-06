@@ -855,6 +855,45 @@
         ]
       },
       "safety": false
+    },
+    {
+      "name": "from tomorrow to Tuesday: the day after 'to' is where it goes",
+      "message": "move test from tomorrow to Friday",
+      "raw": [
+        {
+          "op": "update",
+          "ref": "t91"
+        }
+      ],
+      "expect": {
+        "count": 1,
+        "dates": [
+          "2026-11-27"
+        ]
+      },
+      "safety": false
+    },
+    {
+      "name": "two moves: from Monday to Friday",
+      "message": "move test and test1 from Wednesday to Friday",
+      "raw": [
+        {
+          "op": "update",
+          "ref": "t91"
+        },
+        {
+          "op": "update",
+          "ref": "t92"
+        }
+      ],
+      "expect": {
+        "count": 2,
+        "dates": [
+          "2026-11-27",
+          "2026-11-27"
+        ]
+      },
+      "safety": false
     }
   ]
 }

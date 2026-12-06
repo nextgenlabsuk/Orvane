@@ -304,10 +304,22 @@ export function dayOfMonthDate(text: string | undefined, today: string): string 
   }
   return found.size === 1 ? [...found][0] : null;
 }
+/** "from tomorrow to Tuesday", "from today to tomorrow": where an item is going is the day written after "to". Returns it only when the "to ..." parts name exactly one day. */
+export function destinationDay(text: string | undefined, today: string): string | null {
+  if (!text) return null;
+  const parts = text.split(/\b(?:to|until|onto|into)\b/i).slice(1);
+  const days = new Set<string>();
+  for (const part of parts) {
+    const d = dayOfMonthDate(part, today) ?? relativeDate(part, today);
+    if (d) days.add(d);
+  }
+  return days.size === 1 ? [...days][0] : null;
+}
 /** The one day the person wrote for a move, most specific first: a full date, then "Monday 14th", then "tomorrow" / "next Monday". */
 export function writtenDay(source: string | undefined, today: string): string | null {
   const ft = dateFromText(source, today);
   if (ft.status === "ok") return ft.date;
+  const dest = destinationDay(source, today); if (dest) return dest;
   if (!datesInText(source ?? "").length) { const dm = dayOfMonthDate(source, today); if (dm) return dm; }
   return relativeDate(source, today);
 }
