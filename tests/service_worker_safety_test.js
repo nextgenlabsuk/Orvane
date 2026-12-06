@@ -35,7 +35,7 @@ const server = http.createServer((req, res) => {
 
 const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 10000) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (_) { /* page may be reloading */ } await sleep(150); } return false; }
+async function until(fn, ms = 20000) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (_) { /* page may be reloading */ } await sleep(150); } return false; }
 
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/`;
@@ -50,6 +50,11 @@ async function until(fn, ms = 10000) { const t = Date.now(); while (Date.now() -
   });
   // the page reloads itself after an update, which can interrupt a read: wait and try again
   const state = async () => { for (let i = 0; i < 20; i++) { try { await page.waitForFunction(() => window.DAYMATE, null, { timeout: 5000 }); return await stateOnce(); } catch (_) { await sleep(250); } } return stateOnce(); };
+  // wait for an install attempt to finish (it can take a while on a busy machine) instead of guessing a delay
+  // an extra update check can start on its own (for example when the page reloads); wait until the server has been quiet before changing what it serves
+  const traffic = () => (hits['/service-worker.js'] || 0) + (hits['/app.js'] || 0) + (hits['/js/planner.js'] || 0);
+  const idle = async () => { let last = -1; let still = 0; for (let i = 0; i < 100 && still < 8; i++) { await sleep(200); const t = traffic(); const busy = (await state()).installing; still = t === last && !busy ? still + 1 : 0; last = t; } };
+  const settled = async () => { await until(async () => (await state()).installing, 3000); await until(async () => !(await state()).installing, 30000); await idle(); };
   const checkForUpdate = () => page.evaluate(async () => { const reg = await navigator.serviceWorker.getRegistration(); try { await reg.update(); } catch (_) {} });
   const cachedAppBuild = (cacheName) => page.evaluate(async (n) => { const c = await caches.open(n); const r = await c.match('./app.js'); return r ? ((await r.text()).match(/__BUILD='([^']+)'/) || [])[1] : null; }, cacheName);
 
@@ -88,17 +93,17 @@ async function until(fn, ms = 10000) { const t = Date.now(); while (Date.now() -
 
   // ---- 5. a release with a missing file must not install --------------------------------------------------------
   const C = '9.9.10'; release = { build: C, appBuild: null, missing: ['/js/planner.js'] };
-  await checkForUpdate(); await page.waitForTimeout(2500);
+  await checkForUpdate(); await settled();
   s = await state();
   ok('missing file: the broken release does not install', !s.waiting && !s.installing && !s.caches.includes(`daymate-app-v${C}`), JSON.stringify(s));
   ok('missing file: the working version is still in charge', s.build === B, String(s.build));
   await ctx.setOffline(true); await page.reload(); await page.waitForFunction(() => window.DAYMATE, null, { timeout: 8000 });
   ok('missing file: the app still works offline afterwards', (await state()).build === B);
-  await ctx.setOffline(false);
+  await ctx.setOffline(false); await idle();
 
   // ---- 6. a half-published release (new worker, old app.js) must not install ------------------------------------
   const D = '9.9.11'; release = { build: D, appBuild: B, missing: [] };
-  await checkForUpdate(); await page.waitForTimeout(2500);
+  await checkForUpdate(); await settled();
   s = await state();
   ok('half-published release: not installed, no cache left behind', !s.waiting && !s.installing && !s.caches.includes(`daymate-app-v${D}`), JSON.stringify(s));
   ok('half-published release: the working version is still in charge', s.build === B);
