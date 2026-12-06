@@ -31,6 +31,21 @@ export function amountMap(items) {
   return m;
 }
 
+/** A repeating bill's next payment is a new reminder, so it has no amount of its own. Until you give it one, it copies the amount from the latest earlier payment of the same bill (same name, same repeat). */
+export function inheritAmounts(reminders, amounts) {
+  const out = new Map(amounts);
+  const bills = (reminders || []).filter((r) => r && r.kind === 'bill' && r.date && ['weekly', 'monthly', 'yearly'].includes(r.repeat));
+  for (const b of bills) {
+    if (out.has(b.id)) continue;
+    let best = null;
+    for (const o of bills) {
+      if (o.id === b.id || o.title !== b.title || o.repeat !== b.repeat || o.date >= b.date) continue;
+      const a = out.get(o.id); if (a && (!best || o.date > best.date)) best = { date: o.date, pence: a.pence };
+    }
+    if (best) out.set(b.id, { recId: null, pence: best.pence, inherited: true });
+  }
+  return out;
+}
 const pad = (n) => String(n).padStart(2, '0');
 const toStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return toStr(new Date(y, m - 1, d + n)); };
@@ -60,13 +75,12 @@ export function monthSummary(reminders, amounts, today) {
     open++; if (a) toPay += a.pence; else missing++;
   };
   for (const b of reminders || []) {
-    if (!b || b.kind !== 'bill' || !b.date || ['weekly', 'monthly', 'yearly'].includes(b.repeat)) continue;   // repeating bills are handled below
+    if (!b || b.kind !== 'bill' || !b.date) continue;
     const inMonth = b.date.slice(0, 7) === month;
     if (!inMonth && !(!b.done && b.date < today)) continue;      // overdue bills from earlier months still count
     count(b, b.done);
   }
-  // Repeating bills: every payment that falls this month. Only the first one carries the "paid" tick, later ones are still to pay.
-  for (const { bill, date } of billsInMonth((reminders || []).filter((r) => ['weekly', 'monthly', 'yearly'].includes(r && r.repeat)), month)) count(bill, bill.done && date === bill.date);
+  for (const p of billsInMonth(reminders, month)) if (p.projected) count(p.bill, false);   // repeats not created yet
   return { toPay, paid, missing, open };
 }
 export function dueLabel(date, today) {
@@ -142,13 +156,17 @@ export function nextPay(items, today) {
   return best;
 }
 /** The month at a glance: money in, bills out, spending out, and what is left. Spending only counts when `withSpending` (Premium logs it). */
-/** Bill payments that fall in a month (YYYY-MM): one-off bills dated in it, plus every occurrence of a weekly / monthly / yearly bill that has started by then. */
+/** Bill payments that fall in a month (YYYY-MM). Real bills dated in it, plus payments of a weekly / monthly / yearly bill that Orvane has not created yet:
+ *  finishing a repeating bill creates the next one, so only the newest bill of each series is projected forward (flagged `projected`). */
 export function billsInMonth(reminders, ym) {
-  const out = [], last = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+  const out = [], last = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate(), series = new Map();
   for (const b of reminders || []) {
     if (!b || b.kind !== 'bill' || !b.date) continue;
-    if (!['weekly', 'monthly', 'yearly'].includes(b.repeat)) { if (b.date.slice(0, 7) === ym) out.push({ bill: b, date: b.date }); continue; }
-    for (let d = 1; d <= last; d++) { const day = `${ym}-${String(d).padStart(2, '0')}`; if (occursOn(b.date, b.repeat, day)) out.push({ bill: b, date: day }); }
+    if (b.date.slice(0, 7) === ym) out.push({ bill: b, date: b.date, projected: false });
+    if (['weekly', 'monthly', 'yearly'].includes(b.repeat)) { const k = `${b.title}|${b.repeat}`; const cur = series.get(k); if (!cur || b.date > cur.date) series.set(k, b); }
+  }
+  for (const L of series.values()) {
+    for (let d = 1; d <= last; d++) { const day = `${ym}-${String(d).padStart(2, '0')}`; if (day > L.date && occursOn(L.date, L.repeat, day)) out.push({ bill: L, date: day, projected: true }); }
   }
   return out;
 }
