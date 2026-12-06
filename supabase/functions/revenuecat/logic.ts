@@ -1,4 +1,4 @@
-// DAYMATE — pure RevenueCat → entitlement logic (no network, fully unit-tested).
+// Orvane — pure RevenueCat → entitlement logic (no network, fully unit-tested).
 export type Update = {
   plan: "free" | "premium";
   status: "active" | "trialing" | "past_due" | "canceled";
@@ -28,7 +28,7 @@ export function decide(ev: Record<string, unknown>, opts: { entitlementId: strin
   if (type === "TEST") return { action: "ignore", reason: "test event" };
   if (ev.environment === "SANDBOX" && !opts.allowSandbox) return { action: "ignore", reason: "sandbox events disabled" };
   const userId = pickUserId(ev);
-  if (!userId) return { action: "ignore", reason: "no DAYMATE user id on event" };
+  if (!userId) return { action: "ignore", reason: "no Orvane user id on event" };
   const ids = Array.isArray(ev.entitlement_ids) ? (ev.entitlement_ids as unknown[]) : null;
   if (ids && ids.length && !ids.includes(opts.entitlementId)) return { action: "ignore", reason: "different entitlement" };
   const eventMs = typeof ev.event_timestamp_ms === "number" ? ev.event_timestamp_ms : now;
