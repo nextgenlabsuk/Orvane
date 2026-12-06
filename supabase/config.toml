@@ -1,4 +1,4 @@
-# Supabase CLI config (only the parts DAYMATE needs).
+# Supabase CLI config (only the parts Orvane needs).
 # The scheduler calls this function with a shared secret header instead of a
 # user JWT, so JWT verification is switched off for it. The function itself
 # rejects any request without the correct x-cron-secret.

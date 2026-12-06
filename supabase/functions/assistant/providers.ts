@@ -1,4 +1,4 @@
-// DAYMATE assistant — AI provider adapters.
+// Orvane assistant — AI provider adapters.
 // The rest of the app only ever talks to `complete()`. To switch provider, change the
 // AI_PROVIDER / AI_MODEL / AI_API_KEY secrets — no app code changes.
 //   gemini            (default)  secret GEMINI_API_KEY or AI_API_KEY

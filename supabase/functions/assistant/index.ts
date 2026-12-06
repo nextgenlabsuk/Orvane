@@ -1,4 +1,4 @@
-// DAYMATE — Edge Function: assistant
+// Orvane — Edge Function: assistant
 // POST { message, conversationId? }  (JWT required; the person is identified from the token, never from the body)
 // Secrets: GEMINI_API_KEY (or AI_API_KEY) · optional AI_PROVIDER, AI_MODEL, AI_BASE_URL
 // Injected by Supabase: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY

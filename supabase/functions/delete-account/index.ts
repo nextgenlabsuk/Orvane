@@ -1,4 +1,4 @@
-// DAYMATE — permanently delete the signed-in user's account.
+// Orvane — permanently delete the signed-in user's account.
 // Deleting the auth user cascades to every table (all foreign keys are ON DELETE CASCADE).
 //
 // SAFETY: an account is never deleted while a subscription could still charge the person.
