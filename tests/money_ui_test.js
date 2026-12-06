@@ -1,0 +1,74 @@
+// Money (bills) UI. Run: node tests/money_ui_test.js
+const { chromium } = require('playwright');
+const http = require('http'); const fs = require('fs'); const path = require('path');
+const ROOT = path.resolve(__dirname, '..', 'app');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
+const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : '  <- ' + d}`); };
+(async () => {
+  await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication/, (r) => r.abort());
+  await ctx.route(/open-meteo|postcodes\.io/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); localStorage.setItem('daymate:theme', 'dark'); } catch (_) {} });
+  const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
+  await page.evaluate(() => { DAYMATE.Store.setSettings({ name: 'Alex', onboarded: true }); const g = document.getElementById('authGate'); const st = document.createElement('style'); st.textContent = '#authGate{display:none!important}'; document.head.appendChild(st); setInterval(() => { const a = document.getElementById('app'); if (a) a.inert = false; }, 50); }); await page.waitForTimeout(500);
+  const go = async (h) => { await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(500); };
+  const day = (n) => page.evaluate((n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, n);
+
+  await go('#/money');
+  ok('empty state with Add a bill', /No bills yet/.test(await page.textContent('#view-money')) && !!(await page.$('[data-action="mn-new"]')));
+  ok('summary starts at £0.00', (await page.textContent('#view-money .mn-sum')).includes('£0.00'));
+
+  // seed bills through the real Store
+  const [d1, d2, d3] = [await day(-2), await day(3), await day(20)];
+  await page.evaluate(([a, b, c]) => { const S = DAYMATE.Store; S.add('reminders', { title: 'Rent', kind: 'bill', date: a, time: '', note: '', category: 'bills', repeat: '', important: false });
+    S.add('reminders', { title: 'Energy', kind: 'bill', date: b, time: '', note: '', category: 'bills', repeat: '', important: false });
+    S.add('reminders', { title: 'Phone', kind: 'bill', date: c, time: '', note: '', category: 'bills', repeat: '', important: false });
+    S.add('reminders', { title: 'Call mum', kind: 'reminder', date: b, time: '', note: '', category: 'personal', repeat: '', important: false }); }, [d1, d2, d3]);
+  await go('#/money');
+  const txt = await page.textContent('#view-money');
+  ok('three bills shown, the plain reminder is not', /Rent/.test(txt) && /Energy/.test(txt) && /Phone/.test(txt) && !/Call mum/.test(txt));
+  ok('Overdue group holds Rent', /Overdue/.test(txt) && /2 days overdue/.test(txt));
+  ok('Due in the next 7 days holds Energy', /Due in the next 7 days/.test(txt) && /Due in 3 days/.test(txt));
+  ok('Later group holds Phone', /Later/.test(txt));
+
+  // amount
+  await page.click('.mn-row:has-text("Energy") [data-action="mn-amount"]'); await page.waitForSelector('#m-money.is-open');
+  await page.fill('#mnAmount', 'abc'); await page.click('#mnForm button[type=submit]');
+  ok('bad amount is refused with a message', /Enter an amount/.test(await page.textContent('#mnAmountError')));
+  await page.fill('#mnAmount', '120.5'); await page.click('#mnForm button[type=submit]'); await page.waitForTimeout(400);
+  ok('amount shows on the bill as £120.50', /£120\.50/.test(await page.textContent('.mn-row:has-text("Energy")')));
+  const rec = await page.evaluate(() => DAYMATE.Store.state.household.filter((h) => h.kind === 'amount').map((h) => h.pence));
+  ok('stored as pence in a household amount record', rec.length === 1 && rec[0] === 12050, JSON.stringify(rec));
+  ok('household page data is not polluted (amount kind hidden from notes/dates/chores)', await page.evaluate(() => { const S = DAYMATE.Store.state.household; return S.filter((h) => ['note', 'date', 'chore'].includes(h.kind)).length === 0; }));
+  ok('summary: £120.50 still to pay, 2 bills have no amount', /£120\.50/.test(await page.textContent('.mn-sum')) && /2 have no amount yet/.test(await page.textContent('.mn-sum')), await page.textContent('.mn-sum'));
+
+  // change then remove
+  await page.click('.mn-row:has-text("Energy") [data-action="mn-amount"]'); await page.waitForSelector('#m-money.is-open');
+  ok('editing shows the existing amount', (await page.inputValue('#mnAmount')) === '120.50');
+  await page.fill('#mnAmount', '99'); await page.click('#mnForm button[type=submit]'); await page.waitForTimeout(300);
+  ok('amount updated in place (still one record)', await page.evaluate(() => { const a = DAYMATE.Store.state.household.filter((h) => h.kind === 'amount'); return a.length === 1 && a[0].pence === 9900; }));
+
+  // paid
+  await page.click('.mn-row:has-text("Energy") [data-action="toggle-reminder"]'); await page.waitForTimeout(500);
+  ok('ticking a bill moves it to Paid recently', /Paid recently/.test(await page.textContent('#view-money')) && /Paid so far[\s\S]*£99\.00/.test(await page.textContent('.mn-sum')), await page.textContent('.mn-sum'));
+  await page.click('.mn-row:has-text("Energy") [data-action="mn-amount"]'); await page.waitForSelector('#m-money.is-open');
+  await page.click('#mnClear'); await page.waitForTimeout(300);
+  ok('Remove clears the amount', await page.evaluate(() => DAYMATE.Store.state.household.filter((h) => h.kind === 'amount').length === 0));
+
+  // add a bill opens the reminder sheet set to Bill
+  await page.click('[data-action="mn-new"]'); await page.waitForSelector('#m-reminder.is-open');
+  ok('Add a bill opens the form with Bill selected', await page.evaluate(() => document.querySelector('#reminderForm input[name=kind]:checked').value === 'bill'));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+
+  // backup includes amounts, planner unaffected
+  ok('amount records are part of the backup snapshot', await page.evaluate(() => { DAYMATE.Store.add('household', { kind: 'amount', title: 'x', text: '', pence: 5 }); return JSON.stringify(DAYMATE.Store.snapshot()).includes('"pence":5'); }));
+  ok('no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  ok('no page errors', errors.length === 0, errors.join('|'));
+  await browser.close(); server.close();
+  const bad = results.filter((x) => !x).length; console.log(`\n${results.length - bad}/${results.length} passed`); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

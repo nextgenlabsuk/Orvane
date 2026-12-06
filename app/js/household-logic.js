@@ -6,7 +6,7 @@
      chore  label = title, value = JSON {e: every, u: due, l: last done, x: done(1), t: note}
    ========================================================================== */
 
-export const KINDS = ['note', 'date', 'chore'];
+export const KINDS = ['note', 'date', 'chore', 'amount'];
 export const DATE_REPEATS = [['', 'Doesn’t repeat'], ['yearly', 'Every year'], ['monthly', 'Every month']];
 export const CHORE_EVERY = [['', 'Just once'], ['daily', 'Every day'], ['weekly', 'Every week'], ['fortnightly', 'Every 2 weeks'], ['monthly', 'Every month']];
 export const NOTE_STARTERS = ['Bin day', 'Wifi', 'Meter readings', 'Handy numbers'];
@@ -32,6 +32,7 @@ const clean = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]
 /* ---- storage form ⇄ cloud row ---- */
 export function encode(item) {
   if (item.kind === 'note') return clean(item.text, LIMITS.value);
+  if (item.kind === 'amount') return JSON.stringify({ a: Number.isInteger(item.pence) ? item.pence : 0 });   // a bill's amount in pence; the title is the bill's id
   const o = item.kind === 'date'
     ? { d: item.date || '', r: item.repeat || '' }
     : { e: item.every || '', u: item.due || '', l: item.lastDone || '', x: item.done ? 1 : 0 };
@@ -42,6 +43,7 @@ export function encode(item) {
 }
 export function decode(kind, value) {
   if (kind === 'note') return { text: clean(value, LIMITS.value) };
+  if (kind === 'amount') { try { const j = JSON.parse(value); return { pence: Number.isInteger(j && j.a) && j.a >= 0 && j.a <= 99999999 ? j.a : 0 }; } catch (_) { return { pence: 0 }; } }
   let o = {};
   try { const j = JSON.parse(value); if (j && typeof j === 'object') o = j; } catch (_) { /* a hand-edited row: show it as a note rather than lose it */ return { text: clean(value, 300) }; }
   const text = clean(o.t, 300);
@@ -53,6 +55,7 @@ export function normalise(raw) {
   if (!raw || typeof raw !== 'object' || !KINDS.includes(raw.kind)) return null;
   const title = clean(raw.title, LIMITS.title).replace(/\n/g, ' ');
   if (!title) return null;
+  if (raw.kind === 'amount') return Number.isInteger(raw.pence) && raw.pence >= 0 && raw.pence <= 99999999 ? { kind: 'amount', title, text: '', pence: raw.pence } : null;
   const rec = { kind: raw.kind, title, text: clean(raw.text, raw.kind === 'note' ? LIMITS.value : 300) };
   if (raw.kind === 'date') { rec.date = isDate(raw.date) ? raw.date : ''; rec.repeat = ['yearly', 'monthly'].includes(raw.repeat) ? raw.repeat : ''; if (!rec.date) return null; }
   if (raw.kind === 'chore') {
