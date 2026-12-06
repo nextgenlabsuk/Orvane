@@ -2015,3 +2015,10 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 }
 @keyframes orb-pulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .orb__glow { animation: none; } .orb__item, .orb__btn, .orb__cur, .orb__x, .orb__scrim { transition: none !important; } }
+
+/* Share with a partner (Settings) */
+.share__code { margin: 4px 0 8px; padding: 12px 14px; text-align: center; font: 700 1.5rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em; border-radius: var(--r-md, 14px); background: var(--surface-2, rgba(127,127,127,.12)); user-select: all; -webkit-user-select: all; }
+.share__join { margin-top: 8px; }
+.share__joinrow { display: flex; gap: 8px; align-items: stretch; }
+.share__joinrow .input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.08em; }
+.share__msg { margin: 6px 2px 0; min-height: 1.2em; font-size: 0.85rem; color: var(--text-2, inherit); }
