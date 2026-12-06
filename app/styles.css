@@ -1951,3 +1951,22 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-cat--over .mn-bar i { background: var(--high, #ff6b86); }
 .mn-cat__left { font-size: 12.5px; color: var(--muted); }
 .mn-amt--static { cursor: default; display: inline-flex; align-items: center; }
+
+/* Money: overview + income */
+.mn-hero { text-align: center; padding: 22px 18px; margin-top: 12px; }
+.mn-hero small { display: block; color: var(--muted); font-size: 13px; }
+.mn-hero__big { display: block; margin: 6px 0 4px; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--low, #4fd6a0); }
+.mn-hero--neg .mn-hero__big { color: var(--high, #ff6b86); }
+.mn-ov { margin-top: 12px; padding: 6px 18px; }
+.mn-ov__list { list-style: none; margin: 0; padding: 0; }
+.mn-ov__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.mn-ov__row small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.mn-ov__row strong { font-size: 17px; font-weight: 750; white-space: nowrap; }
+.mn-in strong { color: var(--low, #4fd6a0); }
+.mn-ov__total { border-bottom: 0; font-weight: 750; }
+.mn-ov__total strong { font-size: 20px; }
+.mn-amt--in { color: var(--low, #4fd6a0); }
+.mn-actions--two { gap: 10px; }
+.mn-lock--slim { margin-top: 12px; padding: 16px; }
+.mn-pro { font-size: 12px; margin-left: 2px; }
+.mn-tab { padding: 0 4px; font-size: 14px; }

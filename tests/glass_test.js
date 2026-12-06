@@ -56,7 +56,7 @@ async function boot(browser, vp, theme, extra = {}) {
     await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(250);
     ok('More has a Money row', !!(await page.$('#view-more a[href="#/money"]')));
     await page.click('#view-more a[href="#/money"]'); await page.waitForTimeout(250);
-    ok('Money screen still renders its content', /Your bills, in one calm place/.test(await page.textContent('#view-money')) && !!(await page.$('#view-money .mn-sum')));
+    ok('Money screen still renders its content', (await page.$$('#view-money .mn-tab')).length === 4 && !!(await page.$('#view-money .mn-hero')));
     ok('Money highlights More in the nav', (await page.getAttribute('.nav__item[data-route="more"]', 'aria-current')) === 'page');
     await page.click('.nav__item[data-route="wellbeing"]'); await page.waitForTimeout(250);
     ok('Wellbeing opens as the real check-in screen (Stage 7)', /Wellbeing/.test(await page.textContent('#hdTitle')) && /How are you today/.test(await page.textContent('#view-wellbeing')) && !/Coming in a future update/.test(await page.textContent('#view-wellbeing')));

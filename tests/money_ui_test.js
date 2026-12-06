@@ -20,6 +20,8 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   const day = (n) => page.evaluate((n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, n);
 
   await go('#/money');
+  ok('Overview is the first tab, with the sections', /Add your pay and your bills/.test(await page.textContent('#view-money')) && (await page.$$('#view-money .mn-tab')).length === 4);
+  await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(300);
   ok('empty state with Add a bill', /No bills yet/.test(await page.textContent('#view-money')) && !!(await page.$('[data-action="mn-new"]')));
   ok('summary starts at £0.00', (await page.textContent('#view-money .mn-sum')).includes('£0.00'));
 
@@ -29,7 +31,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
     S.add('reminders', { title: 'Energy', kind: 'bill', date: b, time: '', note: '', category: 'bills', repeat: '', important: false });
     S.add('reminders', { title: 'Phone', kind: 'bill', date: c, time: '', note: '', category: 'bills', repeat: '', important: false });
     S.add('reminders', { title: 'Call mum', kind: 'reminder', date: b, time: '', note: '', category: 'personal', repeat: '', important: false }); }, [d1, d2, d3]);
-  await go('#/money');
+  await go('#/money'); await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(300);
   const txt = await page.textContent('#view-money');
   ok('three bills shown, the plain reminder is not', /Rent/.test(txt) && /Energy/.test(txt) && /Phone/.test(txt) && !/Call mum/.test(txt));
   ok('Overdue group holds Rent', /Overdue/.test(txt) && /2 days overdue/.test(txt));
@@ -65,6 +67,30 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('Add a bill opens the form with Bill selected', await page.evaluate(() => document.querySelector('#reminderForm input[name=kind]:checked').value === 'bill'));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 
+  // ---- Income + Overview (free) ----
+  await page.click('[data-action="mn-tab"][data-tab="income"]'); await page.waitForTimeout(300);
+  ok('income tab: empty state', /No pay added yet/.test(await page.textContent('#view-money')));
+  await page.click('[data-action="mn-income-new"]'); await page.waitForSelector('#m-income.is-open');
+  await page.click('#mnIcForm button[type=submit]');
+  ok('income needs a name', /Give it a name/.test(await page.textContent('#mnIcError')));
+  await page.fill('#mnIcName', 'Wages'); await page.fill('#mnIcAmount', 'nope'); await page.click('#mnIcForm button[type=submit]');
+  ok('income needs a real amount', /Enter an amount/.test(await page.textContent('#mnIcError')));
+  const dayInMonth = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-28`; });
+  await page.fill('#mnIcAmount', '1450'); await page.selectOption('#mnIcFreq', 'monthly'); await page.fill('#mnIcDate', dayInMonth); await page.click('#mnIcForm button[type=submit]'); await page.waitForTimeout(500);
+  ok('income saved: listed and landing this month', /Wages/.test(await page.textContent('#view-money')) && /\+£1,450\.00/.test(await page.textContent('#view-money')) && /Landing in/.test(await page.textContent('#view-money')), (await page.textContent('#view-money')).slice(0, 160));
+  ok('stored in household data as an income record, hidden from notes/dates/chores', await page.evaluate(() => { const h = DAYMATE.Store.state.household; return h.some((x) => x.kind === 'income' && x.pence === 145000) && !h.some((x) => ['note', 'date', 'chore'].includes(x.kind)); }));
+  await page.click('[data-action="mn-tab"][data-tab="overview"]'); await page.waitForTimeout(300);
+  const ov = await page.textContent('#view-money');
+  ok('overview (free): money in £1,450, bills subtracted, "Left after bills"', /Left after bills|Short by/.test(ov) && /\+£1,450\.00/.test(ov) && /Bills/.test(ov) && !/Spending/.test(ov) && !!(await page.$('#view-money [data-action="open-premium"]')), ov.slice(0, 220));
+  ok('overview (free): left = 1450 - bills with amounts (Rent/Phone have none here, Energy removed) so £1,450.00', /£1,450\.00/.test(await page.textContent('.mn-hero')), await page.textContent('.mn-hero'));
+  await page.click('[data-action="mn-tab"][data-tab="income"]'); await page.waitForTimeout(300);
+  await page.click('.mn-row:has-text("Wages") [data-action="mn-income-edit"]'); await page.waitForSelector('#m-income.is-open');
+  ok('editing income shows saved values', (await page.inputValue('#mnIcName')) === 'Wages' && (await page.inputValue('#mnIcAmount')) === '1450.00');
+  await page.fill('#mnIcAmount', '1500'); await page.click('#mnIcForm button[type=submit]'); await page.waitForTimeout(400);
+  ok('income updated in place', await page.evaluate(() => { const a = DAYMATE.Store.state.household.filter((x) => x.kind === 'income'); return a.length === 1 && a[0].pence === 150000; }));
+  await page.click('[data-action="mn-tab"][data-tab="overview"]'); await page.waitForTimeout(300);
+  ok('overview follows the edit (£1,500.00 left after bills)', /£1,500\.00/.test(await page.textContent('.mn-hero')));
+
   // ---- Budget tab ----
   await page.click('[data-action="mn-tab"][data-tab="budget"]'); await page.waitForTimeout(400);
   ok('free plan: budget tab shows the Premium teaser, no inputs', /Budget with Premium/.test(await page.textContent('#view-money')) && !(await page.$('[data-action="mn-spend-new"]')) && !!(await page.$('#view-money [data-action="open-premium"]')));
@@ -92,6 +118,11 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('previous month is empty and separate', /Nothing logged for this month yet/.test(await page.textContent('#view-money')));
   await page.click('[data-action="mn-month"][data-n="1"]'); await page.waitForTimeout(300);
   ok('spending records live in household data and stay out of notes/chores', await page.evaluate(() => DAYMATE.Store.state.household.filter((h) => ['note', 'date', 'chore'].includes(h.kind)).length === 0 && DAYMATE.Store.state.household.some((h) => h.kind === 'spend') && DAYMATE.Store.state.household.some((h) => h.kind === 'budget')));
+  await page.click('[data-action="mn-tab"][data-tab="overview"]'); await page.waitForTimeout(300);
+  ok('overview (Premium): spending is subtracted, label says "end of the month"', /Left at the end of the month/.test(await page.textContent('.mn-hero')) && /Spending/.test(await page.textContent('#view-money')) && !(await page.$('#view-money [data-action="open-premium"]')));
+  await page.click('[data-action="mn-tab"][data-tab="income"]'); await page.waitForTimeout(300);
+  await page.click('.mn-row:has-text("Wages") [data-action="mn-income-edit"]'); await page.waitForSelector('#m-income.is-open'); await page.click('#mnIcDelete'); await page.waitForTimeout(400);
+  ok('deleting pay removes it', await page.evaluate(() => DAYMATE.Store.state.household.filter((x) => x.kind === 'income').length === 0));
   await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(300);
   ok('back to Bills tab', /Add a bill/.test(await page.textContent('#view-money')));
 

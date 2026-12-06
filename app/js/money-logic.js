@@ -102,3 +102,47 @@ export function budgetSummary(items, reminders, amounts, ym) {
   const totalLimit = rows.reduce((n, r) => n + r.limit, 0), totalSpent = rows.reduce((n, r) => n + r.spent, 0);
   return { rows, totalLimit, totalSpent, left: totalLimit - totalSpent };
 }
+
+/* ---------------- Income (free): pay days, and the month at a glance ---------------- */
+export const INCOME_FREQS = [['monthly', 'Every month'], ['fourweekly', 'Every 4 weeks'], ['fortnightly', 'Every 2 weeks'], ['weekly', 'Every week'], ['once', 'Just once']];
+export const freqLabel = (f) => (INCOME_FREQS.find(([k]) => k === f) || INCOME_FREQS[0])[1];
+const dim = (y, m) => new Date(y, m, 0).getDate();
+const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return { y, m, d }; };
+/** The dates in month ym (YYYY-MM) on which this income lands. A monthly pay on the 31st lands on the last day of shorter months. Nothing before the first pay date. */
+export function incomeDatesInMonth(inc, ym) {
+  if (!inc || !inc.date) return [];
+  const [y, m] = ym.split('-').map(Number), a = parse(inc.date), last = dim(y, m);
+  const first = `${ym}-01`, end = `${ym}-${pad(last)}`;
+  if (inc.freq === 'once') return inc.date.slice(0, 7) === ym ? [inc.date] : [];
+  if (inc.freq === 'monthly') {
+    const d = `${ym}-${pad(Math.min(a.d, last))}`;
+    return d >= inc.date ? [d] : [];
+  }
+  const step = inc.freq === 'weekly' ? 7 : inc.freq === 'fortnightly' ? 14 : 28, out = [];
+  let d = inc.date;
+  if (d < first) { const gap = daysBetween(d, first); d = addDays(d, Math.ceil(gap / step) * step); }
+  for (; d <= end; d = addDays(d, step)) if (d >= first && d >= inc.date) out.push(d);
+  return out;
+}
+/** Every pay that lands in the month, with its date, for the list. */
+export function incomeInMonth(items, ym) {
+  const out = [];
+  for (const i of items || []) if (i && i.kind === 'income') for (const d of incomeDatesInMonth(i, ym)) out.push({ id: i.id, title: i.title, pence: i.pence, date: d, freq: i.freq });
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+}
+/** The next pay on or after `today` (any income), or null. */
+export function nextPay(items, today) {
+  let best = null;
+  for (const ym of [today.slice(0, 7), shiftMonth(today.slice(0, 7), 1)])
+    for (const p of incomeInMonth(items, ym)) if (p.date >= today && (!best || p.date < best.date)) best = p;
+  return best;
+}
+/** The month at a glance: money in, bills out, spending out, and what is left. Spending only counts when `withSpending` (Premium logs it). */
+export function monthOverview(items, reminders, amounts, ym, withSpending) {
+  const income = incomeInMonth(items, ym), incomeTotal = income.reduce((n, p) => n + p.pence, 0);
+  let bills = 0, billsMissing = 0, billCount = 0;
+  for (const b of reminders || []) if (b && b.kind === 'bill' && b.date && b.date.slice(0, 7) === ym) { billCount++; const a = amounts && amounts.get(b.id); if (a) bills += a.pence; else billsMissing++; }
+  const spending = withSpending ? spendInMonth(items, ym).reduce((n, e) => n + e.pence, 0) : 0;
+  const leftAfterBills = incomeTotal - bills, left = leftAfterBills - spending;
+  return { incomeTotal, incomeCount: income.length, bills, billsMissing, billCount, spending, leftAfterBills, left };
+}

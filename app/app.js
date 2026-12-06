@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.26.9',
+    version: '0.26.10',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -452,10 +452,11 @@
       if (Array.isArray(raw.household)) {
         const every = ['', 'daily', 'weekly', 'fortnightly', 'monthly'];
         raw.household.forEach((h) => {
-          if (!h || typeof h !== 'object' || !['note', 'date', 'chore', 'amount', 'budget', 'spend'].includes(h.kind)) return;
+          if (!h || typeof h !== 'object' || !['note', 'date', 'chore', 'amount', 'budget', 'spend', 'income'].includes(h.kind)) return;
           const title = cleanText(h.title, 80);
           if (!title) return;
           const rec = { id: id(h.id), kind: h.kind, title, text: cleanMultiline(h.text, h.kind === 'note' ? 500 : 300), createdAt: stamp(h.createdAt), updatedAt: stamp(h.updatedAt) };
+          if (h.kind === 'income') { if (!Number.isInteger(h.pence) || h.pence < 1 || h.pence > 99999999 || !isValidDate(h.date)) return; rec.pence = h.pence; rec.text = ''; rec.date = h.date; rec.freq = ['monthly', 'fourweekly', 'fortnightly', 'weekly', 'once'].includes(h.freq) ? h.freq : 'monthly'; }
           if (h.kind === 'amount' || h.kind === 'budget' || h.kind === 'spend') {
             if (!Number.isInteger(h.pence) || h.pence < 0 || h.pence > 99999999) return; rec.pence = h.pence; rec.text = '';
             if (h.kind === 'budget' && !['food', 'bills', 'transport', 'home', 'kids', 'fun', 'health', 'other'].includes(rec.title)) return;
