@@ -2,7 +2,7 @@
 // POST { message, conversationId? }  (JWT required; the person is identified from the token, never from the body)
 // Secrets: GEMINI_API_KEY (or AI_API_KEY) · optional AI_PROVIDER, AI_MODEL, AI_BASE_URL
 // Injected by Supabase: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
-import { countRaw, droppedNote, trimmedNote, fitContext, outputTokensFor, groupMoves, appendNotes } from "./trust.ts";
+import { countRaw, droppedNote, trimmedNote, fitContext, outputTokensFor, groupMoves, appendNotes, undatedNote } from "./trust.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getProvider, ProviderError } from "./providers.ts";
 import {
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
   } catch (_) { /* diagnostics only */ }
 
   const moveWarn = groupMoves(proposals);
-  const reply = appendNotes(baseReply, [droppedNote(countRaw(parsed?.proposals), proposals.length), moveWarn, fitted.trimmed ? trimmedNote(fitted.daysSeen) : ""]);
+  const reply = appendNotes(baseReply, [droppedNote(countRaw(parsed?.proposals), proposals.length), moveWarn, undatedNote(proposals), fitted.trimmed ? trimmedNote(fitted.daysSeen) : ""]);
 
   // Diagnostics (no personal text): which appointment fields the model returned vs what survived. Shows in the function logs.
   try {

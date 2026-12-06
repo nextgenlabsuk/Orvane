@@ -12,6 +12,13 @@ export function droppedNote(rawCount: number, kept: number): string {
   return n === 1 ? "I couldn’t apply 1 of those." : `I couldn’t apply ${n} of those.`;
 }
 
+/** The reply may say "I've added it" while the card is still waiting for a day. Say plainly that nothing has been added yet. */
+export function undatedNote(proposals: Proposal[]): string {
+  const open = proposals.filter((p) => p.op === "add" && !p.date && p.needs_clarification && !["shopping", "home_note"].includes(p.kind));
+  if (!open.length) return "";
+  return open.length === 1 ? `Nothing is added yet: I need a day for \u201c${open[0].title}\u201d. Pick one on the card and tap Add.` : `Nothing is added yet: I need a day for ${open.length} of these. Pick one on each card and tap Add.`;
+}
+
 /** Note for when the planner context was cut to fit the input budget. */
 export function trimmedNote(daysSeen: number): string {
   return `I could only see the next ${daysSeen} day${daysSeen === 1 ? "" : "s"} of your planner for this one.`;
