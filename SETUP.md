@@ -94,12 +94,24 @@ Use `plan = 'free'` to revert. The browser cannot do this itself (tested). Free 
 Add a webhook Edge Function that verifies Stripe's signature and writes `entitlements` (`plan`, `status`, `current_period_end`, `stripe_customer_id`, `source = 'stripe'`) with the service role. No app code changes: the app and the SQL functions already read from that table.
 
 ## Running the tests
+One command runs everything (about 55 test files):
 ```bash
-node tests/schedule_parity_test.mjs        # no dependencies
-node tests/ui_regression.js                # needs Playwright
-node tests/sync_migration_test.js          # needs Playwright
-# Database: run supabase/tests/rls_and_scheduling_test.sql on a SCRATCH Postgres only (see the file header)
+npm install                       # once: installs Playwright (the only dev tool)
+npx playwright install chromium  # once: downloads the test browser
+npm test                          # runs every test; exit code 0 only if ALL pass
 ```
+Useful variations: `node tests/run-all.mjs --only planner,sync` (just those), `--logic-only` (quick, no browser), `--list`, `--jobs 2`, `--real-clock`.
+- The clock is frozen at **Wed 2 Dec 2026, 12:00 (UK)** for every test (`tests/lib/clock.js`), so results never depend on the time of day or today's date. Time still flows from there.
+- A test fails if it exits non-zero, times out, or prints a failure line. Output for each file is saved in `tests/.logs/`.
+- GitHub runs the same command on every pull request (`.github/workflows/test.yml`).
+- `tests/release_guard_test.mjs` checks the app version matches the service worker, that every file the app needs is in the offline list, and (in CI) that a pull request changing `app/` also changes the version.
+- **Not run by `npm test`:** `supabase/tests/*.sql` need a scratch Postgres (see the file headers).
+
+## Releasing safely (service worker)
+- Bump the version in **both** `app/app.js` (`version`) and `app/service-worker.js` (`VERSION`) whenever anything under `app/` changes. The guard test fails if they differ, and CI fails if you forget to bump.
+- Add every new file the app loads to `APP_SHELL` in `app/service-worker.js` (the guard test tells you which).
+- Each version has its own cache and runs only from it. A new version installs all-or-nothing, refuses to install if a file is missing or `app.js` isn't the same version (a half-finished deploy), and waits for the person to tap Update. Tests: `tests/service_worker_safety_test.js`.
+- Settings → Help → **Copy diagnostics** copies a private technical report (no personal data, nothing is sent) that a tester can paste into an email.
 
 ## AI assistant (Stage D)
 1. Apply `supabase/migrations/005_ai.sql`.

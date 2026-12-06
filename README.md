@@ -22,7 +22,7 @@ python3 -m http.server 8080
 
 Every path in the project is relative, so it works under a repo sub-path.
 
-**Each time you deploy changes**, bump `VERSION` in `app/service-worker.js` so installed copies update.
+**Each time you deploy changes**, bump the version in BOTH `app/app.js` (`version`) and `app/service-worker.js` (`VERSION`) so installed copies update. `npm test` checks they match. See SETUP.md → “Releasing safely”.
 
 **Website and app:** visitors land on `/` (the website). The app lives at `/app/` and is closed until someone signs in (`requireLogin` in `app/js/config.js`; set it to `false` only for local testing). Only the app has a manifest, so only the app is installable.
 
