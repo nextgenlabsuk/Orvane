@@ -65,6 +65,36 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('Add a bill opens the form with Bill selected', await page.evaluate(() => document.querySelector('#reminderForm input[name=kind]:checked').value === 'bill'));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 
+  // ---- Budget tab ----
+  await page.click('[data-action="mn-tab"][data-tab="budget"]'); await page.waitForTimeout(400);
+  ok('free plan: budget tab shows the Premium teaser, no inputs', /Budget with Premium/.test(await page.textContent('#view-money')) && !(await page.$('[data-action="mn-spend-new"]')) && !!(await page.$('#view-money [data-action="open-premium"]')));
+  await page.evaluate(() => { DAYMATE.Account.set({ user: { id: 'u1', email: 'a@b.c' }, entitlement: { plan: 'premium', status: 'active', currentPeriodEnd: null, source: 'lifetime', willRenew: false } }); }); await page.waitForTimeout(500);
+  ok('premium: budget tab shows the budget screen', !!(await page.$('[data-action="mn-spend-new"]')) && /Categories/.test(await page.textContent('#view-money')), (await page.textContent('#view-money')).slice(0, 120));
+  await page.click('.mn-cat[data-cat="food"] [data-action="mn-budget"]'); await page.waitForSelector('#m-budget.is-open');
+  await page.fill('#mnBdAmount', '0'); await page.click('#mnBdForm button[type=submit]');
+  ok('zero budget refused', /Enter a monthly budget/.test(await page.textContent('#mnBdError')));
+  await page.fill('#mnBdAmount', '200'); await page.click('#mnBdForm button[type=submit]'); await page.waitForTimeout(400);
+  ok('budget saved and shown (£0.00 / £200.00)', /£0\.00 \/ £200\.00/.test(await page.textContent('.mn-cat[data-cat="food"]')), await page.textContent('.mn-cat[data-cat="food"]'));
+  await page.click('[data-action="mn-spend-new"]'); await page.waitForSelector('#m-spend.is-open');
+  await page.fill('#mnSpAmount', 'x'); await page.click('#mnSpForm button[type=submit]');
+  ok('bad spending amount refused', /Enter an amount/.test(await page.textContent('#mnSpError')));
+  await page.fill('#mnSpAmount', '165'); await page.selectOption('#mnSpCat', 'food'); await page.fill('#mnSpNote', 'Tesco shop'); await page.click('#mnSpForm button[type=submit]'); await page.waitForTimeout(500);
+  ok('spending shows in the list and the category', /Tesco shop/.test(await page.textContent('#view-money')) && /£165\.00 \/ £200\.00/.test(await page.textContent('.mn-cat[data-cat="food"]')) && /£35\.00 left/.test(await page.textContent('.mn-cat[data-cat="food"]')), await page.textContent('.mn-cat[data-cat="food"]'));
+  ok('summary: spent £165.00, left £35.00', /£165\.00/.test(await page.textContent('.mn-sum')) && /Left to spend/.test(await page.textContent('.mn-sum')));
+  await page.click('[data-action="mn-spend-new"]'); await page.waitForSelector('#m-spend.is-open'); await page.fill('#mnSpAmount', '50'); await page.click('#mnSpForm button[type=submit]'); await page.waitForTimeout(500);
+  ok('overspending flips the category to over', await page.evaluate(() => document.querySelector('.mn-cat[data-cat="food"]').classList.contains('mn-cat--over')) && /over/.test(await page.textContent('.mn-cat[data-cat="food"]')));
+  ok('blank note defaults to the category name', /Food &amp; drink|Food & drink/.test(await page.textContent('#view-money .mn-row')), '');
+  await page.click('.mn-row:has-text("Tesco shop") [data-action="mn-spend-edit"]'); await page.waitForSelector('#m-spend.is-open');
+  ok('editing shows the saved values', (await page.inputValue('#mnSpAmount')) === '165.00' && (await page.inputValue('#mnSpNote')) === 'Tesco shop');
+  await page.click('#mnSpDelete'); await page.waitForTimeout(400);
+  ok('delete removes the entry', !/Tesco shop/.test(await page.textContent('#view-money')));
+  await page.click('[data-action="mn-month"][data-n="-1"]'); await page.waitForTimeout(300);
+  ok('previous month is empty and separate', /Nothing logged for this month yet/.test(await page.textContent('#view-money')));
+  await page.click('[data-action="mn-month"][data-n="1"]'); await page.waitForTimeout(300);
+  ok('spending records live in household data and stay out of notes/chores', await page.evaluate(() => DAYMATE.Store.state.household.filter((h) => ['note', 'date', 'chore'].includes(h.kind)).length === 0 && DAYMATE.Store.state.household.some((h) => h.kind === 'spend') && DAYMATE.Store.state.household.some((h) => h.kind === 'budget')));
+  await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(300);
+  ok('back to Bills tab', /Add a bill/.test(await page.textContent('#view-money')));
+
   // backup includes amounts, planner unaffected
   ok('amount records are part of the backup snapshot', await page.evaluate(() => { DAYMATE.Store.add('household', { kind: 'amount', title: 'x', text: '', pence: 5 }); return JSON.stringify(DAYMATE.Store.snapshot()).includes('"pence":5'); }));
   ok('no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));

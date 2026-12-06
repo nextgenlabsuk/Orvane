@@ -70,3 +70,35 @@ export function dueLabel(date, today) {
   if (d === 0) return 'Due today'; if (d === 1) return 'Due tomorrow'; if (d === -1) return 'Due yesterday';
   return d < 0 ? `${-d} days overdue` : `Due in ${d} days`;
 }
+
+/* ---------------- Budget (Premium): monthly limits per category + spending you log by hand ---------------- */
+export const BUDGET_CATS = [['food', 'Food & drink'], ['bills', 'Bills'], ['transport', 'Transport'], ['home', 'Home'], ['kids', 'Kids'], ['fun', 'Fun'], ['health', 'Health'], ['other', 'Other']];
+export const catLabel = (k) => (BUDGET_CATS.find(([c]) => c === k) || BUDGET_CATS[7])[1];
+export const MAX_SPEND_RECORDS = 3000;   // keeps the synced list sensible
+
+/** household items -> Map(category -> { recId, pence }) for the monthly limits */
+export function budgetMap(items) {
+  const m = new Map();
+  for (const i of items || []) if (i && i.kind === 'budget' && i.title && Number.isInteger(i.pence)) m.set(i.title, { recId: i.id, pence: i.pence });
+  return m;
+}
+export const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+export const monthTitle = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
+/** Spending entries in a month (YYYY-MM), newest first. */
+export const spendInMonth = (items, ym) => (items || []).filter((i) => i && i.kind === 'spend' && i.date && i.date.slice(0, 7) === ym)
+  .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+/** For one month: each category's limit, what was spent (logged spending + bills ticked as paid that have an amount) and how it is going. */
+export function budgetSummary(items, reminders, amounts, ym) {
+  const limits = budgetMap(items), spent = {};
+  for (const [k] of BUDGET_CATS) spent[k] = 0;
+  for (const e of spendInMonth(items, ym)) spent[e.cat in spent ? e.cat : 'other'] += e.pence;
+  for (const b of reminders || []) if (b && b.kind === 'bill' && b.done && b.date && b.date.slice(0, 7) === ym) { const a = amounts && amounts.get(b.id); if (a) spent.bills += a.pence; }
+  const rows = BUDGET_CATS.map(([cat, label]) => {
+    const limit = limits.get(cat) ? limits.get(cat).pence : 0, sp = spent[cat];
+    const pct = limit ? Math.min(100, Math.round((sp / limit) * 100)) : 0;
+    const state = !limit ? 'none' : sp > limit ? 'over' : sp / limit >= 0.8 ? 'near' : 'ok';
+    return { cat, label, limit, spent: sp, left: limit ? limit - sp : 0, pct, state };
+  });
+  const totalLimit = rows.reduce((n, r) => n + r.limit, 0), totalSpent = rows.reduce((n, r) => n + r.spent, 0);
+  return { rows, totalLimit, totalSpent, left: totalLimit - totalSpent };
+}
