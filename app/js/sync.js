@@ -130,8 +130,12 @@ export function createSync({ client, user, DM }) {
 
   async function pull() {
     const c = cursors();
+    // Older versions skipped record types they did not know (amounts, income, budget...) but still moved the bookmark past them.
+    // Once per device, read the household table from the start so those records are picked up.
+    const HOUSEHOLD_SCHEMA = 2;
+    if (c._householdSchema !== HOUSEHOLD_SCHEMA) delete c.household_info;
     const batch = {};
-    const next = { ...c };
+    const next = { ...c, _householdSchema: HOUSEHOLD_SCHEMA };
     for (const tbl of PULL_TABLES) {
       const rows = await fetchTable(tbl, c[tbl]);
       batch[tbl] = rows;

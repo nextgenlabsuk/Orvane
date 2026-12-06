@@ -66,10 +66,19 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
     be.tables.household_info.push({ user_id: UA, id: crypto.randomUUID(), label: 'Old general', value: 'hello', category: 'general', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), synced_at: '2031-01-02T00:00:00.000Z', deleted_at: null });
     await s.sync();
     R.foreign = { odd: (Store.state.household.find((x) => x.title === 'Odd one') || {}).kind, general: (Store.state.household.find((x) => x.title === 'Old general') || {}).kind };
+    // a device whose bookmark already moved past records it once skipped (old version) picks them up once after the update
+    { const now = new Date(); const old = new Date(now.getTime() - 3600000).toISOString(); const future = new Date(now.getTime() + 3600000).toISOString();
+      be.tables.household_info.push({ user_id: UA, id: crypto.randomUUID(), label: 'Carers', value: JSON.stringify({ a: 8600, f: 'weekly', d: today }), category: 'income', created_at: old, updated_at: old, synced_at: old, deleted_at: null });
+      s.stop(); await Store.useAdapter(storage.localAdapter(storage.userCacheKey(UA) + ':OLDDEV')); Store.setTracking(true);
+      storage.safeLS.set('daymate:cursor:' + UA, JSON.stringify({ household_info: future }));
+      const sO = createSync({ client: be.client(UA), user: { id: UA, email: UA }, DM }); await sO.sync();
+      R.repull = Store.state.household.some((x) => x.kind === 'income' && x.title === 'Carers' && x.pence === 8600);
+      sO.stop(); }
     s.stop(); await signOut();
     return R;
   });
   ok('migration finds local household data', R.detects);
+  ok('a device that skipped records on an old version re-reads them once', R.repull);
   ok('three records pushed', R.pushed === 3, R.pushed);
   ok('rows use label/category/value correctly', JSON.stringify(R.rowShape.chore) === '["chore","Bins","weekly"]' && JSON.stringify(R.rowShape.date) === '["date","2027-03-01"]' && JSON.stringify(R.rowShape.note) === '["note",true]' && R.rowShape.owner && R.rowShape.lens, JSON.stringify(R.rowShape));
   ok('chore completion syncs (last done set, due rolled forward)', R.choreSynced.l && R.choreSynced.u > R.choreSynced.l && R.choreSynced.x === 0, JSON.stringify(R.choreSynced));
