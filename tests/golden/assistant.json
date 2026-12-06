@@ -817,6 +817,44 @@
         ]
       },
       "safety": false
+    },
+    {
+      "name": "Monday 7th (no month) with no model date is 7 Dec, not the next Monday",
+      "message": "move test to Monday 7th",
+      "raw": [
+        {
+          "op": "update",
+          "ref": "t91"
+        }
+      ],
+      "expect": {
+        "count": 1,
+        "dates": [
+          "2026-12-07"
+        ]
+      },
+      "safety": false
+    },
+    {
+      "name": "a move onto the day it is already on asks instead of pretending",
+      "message": "move test to Wednesday",
+      "raw": [
+        {
+          "op": "update",
+          "ref": "t91",
+          "date": "2026-11-25"
+        }
+      ],
+      "expect": {
+        "count": 1,
+        "asks": [
+          true
+        ],
+        "dates": [
+          null
+        ]
+      },
+      "safety": false
     }
   ]
 }

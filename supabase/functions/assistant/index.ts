@@ -172,6 +172,12 @@ Deno.serve(async (req) => {
     items.filter((i) => i.kind === "appointment" && !i.done && i.time).map((i) => ({ id: i.id, date: i.date, time: i.time, title: i.label })),
   ) : [];
 
+  // Diagnostics (no personal text): for each thing the model sent, its op/kind and whether the item reference and a date were present, plus how many survived.
+  try {
+    const rawAll = Array.isArray(parsed?.proposals) ? parsed.proposals : [];
+    console.log("proposals:", rawAll.map((x: Record<string, unknown>) => `${x?.op ?? "?"}/${x?.kind ?? "-"}/ref=${refs.has(String(x?.ref ?? "")) ? "ok" : "none"}/date=${x?.date ? "y" : "n"}`).join(" "), "kept=", proposals.length);
+  } catch (_) { /* diagnostics only */ }
+
   const moveWarn = groupMoves(proposals);
   const reply = appendNotes(baseReply, [droppedNote(countRaw(parsed?.proposals), proposals.length), moveWarn, fitted.trimmed ? trimmedNote(fitted.daysSeen) : ""]);
 
