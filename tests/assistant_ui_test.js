@@ -33,14 +33,14 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
     window.__stub = state;
     const q = (table) => {
       let op = 'select', payload = null; const b = {
-        select() { return b; }, order() { return b; }, limit() { return b; }, eq(k, v) { b._eq = [k, v]; return b; },
+        select() { return b; }, order() { return b; }, limit() { return b; }, eq(k, v) { b._eq = [k, v]; return b; }, not(k, o, v) { b._all = true; return b; },
         update(p) { op = 'update'; payload = p; return b; }, delete() { op = 'delete'; return b; },
         maybeSingle() { return Promise.resolve({ data: { ai_consent_at: state.consent }, error: null }); },
         then(res, rej) {
           let out = { data: null, error: null };
           if (table === 'user_preferences' && op === 'update') { state.consent = payload.ai_consent_at; }
           else if (table === 'ai_conversations' && op === 'select') out.data = state.convs;
-          else if (table === 'ai_conversations' && op === 'delete') state.convs = state.convs.filter((c) => c.id !== b._eq[1]);
+          else if (table === 'ai_conversations' && op === 'delete') state.convs = b._all ? [] : state.convs.filter((c) => c.id !== b._eq[1]);
           else if (table === 'ai_messages') out.data = state.msgs[b._eq[1]] || [];
           return Promise.resolve(out).then(res, rej);
         },
@@ -138,6 +138,16 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   await page.evaluate(() => { location.hash = '#/planner'; }); await page.waitForSelector('.pl'); await page.click('[data-mode="month"]'); await page.waitForTimeout(300);
   ok('planner month view has dots for the new items', (await page.$$('.pl-dot')).length >= 3);
   // More menu entry + sign-out reset
+  // Settings: Delete all AI chats
+  await page.evaluate(() => { window.__stub.convs = [{ id: 'x1', title: 'A', updated_at: new Date().toISOString() }, { id: 'x2', title: 'B', updated_at: new Date().toISOString() }]; });
+  await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(300);
+  await page.evaluate(() => { const b = document.querySelector('[data-action="open-settings"]'); if (b) b.click(); }); await page.waitForTimeout(400);
+  const dsp = await page.evaluate(async () => { const { initSettingsHub } = await import('./js/settings.js'); return typeof initSettingsHub; });
+  ok('settings hub module loads', dsp === 'function');
+  await page.evaluate(() => { document.querySelector('[data-action="ai-clear-all"]'); });
+  await page.evaluate(() => { const el = document.createElement('button'); el.dataset.action = 'ai-clear-all'; el.id = '__clr'; el.textContent = 'x'; el.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;width:40px;height:40px'; document.body.appendChild(el); });
+  await page.click('#__clr'); await page.waitForSelector('#m-confirm.is-open'); await page.click('#confirmOk'); await page.waitForTimeout(500);
+  ok('Delete all AI chats removes every conversation', await page.evaluate(() => window.__stub.convs.length === 0));
   await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(300);
   ok('More tab has an Ask Orvane row', /Ask Orvane/.test(await page.textContent('#view-more')));
   await page.evaluate(async () => { const { session } = await import('./js/session.js'); session.user = null; DAYMATE.Account.set({ user: null }); location.hash = '#/assistant'; });

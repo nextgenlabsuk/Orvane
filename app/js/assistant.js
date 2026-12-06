@@ -148,6 +148,17 @@ export function initAssistant(DM) {
     await loadHistory();
   }
 
+  async function clearAllConversations() {
+    if (!session.client || !Account.user) { UI.toast('Sign in to manage your AI chats.'); return; }
+    const yes = await confirmDialog({ title: 'Delete all AI chats?', message: 'Every conversation with Orvane AI is permanently removed from your account. Tasks you added from them stay in your planner.', okLabel: 'Delete all' });
+    if (!yes) return;
+    const { error } = await session.client.from('ai_conversations').delete().not('id', 'is', null);
+    if (error) { UI.toast('Couldn’t delete your chats. Try again.'); return; }
+    ui.convId = ''; ui.messages = []; ui.history = []; ui.showHistory = false;
+    UI.toast('All AI chats deleted');
+    DM.views.renderAll();
+  }
+
   /* ---------------- doing what the assistant suggested ---------------- */
   const ok = (v, list, d) => (list.includes(v) ? v : d);
   const fail = (msg) => ({ ok: false, msg });
@@ -702,6 +713,7 @@ export function initAssistant(DM) {
     'ai-new': () => { ui.convId = ''; ui.messages = []; ui.error = ''; ui.showHistory = false; DM.views.renderAll(); },
     'ai-history': () => { ui.showHistory = !ui.showHistory; if (ui.showHistory) loadHistory(); else DM.views.renderAll(); },
     'ai-open': (el) => { const li = el.closest('[data-id]'); if (li) openConversation(li.dataset.id); },
+    'ai-clear-all': () => clearAllConversations(),
     'ai-delete': (el) => { const li = el.closest('[data-id]'); if (li) deleteConversation(li.dataset.id); },
     'ai-starter': (el) => {
       if (ui.busy) return;
