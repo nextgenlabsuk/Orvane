@@ -158,6 +158,9 @@ export function initSettingsHub(DM) {
       </div>
       <h3 class="group-title">Permissions</h3>
       <ul class="sp-facts"><li><span>Notifications</span><strong>${esc(notifyPerm())}</strong></li><li><span>Location (weather)</span><strong>${esc(locPerm || 'Asked when you use it')}</strong></li><li><span>Calendar</span><strong>Not connected</strong></li></ul>
+      <h3 class="group-title">Where your data lives</h3>
+      <ul class="sp-facts"><li><span>On this phone</span><strong>Your planner, settings and photo background</strong></li><li><span>In your account</span><strong>${Account.user ? 'Synced copy of your planner, memories and AI chats' : 'Nothing: you are not signed in'}</strong></li><li><span>Sent to the AI</span><strong>Only what you ask it, plus upcoming items</strong></li></ul>
+      ${Account.user ? `<div class="rows">${row({ action: 'ai-clear-all', icon: 'trash', title: 'Delete all AI chats', sub: 'Removes every conversation from your account', danger: true, chev: false })}</div>` : ''}
       <h3 class="group-title">AI privacy</h3>
       <p class="fine">When you chat, Orvane sends your message and your upcoming tasks, appointments, reminders and shopping list to Google Gemini to answer. Memories marked Sensitive are never sent. While Orvane uses Google’s free developer tier, Google may use that content to improve its products, so don’t type anything you wouldn’t want read.</p>`;
     },
