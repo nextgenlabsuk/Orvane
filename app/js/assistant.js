@@ -38,6 +38,7 @@ const STARTERS = [
   { label: 'Add an event', fill: 'Add an appointment ' },
   { label: 'Organise my tasks', text: 'Help me organise my tasks. What should I do first?' },
   { label: 'Create a shopping list', fill: 'Add to my shopping list: ' },
+  { label: 'Plan my week', premium: true, text: 'Plan my week ahead. Look at the next 7 days: point out any clashes and any very busy or empty days, and suggest which day each task without a time could go on. Don’t change anything yet. Tell me what you would move and I will confirm.' },
 ];
 
 const EDIT_FIELDS = ['title', 'time', 'organisation', 'building', 'location', 'phone', 'parking', 'note'];
@@ -596,7 +597,7 @@ export function initAssistant(DM) {
           ${ui.messages.length ? ui.messages.map(bubble).join('') : `
             <li class="ai-hello"><div class="ai-hello__art">${icon('sparkles')}</div><h3>How can I help?</h3>
               <p>Tell me what you need in your own words. I can add and change events, tasks, reminders, your shopping list, household notes, key dates and chores, log water, sleep or mood (you confirm each one), and answer questions about your day.</p>
-              <div class="ai-starters">${STARTERS.map((s, n) => `<button type="button" class="chip" data-action="ai-starter" data-n="${n}">${esc(s.label)}</button>`).join('')}</div></li>`}
+              <div class="ai-starters">${STARTERS.map((s, n) => (s.premium && ui.plan !== 'premium' ? '' : `<button type="button" class="chip" data-action="ai-starter" data-n="${n}">${esc(s.label)}</button>`)).join('')}</div></li>`}
           ${ui.busy ? `<li class="ai-msg ai-msg--assistant"><div class="ai-bubble ai-typing" aria-label="Orvane AI is thinking"><i></i><i></i><i></i></div></li>` : ''}
         </ul>
         ${ui.error ? `<p class="field__error ai-error" role="alert">${esc(ui.error)}</p>` : ''}
@@ -717,7 +718,7 @@ export function initAssistant(DM) {
     'ai-delete': (el) => { const li = el.closest('[data-id]'); if (li) deleteConversation(li.dataset.id); },
     'ai-starter': (el) => {
       if (ui.busy) return;
-      const s = STARTERS[Number(el.dataset.n)]; if (!s) return;
+      const s = STARTERS[Number(el.dataset.n)]; if (!s || (s.premium && ui.plan !== 'premium')) return;
       if (s.fill) { ui.draft = s.fill; ui.keepDraft = true; ui.focusInput = true; DM.views.renderAll(); } else send(s.text);
     },
     'ai-mem-save': (el) => resolveMemory(el, true),

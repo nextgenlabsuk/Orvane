@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.26.7', title: 'Plan my week', lines: ['Premium: ask Orvane AI to look over your week, spot clashes and suggest where tasks could go.'] },
   { v: '0.26.6', title: 'More control of your data', lines: ['New "Where your data lives" summary in Privacy & Data.', 'You can now delete all your AI chats in one go.'] },
   { v: '0.26.5', title: 'Roomier and softer', lines: ['More breathing room between cards and lists, and refreshed icons.'] },
   { v: '0.26.4', title: 'Friendlier empty screens', lines: ['Empty lists now show a small picture and a clear next step instead of a blank box.'] },
