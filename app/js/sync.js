@@ -9,7 +9,7 @@
    the same rule, so an old device can never overwrite newer data.
    Nothing here can change Premium status: that table is read-only to browsers.
    ========================================================================== */
-import { SYNC_COLLECTIONS, tableFor, colFor, toRow, fromRow, stampOf, settingsToRows, rowsToSettings } from './mapping.js';
+import { SYNC_COLLECTIONS, tableFor, colFor, toRow, fromRow, stampOf, settingsToRows, rowsToSettings, isForeign } from './mapping.js';
 
 const OVERLAP_MS = 2 * 60 * 1000;
 const PAGE = 500;
@@ -29,10 +29,33 @@ export function createSync({ client, user, DM }) {
   let stopped = false, running = null, rerun = false, pushTimer = null, pollTimer = null, retryTimer = null, retryMs = 0;
   let unsub = null;
   const quarantined = [];
+  let circleId = null;                  // the sharing circle this person is in (null = not sharing)
 
   const cursors = () => { try { return JSON.parse(LS.get(cursorKey) || '{}'); } catch (_) { return {}; } };
   const saveCursors = (c) => LS.set(cursorKey, JSON.stringify(c));
   const setState = (syncState, syncDetail = '') => Account.set({ syncState, syncDetail });
+
+  /* ------------------------------ sharing (circles) ------------------------------ */
+  /** Who am I sharing with? A database without circles means "not sharing". A network or server problem changes nothing
+   *  (never treat a failed call as "not sharing": that would remove my partner's items from this device). */
+  async function refreshCircle() {
+    const r = await client.rpc('circle_status');
+    if (r && r.error) {
+      if (isNetworkError(r.error)) throw r.error;                                                   // offline: let the sync retry later
+      if (!/PGRST202|42883|could not find the function|does not exist/i.test(`${r.error.code} ${r.error.message}`)) return circleId;   // unknown trouble: keep what we know
+    }
+    const data = r && !r.error ? r.data : null;
+    const id = data && data.circle_id ? data.circle_id : null;
+    circleId = id;
+    const members = id && Array.isArray(data.members) ? data.members.map((m) => ({ id: m.user_id, name: String(m.name || ''), me: !!m.me })) : [];
+    const prev = Account.circle;
+    const next = id ? { id, members, inviteExpiresAt: data.invite_expires_at || '' } : null;
+    if (JSON.stringify(prev || null) !== JSON.stringify(next)) Account.set({ circle: next });
+    // The other person's items are only kept on this device while we are in the same circle.
+    const stale = Store.state.shopping.filter((i) => isForeign(i, user.id) && (!id || i.circleId !== id));
+    if (stale.length) Store.applyRemote(stale.map((i) => ({ col: 'shopping', id: i.id, remove: true })));
+    return id;
+  }
 
   /* ------------------------------ pull ------------------------------ */
   async function fetchTable(tbl, since) {
@@ -189,9 +212,20 @@ export function createSync({ client, user, DM }) {
       const { error } = await client.from(m.from).update({ deleted_at: new Date().toISOString(), updated_at: m.updatedAt }).eq('id', m.id);
       if (error && isNetworkError(error)) throw error;
     }
-    for (const { col, tbl, items } of groups.values()) {
+    for (const { col, tbl, items: all } of groups.values()) {
+      // Items that belong to my partner are changed in place (never "upserted", which would copy them into my own list).
+      const items = col === 'shopping' ? all.filter((it) => !isForeign(it, user.id)) : all;
+      if (col === 'shopping') {
+        for (const it of all.filter((x) => isForeign(x, user.id))) {
+          const { error } = await client.from('shopping_items').update({ name: it.name, category: it.category || 'other', quantity: it.quantity || '', checked: !!it.checked, updated_at: it.updatedAt })
+            .eq('user_id', it.ownerId).eq('id', it.id);
+          if (error && isNetworkError(error)) throw error;
+          if (error) console.warn('[DAYMATE] Shared item not updated:', error.message);
+          mark(col, [it.id]);
+        }
+      }
       for (const part of chunk(items, 100)) {
-        const rows = part.map((it) => toRow(col, it, user.id));
+        const rows = part.map((it) => toRow(col, it, user.id, { circleId }));
         const res = col === 'notifications'
           ? await upsertSafely(tbl, rows, 'user_id,dedupe_key', { ignoreDuplicates: true })
           : await upsertSafely(tbl, rows, 'user_id,id');
@@ -253,6 +287,7 @@ export function createSync({ client, user, DM }) {
   async function runOnce() {
     setState('syncing');
     try {
+      await refreshCircle();
       await push();
       await pull();
       await push();                       // anything the pull marked (e.g. merged read state)
@@ -312,6 +347,7 @@ export function createSync({ client, user, DM }) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
     },
+    refreshCircle,
     forgetCursor() { LS.del(cursorKey); },
   };
 }

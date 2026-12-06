@@ -1,0 +1,22 @@
+-- Reverses 020_circles.sql. Run only if sharing has to be switched off.
+-- Effect: shopping items go back to being visible to their owner only; every circle, invite and attempt record is deleted.
+-- Items that were copied to someone when they left a circle stay where they are (they are ordinary items).
+drop policy if exists shopping_items_select on public.shopping_items;
+drop policy if exists shopping_items_insert on public.shopping_items;
+drop policy if exists shopping_items_update on public.shopping_items;
+create policy shopping_items_select on public.shopping_items for select to authenticated using (user_id = auth.uid());
+create policy shopping_items_insert on public.shopping_items for insert to authenticated with check (user_id = auth.uid());
+create policy shopping_items_update on public.shopping_items for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop function if exists public.circle_status();
+drop function if exists public.circle_create_invite();
+drop function if exists public.circle_join(text);
+drop function if exists public.circle_leave();
+drop index if exists public.shopping_items_circle_idx;
+alter table public.shopping_items drop column if exists circle_id;
+drop table if exists public.circle_join_attempts;
+drop table if exists public.circle_invites;
+drop table if exists public.circle_members;
+drop table if exists public.circles;
+drop function if exists public.dm_circle_cap();
+drop function if exists public.my_circle_id();

@@ -158,7 +158,7 @@ export function initAuth(DM) {
     session.user = null;
     await Store.useAdapter(storage.localAdapter(DM.APP.storageKey));
     if (prev && wipeCache) safeLS.del(storage.userCacheKey(prev.id));
-    Account.set({ user: null, entitlement: null, avatarUrl: '', authResolved: true, syncState: 'local', syncDetail: '' });
+    Account.set({ user: null, entitlement: null, circle: null, avatarUrl: '', authResolved: true, syncState: 'local', syncDetail: '' });
   }
 
   async function signOut() {

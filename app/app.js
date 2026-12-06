@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.26.14',
+    version: '0.27.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -710,6 +710,7 @@
     syncState: 'local',          // local | syncing | synced | offline | error
     syncDetail: '',
     authResolved: false,         // true once the first auth check has finished (signed in or out)
+    circle: null,                // { id, members:[{id,name,me}], inviteExpiresAt } when sharing with a partner
     avatarUrl: '',               // short-lived signed URL of the profile photo ('' = default avatar)
     /** True once the server has told us the plan (or there is nothing to wait for). */
     planKnown() {

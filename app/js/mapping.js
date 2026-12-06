@@ -40,7 +40,7 @@ export function colFor(tbl) {
   return c;
 }
 
-export function toRow(col, item, userId) {
+export function toRow(col, item, userId, ctx = {}) {
   const base = { user_id: userId, id: item.id };
   const stamps = { created_at: item.createdAt, updated_at: item.updatedAt, deleted_at: null };
   switch (col) {
@@ -56,7 +56,7 @@ export function toRow(col, item, userId) {
         remind_date: item.date, remind_time: orNull(item.time), note: item.note || '', location: orNull(item.location), done: !!item.done,
         category_tag: item.category || 'personal', repeat_rule: item.repeat || '', important: !!item.important, ...stamps };
     case 'shopping':
-      return { ...base, name: item.name, category: item.category || 'other', quantity: item.quantity || '', checked: !!item.checked, ...stamps };
+      return { ...base, name: item.name, category: item.category || 'other', quantity: item.quantity || '', checked: !!item.checked, ...(ctx.circleId ? { circle_id: ctx.circleId } : {}), ...stamps };
     case 'shoplists':
       return { ...base, name: item.name, items: item.items, ...stamps };
     case 'routines':
@@ -90,7 +90,7 @@ export function fromRow(tbl, row) {
         note: row.note || '', location: row.location || '', done: !!row.done, tbl: 'reminders',
         category: row.category_tag || (row.category === 'bill' ? 'bills' : 'personal'), repeat: row.repeat_rule || '', important: !!row.important };
     case 'shopping_items':
-      return { ...common, name: row.name, category: row.category || 'other', quantity: row.quantity || '', checked: !!row.checked };
+      return { ...common, name: row.name, category: row.category || 'other', quantity: row.quantity || '', checked: !!row.checked, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}) };
     case 'shopping_lists': {
       const rec = listNormalise({ name: row.name, items: row.items }) || { name: String(row.name || '').slice(0, 60) || 'Saved list', items: [] };
       return { ...common, ...rec };
@@ -118,6 +118,9 @@ export function fromRow(tbl, row) {
     default: throw new Error(`Unknown table ${tbl}`);
   }
 }
+
+/** A shopping item that belongs to the other person in my circle (I may tick, edit and remove it, but it is not mine). */
+export const isForeign = (item, userId) => !!(item && item.ownerId && userId && item.ownerId !== userId);
 
 /** Timestamp used to decide "which copy is newer". Notifications have no updatedAt. */
 export function stampOf(item) {

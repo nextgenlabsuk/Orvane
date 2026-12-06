@@ -6,7 +6,8 @@ window.makeFakeBackend = () => {
   const settings = { profiles: [], user_preferences: [], notification_preferences: [], entitlements: [] };
   let tick = Date.parse('2030-01-01T00:00:00Z');
   const stamp = () => new Date((tick += 1000)).toISOString();
-  const be = { tables, settings, offline: false, rejectTitle: null, failTable: null, calls: [], seedUser(uid, plan = 'free') {
+  const circles = { members: [], invites: {}, tries: {}, seq: 0 };       // members: [{cid, uid}]
+  const be = { tables, settings, circles, offline: false, rejectTitle: null, failTable: null, calls: [], seedUser(uid, plan = 'free') {
     settings.profiles.push({ id: uid, display_name: '', timezone: 'Europe/London', updated_at: stamp() });
     settings.user_preferences.push({ user_id: uid, onboarded: false, premium_interest: false, memory_collection_paused: true });
     settings.notification_preferences.push({ user_id: uid, push_enabled: false, tasks_enabled: true, appointments_enabled: true, reminders_enabled: true, bills_enabled: true, lead_minutes: [0], default_time: '09:00:00', morning_summary_enabled: false, morning_summary_time: '08:00:00' });
@@ -16,6 +17,7 @@ window.makeFakeBackend = () => {
 
   function client(uid) {
     const idCol = (t) => (t === 'profiles' ? 'id' : 'user_id');
+    const myCircle = (u = uid) => { const m = circles.members.find((x) => x.uid === u); return m ? m.cid : null; };
     const rowsOf = (t) => (tables[t] ? tables[t] : settings[t]).filter((r) => r[idCol(t) === 'id' && !tables[t] ? 'id' : (tables[t] ? 'user_id' : idCol(t))] === uid);
     class Q {
       constructor(t) { this.t = t; this.op = 'select'; this.filters = []; this.lim = Infinity; this.ord = null; this.patch = null; this.rows = null; this.opts = {}; this.single = false; }
@@ -36,7 +38,7 @@ window.makeFakeBackend = () => {
         if (be.failTable === this.t && this.op !== 'select') return { data: null, error: { message: 'simulated server error', code: '500' } };
         const store = tables[this.t] || settings[this.t];
         if (!store) return { data: null, error: { message: 'no such table ' + this.t } };
-        const own = (r) => r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
+        const own = (r) => (this.t === 'shopping_items' && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
         if (this.op === 'select') {
           let rows = store.filter(own).filter((r) => this.filters.every((f) => f(r)));
           if (this.ord) rows = rows.slice().sort((a, b) => (a[this.ord[0]] < b[this.ord[0]] ? -1 : 1) * (this.ord[1] ? 1 : -1));
@@ -71,7 +73,41 @@ window.makeFakeBackend = () => {
         return { data: null, error: { message: 'unsupported' } };
       }
     }
-    return { from: (t) => new Q(t), rpc: async () => ({ error: null }), functions: { invoke: async () => ({ data: { sent: 1 }, error: null }) }, auth: {} };
+    const rpc = async (name, args = {}) => {
+      be.calls.push(`rpc:${name}`);
+      if (be.offline) return netErr();
+      if (be.noCircles) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + name } };
+      const cid = myCircle();
+      const names = (c) => circles.members.filter((m) => m.cid === c).map((m) => ({ user_id: m.uid, name: (settings.profiles.find((p) => p.id === m.uid) || {}).display_name || 'Your partner', me: m.uid === uid }));
+      if (name === 'circle_status') return { data: cid ? { circle_id: cid, members: names(cid), invite_expires_at: Object.values(circles.invites).find((i) => i.cid === cid) ? new Date(Date.now() + 36e5).toISOString() : null } : { circle_id: null, members: [] }, error: null };
+      if (name === 'circle_create_invite') {
+        let c = cid; if (!c) { c = 'circle-' + (++circles.seq); circles.members.push({ cid: c, uid }); }
+        if (circles.members.filter((m) => m.cid === c).length >= 2) return { data: { ok: false, error: 'circle_full' }, error: null };
+        Object.keys(circles.invites).forEach((k) => { if (circles.invites[k].cid === c) delete circles.invites[k]; });
+        const code = 'CODE' + String(++circles.seq).padStart(6, '0'); circles.invites[code] = { cid: c };
+        return { data: { ok: true, code, expires_at: new Date(Date.now() + 864e5).toISOString() }, error: null };
+      }
+      if (name === 'circle_join') {
+        circles.tries[uid] = circles.tries[uid] || 0;
+        if (circles.tries[uid] >= 5) return { data: { ok: false, error: 'too_many_attempts' }, error: null };
+        if (cid) return { data: { ok: false, error: 'already_in_circle' }, error: null };
+        const key = String(args.p_code || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); const inv = circles.invites[key];
+        if (!inv) { circles.tries[uid]++; return { data: { ok: false, error: 'invalid_code' }, error: null }; }
+        if (circles.members.filter((m) => m.cid === inv.cid).length >= 2) return { data: { ok: false, error: 'circle_full' }, error: null };
+        circles.members.push({ cid: inv.cid, uid }); delete circles.invites[key];
+        tables.shopping_items.forEach((r) => { if (!r.deleted_at && circles.members.some((m) => m.cid === inv.cid && m.uid === r.user_id)) { r.circle_id = inv.cid; r.synced_at = stamp(); } });
+        return { data: { ok: true }, error: null };
+      }
+      if (name === 'circle_leave') {
+        if (!cid) return { data: { ok: true }, error: null };
+        tables.shopping_items.filter((r) => r.circle_id === cid && r.user_id !== uid && !r.deleted_at).forEach((r) => tables.shopping_items.push({ ...r, user_id: uid, id: 'copy-' + r.id, circle_id: null, synced_at: stamp() }));
+        tables.shopping_items.forEach((r) => { if (r.circle_id === cid) { r.circle_id = null; r.synced_at = stamp(); } });
+        circles.members = circles.members.filter((m) => m.cid !== cid); Object.keys(circles.invites).forEach((k) => { if (circles.invites[k].cid === cid) delete circles.invites[k]; });
+        return { data: { ok: true }, error: null };
+      }
+      return { error: null };
+    };
+    return { from: (t) => new Q(t), rpc, functions: { invoke: async () => ({ data: { sent: 1 }, error: null }) }, auth: {} };
   }
   be.client = client;
   return be;

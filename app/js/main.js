@@ -22,6 +22,7 @@ import { initAvatar } from './avatar.js';
 import { initQuickAdd } from './quickadd.js';
 import { initShoplists } from './shoplists.js';
 import { initShopping } from './shopping.js';
+import { initSharing } from './sharing.js';
 import { initHousehold } from './household.js';
 import { initMoney } from './money.js';
 import { initOrb } from './orb.js';
@@ -57,5 +58,6 @@ ready().then((DM) => {
   try { initQuickAdd(DM); } catch (err) { console.error('[DAYMATE] Quick Add failed to start:', err); }
   try { initHomeWidgets(DM); } catch (err) { console.error('[DAYMATE] Home dashboard layout failed to start:', err); }
   try { initWhatsNew(DM); } catch (err) { console.error('[DAYMATE] What\u2019s new failed to start:', err); }
+  try { initSharing(DM); } catch (err) { console.error('[DAYMATE] Sharing failed to start:', err); }
   try { initAuth(DM); } catch (err) { console.error('[DAYMATE] Accounts failed to start:', err); }
 }).catch((err) => console.error('[DAYMATE] Part 2 failed to start:', err));
