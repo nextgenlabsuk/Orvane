@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.26.12', title: 'Repeating bills add up', lines: ['Bills that repeat weekly, monthly or yearly now count in every month on the Money Overview and Bills tab.'] },
   { v: '0.26.11', title: 'A new way to get around', lines: ['The bottom bar is now one glowing orb. Tap it and every page, plus Add, fans out around it.', 'Money now has its own spot in the menu.'] },
   { v: '0.26.10', title: 'Money: pay and the month at a glance', lines: ['New Income tab: add wages, benefits or any money coming in, and Orvane works out when it lands each month.', 'New Overview tab: money in, bills and spending, and what is left at the end of the month.'] },
   { v: '0.26.9', title: 'Money: budget (Premium)', lines: ['Set a monthly budget per category, log spending in two taps and see what is left.', 'Paid bills with an amount count towards your Bills budget.'] },
