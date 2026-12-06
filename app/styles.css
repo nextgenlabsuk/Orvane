@@ -454,6 +454,15 @@ body.is-avatar-busy .acct-photo { opacity: 0.6; pointer-events: none; }
 .empty h3 { font-size: 18px; font-weight: 700; }
 .empty p { margin: 6px auto 0; max-width: 300px; font-size: 14.5px; color: var(--muted); }
 .empty .btn { margin-top: 18px; }
+.empty__art--pic { width: 132px; height: 104px; border: 0; background: none; border-radius: 0; color: inherit; margin-bottom: 8px; }
+.art { width: 100%; height: 100%; overflow: visible; }
+.art .a, .art .m { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.6; }
+.art .a { stroke: var(--accent-text, #8be6d0); }
+.art .m { stroke: var(--muted); opacity: 0.7; stroke-width: 2.2; }
+.art .f { fill: var(--accent-text, #8be6d0); fill-opacity: 0.14; stroke: none; }
+.art .s { fill: var(--accent-text, #8be6d0); opacity: 0.8; }
+@media (prefers-reduced-motion: no-preference) { .empty__art--pic .art { animation: artFloat 4.5s ease-in-out infinite; } }
+@keyframes artFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
 /* 8. UPCOMING ------------------------------------------------------------ */
 .upgroup + .upgroup { margin-top: 16px; }

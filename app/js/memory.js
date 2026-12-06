@@ -16,7 +16,7 @@
    ========================================================================== */
 export function initMemory(DM) {
   const { Store, UI, Modal, Entitlements, helpers, MEMORY_CATEGORIES } = DM;
-  const { $, $$, esc, icon, plural, cleanText, cleanMultiline, emptyState } = helpers;
+  const { $, $$, esc, icon, plural, cleanText, cleanMultiline, emptyState, art } = helpers;
   const ui = { query: '', category: 'all', revealed: new Set() };
   const cat = (k) => MEMORY_CATEGORIES.find((c) => c.key === k) || MEMORY_CATEGORIES[MEMORY_CATEGORIES.length - 1];
 
@@ -57,7 +57,7 @@ export function initMemory(DM) {
     if (!all.length) {
       list = `
         <div class="empty">
-          <div class="empty__art">${icon('sparkles')}</div>
+          <div class="empty__art empty__art--pic">${art('sparkles')}</div>
           <h3>Nothing remembered yet</h3>
           <p>Add the little things you’d like Orvane to keep hold of. Try one of these to start:</p>
           <div class="chips chips--center">
