@@ -136,8 +136,11 @@ export function initConsent(DM) {
 
   apply();
   // Wait until no sheet is open (e.g. the first-run welcome), so the banner never sits underneath one.
+  // It also gives the first-run welcome time to open first (it opens shortly after start-up; on a slow or busy phone that can be
+  // after our first check), so the banner can never appear in front of it.
+  const t0 = Date.now();
   const wait = setInterval(() => {
     if (state || !available) { clearInterval(wait); return; }
-    if (!document.querySelector('.modal.is-open')) { clearInterval(wait); showBanner(); }
+    if (Date.now() - t0 > 1800 && !document.querySelector('.modal.is-open')) { clearInterval(wait); showBanner(); }
   }, 700);
 }
