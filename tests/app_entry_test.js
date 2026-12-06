@@ -102,8 +102,8 @@ const FAKE_PROMPT = () => { window.__prompted = 0; setTimeout(() => { const e = 
     await go(page, 'planner', 'household'); ok('not shown after two screens', !(await nudge(page)));
     await go(page, 'wellbeing');
     ok('shown after the person has looked around (three screens)', !!(await nudge(page)) && await page.isVisible('#installNudge'));
-    const box = await page.$eval('#installNudge', (e) => { const r = e.getBoundingClientRect(), n = document.querySelector('.nav').getBoundingClientRect(); return { above: r.bottom <= n.top, fits: r.left >= 0 && r.right <= innerWidth }; });
-    ok('it sits above the bottom tabs and fits the screen', box.above && box.fits, JSON.stringify(box));
+    const box = await page.$eval('#installNudge', (e) => { const r = e.getBoundingClientRect(), n = document.getElementById('orbBtn').getBoundingClientRect(); return { above: r.bottom <= n.top, fits: r.left >= 0 && r.right <= innerWidth }; });
+    ok('it sits above the Orb and fits the screen', box.above && box.fits, JSON.stringify(box));
     await page.click('#installNudge [data-action=install-nudge-close]'); await page.waitForTimeout(200);
     ok('dismissing removes it', !(await nudge(page)));
     await go(page, 'home', 'planner', 'wellbeing', 'household'); ok('and it does not come back', !(await nudge(page)));

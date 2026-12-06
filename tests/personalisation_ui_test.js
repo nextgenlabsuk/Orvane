@@ -287,7 +287,7 @@ async function dragTouch(page, fromId, toId) {
     const overlap = await page.evaluate(() => { const r = [...document.querySelectorAll('#homeWidgets > .hw-item:not([hidden])')].map((e) => e.getBoundingClientRect()); let bad = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i], b = r[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad++; } return bad; });
     ok(`${name}: widgets never overlap each other`, overlap === 0, String(overlap));
     ok(`${name}: controls fit inside each widget (no clipping)`, await page.evaluate(() => [...document.querySelectorAll('.hw-ctl:not([hidden])')].every((c) => c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().right <= innerWidth + 1)));
-    const barOver = await page.evaluate(() => { const b = document.getElementById('hwBar').getBoundingClientRect(); const n = document.querySelector('.nav').getBoundingClientRect(); return innerWidth >= 900 ? true : b.bottom <= n.top + 1; });
+    const barOver = await page.evaluate(() => { const b = document.getElementById('hwBar').getBoundingClientRect(); const n = document.getElementById('orbBtn').getBoundingClientRect(); return innerWidth >= 900 ? true : b.bottom <= n.top + 1; });
     ok(`${name}: edit bar sits clear of the navigation`, barOver);
     await page.click('[data-action="hw-save"]'); await wait(page, 400);
     ok(`${name}: saved layout has no horizontal scroll`, await noHScroll(page));

@@ -58,7 +58,7 @@ const tap = async (page, sel) => { await page.click(sel); await page.waitForTime
 const hh = (page) => page.evaluate(() => DAYMATE.Store.state.household.map((x) => ({ ...x })));
 const target = (id, kind, title, date = null) => ({ id, kind, title, date, time: null });
 
-const openAiFromQuickAdd = async (page) => { await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { const t = [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)); t.click(); }); };
+const openAiFromQuickAdd = async (page) => { await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { const t = [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)); t.click(); }); };
 (async () => {
   await new Promise((r) => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();

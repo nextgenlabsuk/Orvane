@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.26.10',
+    version: '0.26.11',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -1856,7 +1856,7 @@
       else if (!active) v.hidden = true;
     });
     $$('.nav__item').forEach((a) => {
-      const here = next === 'money' ? 'more' : next;     // Money now lives under More
+      const here = next;
       if (a.dataset.route === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     renderAll();

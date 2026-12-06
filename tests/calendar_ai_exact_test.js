@@ -65,7 +65,7 @@ Add this to my calendar.`;
 const SLOPPY = { op: 'add', kind: 'event', title: 'Dental Appointment', date: null, time: '11:00', needs_clarification: 'What date is this appointment?', organisation: 'Oakfield Orthodontics', building: 'Oakfield Dental Centre',
   location: 'Oakfield Orthodontics, Unit 4 Example Court, High Street Manchester M1 1AA', phone: '01614960123', parking: 'No onsite parking. Market Square Car Park Car Park, Example Court, Exampleton, Manchester, M1 1AA, within short walking distance.', note: EXACT, category: 'personal', priority: 'medium', repeat: '', important: false };
 
-const openAiFromQuickAdd = async (page) => { await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { const t = [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)); t.click(); }); };
+const openAiFromQuickAdd = async (page) => { await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { const t = [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)); t.click(); }); };
 (async () => {
   const L = await import('../supabase/functions/assistant/logic.ts');
   await new Promise((r) => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;

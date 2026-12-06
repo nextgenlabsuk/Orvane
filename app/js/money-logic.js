@@ -4,6 +4,7 @@
    records (kind "amount": title = the bill's id, value = {a: pence}), so no new table is needed.
    All money is whole pence (integers) to avoid rounding errors.
    ========================================================================== */
+import { occursOn } from './recur.js';
 export const MAX_PENCE = 99999999;   // £999,999.99
 
 /** "12", "12.5", "£1,234.56" -> pence. null if it isn't a sensible amount (negative, 3+ decimals, too big, empty). */
@@ -138,10 +139,20 @@ export function nextPay(items, today) {
   return best;
 }
 /** The month at a glance: money in, bills out, spending out, and what is left. Spending only counts when `withSpending` (Premium logs it). */
+/** Bill payments that fall in a month (YYYY-MM): one-off bills dated in it, plus every occurrence of a weekly / monthly / yearly bill that has started by then. */
+export function billsInMonth(reminders, ym) {
+  const out = [], last = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+  for (const b of reminders || []) {
+    if (!b || b.kind !== 'bill' || !b.date) continue;
+    if (!['weekly', 'monthly', 'yearly'].includes(b.repeat)) { if (b.date.slice(0, 7) === ym) out.push({ bill: b, date: b.date }); continue; }
+    for (let d = 1; d <= last; d++) { const day = `${ym}-${String(d).padStart(2, '0')}`; if (occursOn(b.date, b.repeat, day)) out.push({ bill: b, date: day }); }
+  }
+  return out;
+}
 export function monthOverview(items, reminders, amounts, ym, withSpending) {
   const income = incomeInMonth(items, ym), incomeTotal = income.reduce((n, p) => n + p.pence, 0);
   let bills = 0, billsMissing = 0, billCount = 0;
-  for (const b of reminders || []) if (b && b.kind === 'bill' && b.date && b.date.slice(0, 7) === ym) { billCount++; const a = amounts && amounts.get(b.id); if (a) bills += a.pence; else billsMissing++; }
+  for (const { bill: b } of billsInMonth(reminders, ym)) { billCount++; const a = amounts && amounts.get(b.id); if (a) bills += a.pence; else billsMissing++; }
   const spending = withSpending ? spendInMonth(items, ym).reduce((n, e) => n + e.pence, 0) : 0;
   const leftAfterBills = incomeTotal - bills, left = leftAfterBills - spending;
   return { incomeTotal, incomeCount: income.length, bills, billsMissing, billCount, spending, leftAfterBills, left };

@@ -24,6 +24,7 @@ import { initShoplists } from './shoplists.js';
 import { initShopping } from './shopping.js';
 import { initHousehold } from './household.js';
 import { initMoney } from './money.js';
+import { initOrb } from './orb.js';
 import { initWellbeing } from './wellbeing.js';
 
 const ready = () => (window.DAYMATE ? Promise.resolve(window.DAYMATE)
@@ -49,6 +50,7 @@ ready().then((DM) => {
   try { initSettingsHub(DM); } catch (err) { console.error('[DAYMATE] Settings hub failed to start:', err); }
   try { initWellbeing(DM); } catch (err) { console.error('[DAYMATE] Wellbeing failed to start:', err); }
   try { initHousehold(DM); } catch (err) { console.error('[DAYMATE] Household failed to start:', err); }
+  try { initOrb(DM); } catch (err) { console.error('[DAYMATE] Orb failed to start:', err); }
   try { initMoney(DM); } catch (err) { console.error('[DAYMATE] Money failed to start:', err); }
   try { initShopping(DM); } catch (err) { console.error('[DAYMATE] Shopping upgrade failed to start:', err); }
   try { initShoplists(DM); } catch (err) { console.error('[DAYMATE] Saved lists failed to start:', err); }

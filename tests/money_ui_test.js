@@ -86,9 +86,9 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await page.click('[data-action="mn-tab"][data-tab="income"]'); await page.waitForTimeout(300);
   await page.click('.mn-row:has-text("Wages") [data-action="mn-income-edit"]'); await page.waitForSelector('#m-income.is-open');
   ok('editing income shows saved values', (await page.inputValue('#mnIcName')) === 'Wages' && (await page.inputValue('#mnIcAmount')) === '1450.00');
-  await page.fill('#mnIcAmount', '1500'); await page.click('#mnIcForm button[type=submit]'); await page.waitForTimeout(400);
+  await page.fill('#mnIcAmount', '1500'); await page.click('#mnIcForm button[type=submit]'); await page.waitForFunction(() => DAYMATE.Store.state.household.some((x) => x.kind === 'income' && x.pence === 150000), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
   ok('income updated in place', await page.evaluate(() => { const a = DAYMATE.Store.state.household.filter((x) => x.kind === 'income'); return a.length === 1 && a[0].pence === 150000; }));
-  await page.click('[data-action="mn-tab"][data-tab="overview"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="mn-tab"][data-tab="overview"]'); await page.waitForFunction(() => /£1,500\.00/.test((document.querySelector('.mn-hero') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   ok('overview follows the edit (£1,500.00 left after bills)', /£1,500\.00/.test(await page.textContent('.mn-hero')));
 
   // ---- Budget tab ----

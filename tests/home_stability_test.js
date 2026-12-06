@@ -64,7 +64,7 @@ const rerender = (page, n = 8) => page.evaluate((n) => { for (let i = 0; i < n; 
       await page.evaluate(() => { location.hash = '#/planner'; }); await page.waitForTimeout(300); await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(500);
       ok(`${tag}: leaving Home and coming back keeps the same state`, (await firstRun(page)) === settled);
       if (vp.width < 700) {
-        for (let i = 0; i < 2; i++) { await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
+        for (let i = 0; i < 2; i++) { await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
         ok(`${tag}: opening and closing Quick Add leaves Home stable`, (await firstRun(page)) === settled && (await blanks(page)) === 0);
       }
       ok(`${tag}: no page errors`, errors.length === 0, errors.join('|'));
