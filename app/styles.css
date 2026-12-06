@@ -1086,6 +1086,9 @@ input[type="time"].input::-webkit-calendar-picker-indicator { filter: invert(0.8
 .consent__btns { display: flex; gap: 10px; }
 .consent__btns .btn { flex: 1; }
 .consent__link { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--blue-400); }
+/* ---- What's new (shown once after an update) ---- */
+.whatsnew__list { margin: 0 0 14px; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.whatsnew__list li + li { margin-top: 4px; }
 @keyframes consent-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .consent { animation: none; } }
 

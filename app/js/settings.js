@@ -12,15 +12,8 @@ import { avatarInner } from './avatar.js';
 import { describePlan } from './billing.js';
 import { lookSettingsHtml, lookSummary } from './look.js';
 import { widgetsSettingsHtml } from './homewidgets.js';
+import { NOTES } from './whatsnew.js';
 
-const RELEASES = [
-  ['0.22', 'Paste an appointment letter or text and Orvane AI fills in the title, organisation, address, telephone, parking and notes for you to check. Call, Maps and Copy address buttons.'],
-  ['0.9', 'Settings hub, weather on Home, Google and Apple Maps buttons for appointments, appointment locations the AI can read from pasted text.'],
-  ['0.8', 'Location & weather settings (postcode or town). Orvane AI can answer weather questions.'],
-  ['0.7', 'AI memory suggestions you approve before anything is saved (Premium).'],
-  ['0.6', 'Orvane AI can add, move, tick off and delete things (with confirmation and Undo). Floating AI button, light and dark mode, richer Home screen.'],
-  ['0.5', 'Premium subscriptions, lifetime access, daily limits, morning briefing notifications.'],
-];
 const FAQ = [
   ['Is my data private?', 'Your planner is saved on your device and, when you sign in, to your private account. Only you can read it. Orvane AI sends your message and your upcoming planner items to Google Gemini to answer; nothing is sent until you press Send.'],
   ['How do I get a phone alert?', 'Open Settings › Notifications › Notification settings and turn on phone alerts. On iPhone, add Orvane to your Home Screen first.'],
@@ -183,14 +176,14 @@ export function initSettingsHub(DM) {
         ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent('Orvane support')}`, ext: true, icon: 'mail', title: 'Contact support', sub: mail }) : ''}
         ${mail ? row({ href: `mailto:${mail}?subject=${subj}&body=${body}`, ext: true, icon: 'flag', title: 'Report a problem', sub: 'Opens an email with your version filled in' }) : ''}
         ${row({ action: 'copy-diagnostics', icon: 'copy', title: 'Copy diagnostics', sub: 'Technical details only, to paste into an email. Nothing is sent.', chev: false })}
-        ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent('Orvane feedback')}`, ext: true, icon: 'sparkles', title: 'Send feedback', sub: 'Ideas and things you’d change' }) : ''}
+        ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent(`Orvane ${DM.APP.version} feedback`)}`, ext: true, icon: 'sparkles', title: 'Send feedback', sub: 'Ideas and things you’d change' }) : ''}
         ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
         ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Orvane', sub: 'Add it to your Home Screen like an app' })}
       </div>
       <h3 class="group-title">FAQs</h3>
       <div class="faq">${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
       <h3 class="group-title">What’s new</h3>
-      <ul class="sp-notes">${RELEASES.map(([v, t]) => `<li><strong>${esc(v)}</strong><span>${esc(t)}</span></li>`).join('')}</ul>
+      <ul class="sp-notes">${NOTES.map((n) => `<li><strong>${esc(n.v)}</strong><span>${esc(n.lines.join(' '))}</span></li>`).join('')}</ul>
       <h3 class="group-title">About</h3>
       <ul class="sp-facts"><li><span>Version</span><strong>${esc(DM.APP.version)}</strong></li><li><span>Build</span><strong>Part ${esc(DM.APP.stage)}</strong></li></ul>
       <div class="rows">${row({ href: '../privacy.html', icon: 'lock', title: 'Privacy policy' })}${row({ href: '../terms.html', icon: 'receipt', title: 'Terms of service' })}</div>
