@@ -1970,3 +1970,48 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-lock--slim { margin-top: 12px; padding: 16px; }
 .mn-pro { font-size: 12px; margin-left: 2px; }
 .mn-tab { padding: 0 4px; font-size: 14px; }
+
+/* ---- The Orb: phone navigation (replaces the bottom bar below 900px) ---- */
+.orb { display: none; }
+@media (max-width: 899.98px) {
+  .nav, .qa-fab { display: none !important; }
+  .orb { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 70; pointer-events: none; }
+  .orb__btn {
+    position: fixed; left: 50%; bottom: calc(var(--safe-b) + 18px); margin-left: -32px; width: 64px; height: 64px; border-radius: 50%;
+    display: grid; place-items: center; pointer-events: auto; cursor: pointer; color: var(--on-accent, #fff);
+    background: linear-gradient(145deg, rgba(16, 150, 126, 0.97), rgba(14, 132, 140, 0.95) 60%, rgba(23, 112, 143, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 16px 32px -10px rgba(20, 170, 150, 0.6), 0 4px 10px rgba(10, 70, 63, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transition: transform 0.25s var(--ease), box-shadow 0.25s; -webkit-tap-highlight-color: transparent; z-index: 3;
+  }
+  .orb__btn:active { transform: scale(0.92); }
+  .orb__btn:focus-visible { outline: 3px solid var(--cyan, #6bd0e6); outline-offset: 4px; }
+  .orb__glow { position: absolute; inset: -8px; border-radius: 50%; z-index: -1; background: radial-gradient(circle, rgba(60, 220, 190, 0.45), transparent 70%); animation: orb-pulse 3.2s ease-in-out infinite; }
+  .orb__btn .icon { width: 28px; height: 28px; stroke-width: 2.1; }
+  .orb__cur, .orb__x { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 0.2s, transform 0.3s var(--ease); }
+  .orb__x { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+  .orb.is-open .orb__cur { opacity: 0; transform: rotate(90deg) scale(0.6); }
+  .orb.is-open .orb__x { opacity: 1; transform: none; }
+  .orb__scrim { position: fixed; inset: 0; background: rgba(6, 20, 24, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; pointer-events: none; z-index: 1; }
+  .orb.is-open .orb__scrim { opacity: 1; visibility: visible; pointer-events: auto; }
+  .orb__menu { list-style: none; margin: 0; padding: 0; position: fixed; left: 50%; bottom: calc(var(--safe-b) + 18px + 32px); width: 0; height: 0; z-index: 2; }
+  .orb__menu li { position: absolute; left: 0; top: 0; }
+  .orb__item {
+    position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: var(--text, #eafffb);
+    background: var(--bar-bg, rgba(14, 40, 46, 0.92)); border: 1px solid rgba(var(--ov), 0.22); box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--glass-hi);
+    -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); text-decoration: none; cursor: pointer; font: inherit;
+    opacity: 0; transform: translate(0, 0) scale(0.3); pointer-events: none; transition: transform 0.34s var(--ease), opacity 0.2s; transition-delay: calc(var(--i, 0) * 18ms);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .orb.is-open .orb__item { opacity: 1; pointer-events: auto; transform: translate(var(--x, 0), calc(var(--y, 0) * -1)) scale(1); }
+  .orb__item .icon { width: 22px; height: 22px; }
+  .orb__label { position: absolute; left: 50%; top: 50%; transform: translate(calc(-50% + var(--lx, 0px)), calc(-50% + var(--ly, 40px))); pointer-events: none; font-size: 11px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); color: #fff; }
+  .orb__item[aria-current="page"] { background: linear-gradient(135deg, rgba(110, 255, 233, 0.45), rgba(110, 252, 255, 0.2)); border-color: rgba(170, 255, 241, 0.6); }
+  .orb__item--add { background: linear-gradient(145deg, #14a88c, #13808f); color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+  body.is-locked .orb, body.ai-open .orb, body:has(#consentBanner:not([hidden])) .orb, body.is-editing-home .orb { opacity: 0; visibility: hidden; pointer-events: none; }
+  body:has(.modal.is-open, .sheet.is-open) .orb__btn { opacity: 0; visibility: hidden; pointer-events: none; }
+  .shell { padding-bottom: calc(var(--safe-b) + 120px); }
+  body.orb-open { overflow: hidden; }
+}
+@keyframes orb-pulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .orb__glow { animation: none; } .orb__item, .orb__btn, .orb__cur, .orb__x, .orb__scrim { transition: none !important; } }

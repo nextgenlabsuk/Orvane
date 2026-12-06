@@ -25,13 +25,10 @@ async function boot(browser, vp, theme, extra = {}) {
     const { ctx, page, errors } = await boot(browser, { width: w, height: 800 }, theme);
     const tag = `${theme} ${w}px`;
     if (w === 390) {
-      ok(`${tag}: nav order is Home, Planner, Wellbeing, Household, Settings`, (await page.$$eval('.nav__item span', (n) => n.map((x) => x.textContent))).join('|') === 'Home|Planner|Wellbeing|Household|Settings');
-      ok(`${tag}: no Money tab in the nav`, !(await page.$('.nav__item[data-route="money"]')));
-      const nav = await page.$eval('.nav', (n) => { const c = getComputedStyle(n), r = n.getBoundingClientRect(); return { pos: c.position, blur: c.backdropFilter || c.webkitBackdropFilter, radius: parseFloat(c.borderTopLeftRadius), floatsAbove: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right }; });
-      ok(`${tag}: nav floats above the screen edge with rounded glass`, nav.pos === 'fixed' && nav.floatsAbove >= 8 && nav.radius >= 20 && /blur/.test(nav.blur || ''), JSON.stringify(nav));
-      ok(`${tag}: nav stays inside the screen sides`, nav.left >= 8 && nav.right >= 8, JSON.stringify(nav));
-      const tap = await page.$$eval('.nav__item', (n) => n.map((x) => x.getBoundingClientRect()).every((r) => r.height >= 44 && r.width >= 44));
-      ok(`${tag}: nav targets are at least 44px`, tap);
+      ok(`${tag}: the old bottom bar is gone and one round Orb is shown`, await page.evaluate(() => getComputedStyle(document.getElementById('nav')).display === 'none') && await page.isVisible('#orbBtn'));
+      const ob = await page.$eval('#orbBtn', (n) => { const r = n.getBoundingClientRect(); return { w: r.width, h: r.height, cx: r.x + r.width / 2, vw: innerWidth, bottom: innerHeight - r.bottom, round: parseFloat(getComputedStyle(n).borderRadius) }; });
+      ok(`${tag}: Orb is centred, round and at least 44px`, Math.abs(ob.cx - ob.vw / 2) <= 1 && ob.w >= 44 && ob.h >= 44 && ob.bottom >= 8 && ob.round >= ob.w / 2 - 1, JSON.stringify(ob));
+      ok(`${tag}: menu lists Home, Planner, Money, Add, Household, Wellbeing, Settings`, (await page.$$eval('#orbMenu .orb__label', (n) => n.map((x) => x.textContent))).join('|') === 'Home|Planner|Money|Add|Household|Wellbeing|Settings');
       const cards = await page.$eval('.card', (c) => getComputedStyle(c).backdropFilter);
       ok(`${tag}: ordinary cards do not use blur (performance)`, !cards || cards === 'none');
     }
@@ -45,8 +42,8 @@ async function boot(browser, vp, theme, extra = {}) {
     // last item on the page can scroll clear of the floating nav
     await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(250);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(150);
-    const clear = await page.evaluate(() => { const nav = document.querySelector('.nav').getBoundingClientRect(); const last = [...document.querySelectorAll('#view-more .about, #view-more .row')].pop().getBoundingClientRect(); return last.bottom <= nav.top + 1; });
-    ok(`${tag}: end of the page scrolls clear of the nav`, clear);
+    const clear = await page.evaluate(() => { const nav = document.getElementById('orbBtn').getBoundingClientRect(); const last = [...document.querySelectorAll('#view-more .about, #view-more .row')].pop().getBoundingClientRect(); return last.bottom <= nav.top + 1; });
+    ok(`${tag}: end of the page scrolls clear of the Orb`, clear);
     ok(`${tag}: no script errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
@@ -57,11 +54,11 @@ async function boot(browser, vp, theme, extra = {}) {
     ok('More has a Money row', !!(await page.$('#view-more a[href="#/money"]')));
     await page.click('#view-more a[href="#/money"]'); await page.waitForTimeout(250);
     ok('Money screen still renders its content', (await page.$$('#view-money .mn-tab')).length === 4 && !!(await page.$('#view-money .mn-hero')));
-    ok('Money highlights More in the nav', (await page.getAttribute('.nav__item[data-route="more"]', 'aria-current')) === 'page');
-    await page.click('.nav__item[data-route="wellbeing"]'); await page.waitForTimeout(250);
+    ok('Money lights up Money in the menu', await page.evaluate(() => document.querySelector('#orbMenu [data-orb="money"]').getAttribute('aria-current') === 'page'));
+    await page.click('#orbBtn'); await page.waitForTimeout(500); await page.click('#orbMenu [data-orb="wellbeing"]'); await page.waitForTimeout(350);
     ok('Wellbeing opens as the real check-in screen (Stage 7)', /Wellbeing/.test(await page.textContent('#hdTitle')) && /How are you today/.test(await page.textContent('#view-wellbeing')) && !/Coming in a future update/.test(await page.textContent('#view-wellbeing')));
     ok('Wellbeing controls are all real (every button has an action)', await page.$$eval('#view-wellbeing button', (bs) => bs.length > 0 && bs.every((b) => b.dataset.action)));
-    ok('Wellbeing tab is highlighted', (await page.getAttribute('.nav__item[data-route="wellbeing"]', 'aria-current')) === 'page');
+    ok('Wellbeing is lit in the menu', await page.evaluate(() => document.querySelector('#orbMenu [data-orb="wellbeing"]').getAttribute('aria-current') === 'page'));
     // sheet glass
     await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(200);
     await page.click('#aiFab'.replace('#aiFab', '[data-action="open-shopping"]')).catch(() => {}); await page.waitForTimeout(450);

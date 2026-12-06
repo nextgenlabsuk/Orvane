@@ -30,10 +30,10 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
       const bad = [];
       for (const r of ['home', 'planner', 'wellbeing', 'household', 'more']) {
         await page.evaluate((h) => { location.hash = '#/' + h; }, r); await page.waitForTimeout(450);
-        const o = await page.evaluate(() => { const q = document.getElementById('qaFab').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return { ov: document.documentElement.scrollWidth > innerWidth, fabOk: q.x >= n.right && q.right <= innerWidth }; });
+        const o = await page.evaluate(() => { const q = document.getElementById('orbBtn').getBoundingClientRect(); return { ov: document.documentElement.scrollWidth > innerWidth, fabOk: q.x >= 0 && q.right <= innerWidth }; });
         if (o.ov || !o.fabOk) bad.push(r + ':' + JSON.stringify(o));
       }
-      ok(`${mode} ${id}: 5 screens fit the phone width, Quick Add beside the nav`, bad.length === 0, bad.join(' '));
+      ok(`${mode} ${id}: 5 screens fit the phone width, the Orb stays on screen`, bad.length === 0, bad.join(' '));
     }
     ok(`${mode}: no page errors`, errs.length === 0, errs.join('|'));
     await ctx.close();

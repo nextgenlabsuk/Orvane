@@ -98,4 +98,11 @@ ok('overview: free plan ignores spending', monthOverview(IH, bills, am, '2026-12
 ok('overview: nothing set gives zero, not NaN', monthOverview([], [], new Map(), '2026-12', true).left === 0);
 ok('overview can go negative', monthOverview([{ id: 'x', kind: 'income', title: 'a', pence: 10000, freq: 'once', date: '2026-12-01' }], bills, am, '2026-12', false).leftAfterBills < 0);
 ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') === 'Every month');
+{ const { billsInMonth, monthOverview } = await import('../app/js/money-logic.js');
+  const rem = [{ id: 'a', kind: 'bill', date: '2026-11-23', repeat: 'monthly', done: true }, { id: 'b', kind: 'bill', date: '2026-12-05', repeat: '' }, { id: 'c', kind: 'bill', date: '2026-10-01', repeat: '' }];
+  const am = new Map([['a', { pence: 4967 }], ['b', { pence: 1000 }], ['c', { pence: 999 }]]);
+  const t = (n, c) => { if (c) pass++; else fail++; console.log((c ? 'PASS ' : 'FAIL ') + n); };
+  t('monthly bill repeats into later months', billsInMonth(rem, '2026-12').length === 2);
+  t('bill does not appear before its start', billsInMonth(rem, '2026-10').length === 1 && billsInMonth(rem, '2026-11').length === 1);
+  t('overview takes repeating bill off', monthOverview([], rem, am, '2026-12', false).bills === 5967); }
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

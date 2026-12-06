@@ -29,33 +29,35 @@ const closeAll = async (page) => { await page.keyboard.press('Escape'); await pa
 
   for (const theme of ['dark', 'light']) for (const w of [320, 390, 430]) {
     const { ctx, page, errors } = await boot(browser, base, { width: w, height: 800 }, theme); const tag = `${theme} ${w}px`;
-    const fab = await rect(page, '#qaFab'), nav = await rect(page, '#nav');
-    ok(`${tag}: sits at the right edge, level with the nav`, Math.abs(fab.r - (w - 12)) <= 1 && Math.abs(fab.b - nav.b) <= 10, JSON.stringify(fab));
-    ok(`${tag}: beside the nav, never over it`, fab.x >= nav.r + 4, `fabBottom=${fab.b} navTop=${nav.y}`);
+    const fab = await rect(page, '#orbBtn');
+    ok(`${tag}: Orb is centred at the bottom`, Math.abs(fab.cx - w / 2) <= 1 && fab.b <= 800 - 8, JSON.stringify(fab));
     ok(`${tag}: touch target >= 48px`, fab.w >= 48 && fab.h >= 48);
-    ok(`${tag}: not inside the nav element`, await page.evaluate(() => !document.getElementById('nav').contains(document.getElementById('qaFab'))));
-    const ai = await page.evaluate(() => { const a = document.getElementById('aiFab'); if (!a || a.hidden) return null; const r = a.getBoundingClientRect(); return { x: r.x, r: r.right, y: r.y, b: r.bottom }; });
-    ok(`${tag}: does not overlap AI button`, !ai || ai.x >= fab.r || ai.r <= fab.x || ai.y >= fab.b || ai.b <= fab.y, JSON.stringify(ai));
-    ok(`${tag}: nav unchanged`, (await page.$$eval('.nav__item span', (n) => n.map((x) => x.textContent))).join('|') === 'Home|Planner|Wellbeing|Household|Settings');
-    ok(`${tag}: content padding clears the button`, await page.evaluate(() => { const s = document.querySelector('.shell'); const pb = parseFloat(getComputedStyle(s).paddingBottom); const nav = document.getElementById('nav').getBoundingClientRect(); return pb >= (innerHeight - nav.y) + 20; }));
+    ok(`${tag}: old bottom bar and floating + hidden on phones`, await page.evaluate(() => getComputedStyle(document.getElementById('nav')).display === 'none' && getComputedStyle(document.getElementById('qaFab')).display === 'none'));
+    ok(`${tag}: does not overlap AI button`, !(await page.evaluate(() => { const a = document.getElementById('aiFab'); return !!a && !a.hidden && getComputedStyle(a).display !== 'none'; })));
+    await page.click('#orbBtn'); await page.waitForTimeout(600);
+    const items = await page.$$eval('#orbMenu .orb__item', (n) => n.map((x) => { const r = x.getBoundingClientRect(); return { l: r.x, r: r.right, t: r.y, b: r.bottom, w: r.width }; }));
+    ok(`${tag}: all 7 menu items fit on screen and are >= 44px`, items.length === 7 && items.every((r) => r.l >= 0 && r.r <= w && r.t >= 0 && r.b <= 800 && r.w >= 44), JSON.stringify(items));
+    ok(`${tag}: menu items do not overlap each other`, items.every((a, i) => items.every((b2, j) => i >= j || Math.hypot((a.l + a.r) / 2 - (b2.l + b2.r) / 2, (a.t + a.b) / 2 - (b2.t + b2.b) / 2) >= 54)), JSON.stringify(items));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    ok(`${tag}: content padding clears the Orb`, await page.evaluate(() => { const s = document.querySelector('.shell'); const pb = parseFloat(getComputedStyle(s).paddingBottom); return pb >= innerHeight - document.getElementById('orbBtn').getBoundingClientRect().y + 20; }));
     if (theme === 'dark' && w === 390) {
-      ok('safe-area inset is used for the offset', fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8').includes('.qa-fab {') && /\.qa-fab \{[^}]*var\(--safe-b\)/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')));
-      ok('accessible name + dialog popup', await page.evaluate(() => { const f = document.getElementById('qaFab'); return f.getAttribute('aria-label') === 'Quick add' && f.getAttribute('aria-haspopup') === 'dialog' && f.tagName === 'BUTTON'; }));
-      for (const r of ['#/home', '#/planner', '#/wellbeing', '#/household', '#/more', '#/more/account', '#/memory']) { await go(page, r); ok(`visible on ${r}`, await page.evaluate(() => { const f = document.getElementById('qaFab'); const r = f.getBoundingClientRect(); return getComputedStyle(f).visibility === 'visible' && r.width > 0 && r.bottom < innerHeight; })); }
+      ok('safe-area inset is used for the offset', /\.orb__btn \{[^}]*var\(--safe-b\)/.test(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')));
+      ok('accessible name + dialog popup', await page.evaluate(() => { const f = document.getElementById('orbBtn'); return /^Open menu/.test(f.getAttribute('aria-label')) && f.getAttribute('aria-haspopup') === 'menu' && f.getAttribute('aria-expanded') === 'false' && f.tagName === 'BUTTON' && document.getElementById('orbQuickAdd').textContent.trim() === 'Add'; }));
+      for (const r of ['#/home', '#/planner', '#/wellbeing', '#/household', '#/money', '#/more', '#/more/account', '#/memory']) { await go(page, r); ok(`visible on ${r}`, await page.evaluate(() => { const f = document.getElementById('orbBtn'); const r = f.getBoundingClientRect(); return getComputedStyle(f).visibility === 'visible' && r.width > 0 && r.bottom < innerHeight; })); }
       await go(page, '#/home');
       // keyboard open / close / focus return
-      await page.focus('#qaFab'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+      await page.focus('#orbBtn'); await page.keyboard.press('Enter'); await page.waitForTimeout(500); await page.focus('#orbQuickAdd'); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
       ok('keyboard: Enter opens the sheet', await page.isVisible('#m-quickadd'));
       ok('keyboard: focus moves into the sheet', await page.evaluate(() => !!document.activeElement.closest('#m-quickadd')));
       ok('sheet lists all 7 options', (await page.$$('#qaGrid .qa-tile')).length === 7);
-      ok('FAB hidden while a sheet is open', await page.evaluate(() => getComputedStyle(document.getElementById('qaFab')).visibility === 'hidden'));
+      ok('Orb hidden while a sheet is open', await page.evaluate(() => getComputedStyle(document.getElementById('orbBtn')).visibility === 'hidden'));
       const names = await page.$$eval('#qaGrid strong', (n) => n.map((x) => x.textContent));
       ok('option names', ['Appointment', 'Task', 'Reminder', 'Shopping item', 'Household chore', 'Note'].every((x, i) => names[i] === x) && /AI/.test(names[6]), names.join('|'));
       ok('tiles are >= 44px tall', await page.evaluate(() => [...document.querySelectorAll('.qa-tile')].every((t) => t.getBoundingClientRect().height >= 44)));
       await page.keyboard.press('Escape'); await page.waitForTimeout(500);
-      ok('Escape closes; focus returns to the button', !(await page.isVisible('#m-quickadd')) && await page.evaluate(() => document.activeElement.id === 'qaFab'), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80) + ' vis=' + !document.getElementById('m-quickadd').hidden));
+      ok('Escape closes; focus returns to the button', !(await page.isVisible('#m-quickadd')) && await page.evaluate(() => document.activeElement.id === 'orbBtn'), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80) + ' vis=' + !document.getElementById('m-quickadd').hidden));
       // each tile opens the right existing flow
-      const open = async () => { await page.click('#qaFab'); await page.waitForTimeout(450); };
+      const open = async () => { await page.click('#orbBtn'); await page.waitForTimeout(500); await page.click('#orbQuickAdd'); await page.waitForTimeout(500); };
       const pick = async (id) => { await open(); await page.click(`.qa-tile[data-tile="${id}"]`); await page.waitForTimeout(700); };
       await pick('task'); ok('Task → task form', await page.isVisible('#m-task') && /New task/.test(await page.textContent('#taskSheetTitle')));
       await page.fill('#taskTitle', 'Quick-added task'); await page.click('#m-task button[type=submit]'); await page.waitForTimeout(500);
@@ -86,12 +88,12 @@ const closeAll = async (page) => { await page.keyboard.press('Escape'); await pa
     await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication|open-meteo|postcodes\.io/, (r) => r.abort());
     const page = await ctx.newPage(); await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
     await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(700);
-    const banner = await page.evaluate(() => { const b = document.getElementById('consentBanner'); return !!b && !b.hidden; });
-    if (banner) ok('consent banner showing: button steps aside', await page.evaluate(() => getComputedStyle(document.getElementById('qaFab')).visibility === 'hidden'));
-    await page.evaluate(() => { const b = document.getElementById('consentBanner'); if (b) b.hidden = true; });
-    await page.waitForTimeout(200);
-    ok('banner dismissed: button back and tappable', await page.evaluate(() => getComputedStyle(document.getElementById('qaFab')).visibility === 'visible'));
-    await page.click('#qaFab'); await page.waitForTimeout(450); ok('first-run: button opens the sheet', await page.isVisible('#m-quickadd'));
+    const banner = await page.waitForSelector('#consentBanner', { timeout: 3000 }).then(() => true, () => false);
+    if (banner) ok('consent banner showing: Orb steps aside', await page.evaluate(() => getComputedStyle(document.getElementById('orb')).visibility === 'hidden'));
+    if (banner) await page.click('[data-consent="no"]');
+    await page.waitForTimeout(400);
+    ok('banner dismissed: Orb back and tappable', await page.evaluate(() => getComputedStyle(document.getElementById('orb')).visibility === 'visible'));
+    await page.click('#orbBtn'); await page.waitForTimeout(500); await page.click('#orbQuickAdd'); await page.waitForTimeout(500); ok('first-run: Orb → Add opens the sheet', await page.isVisible('#m-quickadd'));
     await ctx.close();
   }
   // desktop

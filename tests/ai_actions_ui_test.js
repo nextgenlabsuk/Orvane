@@ -10,7 +10,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); (f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res));
 });
-const openAiFromQuickAdd = async (page) => { await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)).click(); }); };
+const openAiFromQuickAdd = async (page) => { await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)).click(); }); };
 const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 
 async function boot(browser, { width = 390, height = 844, scheme = 'dark', pref } = {}) {
@@ -60,11 +60,11 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   /* ---------- phone, dark ---------- */
   let { ctx, page, errors } = await boot(browser);
   await shot(page, '01-home-dark');
-  ok('phone: one floating button (Quick Add); Ask Orvane is reached from its sheet', await page.isVisible('#qaFab') && !(await page.isVisible('#aiFab')));
-  for (const h of ['#/planner', '#/money', '#/household', '#/more']) { await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(250); ok(`phone: Quick Add visible and Ask button hidden on ${h}`, await page.isVisible('#qaFab') && !(await page.isVisible('#aiFab'))); }
+  ok('phone: one round menu button (Orb); Ask Orvane is reached from Add', await page.isVisible('#orbBtn') && !(await page.isVisible('#aiFab')));
+  for (const h of ['#/planner', '#/money', '#/household', '#/more']) { await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(250); ok(`phone: Orb visible and Ask button hidden on ${h}`, await page.isVisible('#orbBtn') && !(await page.isVisible('#aiFab'))); }
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(200);
-  const box = await page.locator('#qaFab').boundingBox(); const navBox = await page.locator('#nav').boundingBox();
-  ok('button sits beside the bottom navigation, not over it', box.x >= navBox.x + navBox.width, JSON.stringify([box, navBox]));
+  const box = await page.locator('#orbBtn').boundingBox(); const vw = page.viewportSize().width;
+  ok('orb sits in the middle at the bottom', Math.abs(box.x + box.width / 2 - vw / 2) <= 2, JSON.stringify(box));
   const ids = await seed(page);
 
   await page.evaluate(() => { const { Store } = DAYMATE; const d = new Date(); const p = (n) => String(n).padStart(2, '0'); const t = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; Store.add('reminders', { title: 'Parents’ evening', kind: 'event', category: 'family', repeat: '', important: false, date: t, time: '23:30', note: '', done: false }); Store.add('reminders', { title: 'Pay water bill', kind: 'bill', category: 'bills', repeat: '', important: false, date: t, time: '', note: '', done: false }); });
@@ -80,7 +80,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   ok('suggested prompts shown (5)', (await page.$$('.ai-starters .chip')).length === 5);
   const labels = await page.$$eval('.ai-starters .chip', (els) => els.map((e) => e.textContent));
   ok('prompts are the ones asked for', ['Plan my day', 'What’s coming up?', 'Add an event', 'Organise my tasks', 'Create a shopping list'].every((l) => labels.includes(l)), labels.join('|'));
-  ok('floating button hides while the sheet is open', !(await page.evaluate(() => getComputedStyle(document.getElementById('qaFab')).opacity === '1')));
+  ok('floating button hides while the sheet is open', !(await page.evaluate(() => getComputedStyle(document.getElementById('orbBtn')).visibility === 'visible')));
   await shot(page, '02-sheet-open-dark');
   const pb = await page.locator('.ai-sheet__panel').boundingBox();
   ok('on a phone the sheet fills the width and most of the height', pb.width >= 388 && pb.height > 780, JSON.stringify(pb));
@@ -178,7 +178,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
 
   // close
   await page.click('.ai-sheet__head [data-action="ai-sheet-close"]'); await page.waitForTimeout(450);
-  ok('close button minimises the sheet', await page.evaluate(() => document.getElementById('aiSheet').hidden) && await page.isVisible('#qaFab'));
+  ok('close button minimises the sheet', await page.evaluate(() => document.getElementById('aiSheet').hidden) && await page.isVisible('#orbBtn'));
   await openAiFromQuickAdd(page); await page.waitForTimeout(450);
   ok('reopening keeps the conversation', (await page.$$('.ai-msg')).length > 5);
   await page.keyboard.press('Escape'); await page.waitForTimeout(450);

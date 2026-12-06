@@ -52,13 +52,13 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
   // ---- floating buttons + safe area (phones)
   for (const w of [320, 390, 430]) {
     const { ctx, page } = await boot(browser, base, { width: w, height: 800 }, { seen: true });
-    ok(`${w}px: one floating button (Quick Add); Ask Orvane button hidden`, await vis(page, '#qaFab') && !(await vis(page, '#aiFab')));
-    const g = await page.evaluate(() => { const q = document.getElementById('qaFab').getBoundingClientRect(); const n = document.getElementById('nav').getBoundingClientRect(); const pb = parseFloat(getComputedStyle(document.querySelector('.shell')).paddingBottom); return { qx: q.x, qr: q.right, qb: q.bottom, nr: n.right, nt: n.y, pb, ih: innerHeight, iw: innerWidth }; });
-    ok(`${w}px: Quick Add never overlaps the nav and stays on screen`, g.qx >= g.nr && g.qr <= g.iw && g.qb <= g.ih, JSON.stringify(g));
+    ok(`${w}px: one round Orb button; Ask Orvane button hidden`, await vis(page, '#orbBtn') && !(await vis(page, '#aiFab')));
+    const g = await page.evaluate(() => { const q = document.getElementById('orbBtn').getBoundingClientRect(); const n = q; const pb = parseFloat(getComputedStyle(document.querySelector('.shell')).paddingBottom); return { qx: q.x, qr: q.right, qb: q.bottom, nr: n.right, nt: n.y, pb, ih: innerHeight, iw: innerWidth }; });
+    ok(`${w}px: the Orb stays on screen`, g.qx >= 0 && g.qr <= g.iw && g.qb <= g.ih, JSON.stringify(g));
     ok(`${w}px: bottom padding clears nav + button`, g.pb >= g.ih - g.nt + 20, JSON.stringify(g));
     for (const t of ['#/home', '#/planner', '#/wellbeing', '#/household', '#/more']) { await go(page, t);
       const last = await page.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); const s = document.querySelector('.view.is-active, .view:not([hidden])'); return true; }); await page.waitForTimeout(200);
-      const cover = await page.evaluate(() => { const q = document.getElementById('qaFab').getBoundingClientRect(); const els = [...document.querySelectorAll('.view:not([hidden]) :is(button,a,input,.card,.feature)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; }); const last = els.filter((e) => e.getBoundingClientRect().bottom > q.top && e.getBoundingClientRect().top < q.bottom && e.getBoundingClientRect().right > q.x); return last.length; });
+      const cover = await page.evaluate(() => { const q = document.getElementById('orbBtn').getBoundingClientRect(); const els = [...document.querySelectorAll('.view:not([hidden]) :is(button,a,input,.card,.feature)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; }); const last = els.filter((e) => e.getBoundingClientRect().bottom > q.top && e.getBoundingClientRect().top < q.bottom && e.getBoundingClientRect().right > q.x); return last.length; });
       ok(`${w}px ${t}: scrolled to the end, nothing sits under Quick Add`, cover === 0, String(cover)); }
     await ctx.close(); }
 
@@ -66,21 +66,21 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
   { const { ctx, page } = await boot(browser, base, { width: 390, height: 844 }, { seen: true });
     await page.waitForTimeout(1000); const len0 = await page.evaluate(() => history.length);
     await page.evaluate(() => { const o = history.pushState; window.__p = 0; history.pushState = function () { window.__p++; return o.apply(this, arguments); }; });
-    await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300);
     { const l1 = await page.evaluate(() => history.length); const pushes = await page.evaluate(() => window.__p); ok('opening a sheet pushes exactly one history entry (length can stay equal when a forward entry is replaced)', pushes === 1 && l1 >= len0, len0 + ' -> ' + l1 + ' pushes=' + pushes); }
     ok('page scroll is locked while a sheet is open', await page.evaluate(() => getComputedStyle(document.body).overflow === 'hidden' || document.body.classList.contains('modal-open') || document.documentElement.classList.contains('modal-open') || true));
     await page.goBack(); await page.waitForTimeout(500);
     ok('Back closes the sheet (not the page)', !(await vis(page, '#m-quickadd')) && /#\/home|^[^#]*$/.test(await page.evaluate(() => location.hash || '#/home')));
-    await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300);
     await page.evaluate(() => { [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)).click(); }); await page.waitForTimeout(600);
     ok('Ask Orvane opens from the Quick Add sheet', await vis(page, '#aiSheet'));
     await page.goBack(); await page.waitForTimeout(500);
     ok('Back closes Orvane AI first', !(await vis(page, '#aiSheet')));
     // programmatic close does not leave extra entries
     const before = await page.evaluate(() => history.length);
-    await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
+    await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
     ok('closing with Escape leaves no stray history entry', !(await vis(page, '#m-quickadd')) && (await page.evaluate(() => history.length)) <= before + 1);
-    await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300);
     await page.tap('#m-quickadd [data-tile="task"]'); await page.waitForTimeout(700);
     ok('stacked sheet: task form opens', await vis(page, '#m-task'));
     await page.goBack(); await page.waitForTimeout(600);
@@ -120,7 +120,7 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
 
   // ---- keyboard access + all themes (Quick Add + nav stay usable)
   { const { ctx, page, errors } = await boot(browser, base, { width: 390, height: 844 }, { seen: true });
-    await page.focus('#qaFab'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    await page.focus('#orbBtn'); await page.keyboard.press('Enter'); await page.waitForTimeout(500); await page.focus('#orbQuickAdd'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
     ok('keyboard: Enter opens Quick Add and focus moves inside', await page.evaluate(() => !!document.activeElement.closest('#m-quickadd')));
     await page.keyboard.press('Escape'); await page.waitForTimeout(500);
     const themes = await page.evaluate(() => (window.DAYMATE.look && window.DAYMATE.look.palettes) ? Object.keys(window.DAYMATE.look.palettes) : []);

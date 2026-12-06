@@ -56,7 +56,7 @@ const DENTAL = (d) => P({ kind: 'event', title: 'Dental Appointment', date: d, t
   location: 'Unit 4 Example Court, High Street, Manchester, M1 1AA', phone: '0161 496 0123', parking: 'No onsite parking. Nearby parking is available at Market Square Car Park Car Park, Example Court, Exampleton, Manchester, M1 1AA.', note: 'Orthodontic appointment.', category: 'personal' });
 const appts = (page) => state(page, 'reminders').then((r) => r.filter((x) => x.kind === 'event'));
 
-const openAiFromQuickAdd = async (page) => { await page.tap('#qaFab'); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { const t = [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)); t.click(); }); };
+const openAiFromQuickAdd = async (page) => { await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300); await page.evaluate(() => { const t = [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)); t.click(); }); };
 (async () => {
   await new Promise((r) => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
