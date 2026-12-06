@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.26.3',
+    version: '0.26.4',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -1086,10 +1086,25 @@
       </li>`;
   }
 
+  /** Original empty-state pictures (drawn here, themed by CSS). Falls back to the plain icon for any name without one. */
+  const ART = {
+    list: '<rect class="f" x="36" y="14" width="48" height="64" rx="9"/><rect class="a" x="36" y="14" width="48" height="64" rx="9"/><path class="a" d="M48 12h24v8H48z"/><path class="m" d="M47 36h26M47 47h26M47 58h16"/><circle class="s" cx="92" cy="26" r="3"/><circle class="s" cx="28" cy="70" r="2.5"/>',
+    sparkles: '<circle class="f" cx="60" cy="48" r="26"/><circle class="a" cx="60" cy="48" r="26"/><path class="a" d="m48 49 8.5 8.5L73 40"/><path class="m" d="M60 8v8M60 80v8M22 48h-8M106 48h-8M33 21l5 5M87 75l-5-5M87 21l-5 5M33 75l5-5"/>',
+    check: '<circle class="f" cx="60" cy="48" r="26"/><circle class="m" cx="60" cy="48" r="34" stroke-dasharray="2 7"/><path class="a" d="m49 49 8 8 15-16"/>',
+    bell: '<path class="f" d="M38 64V46a22 22 0 0 1 44 0v18l6 8H32z"/><path class="a" d="M38 64V46a22 22 0 0 1 44 0v18l6 8H32z"/><path class="a" d="M53 78a7 7 0 0 0 14 0"/><path class="m" d="M60 16v6M94 30l4-3M26 30l-4-3"/>',
+    calendar: '<rect class="f" x="22" y="22" width="76" height="60" rx="11"/><rect class="a" x="22" y="22" width="76" height="60" rx="11"/><path class="a" d="M40 14v14M80 14v14M22 40h76"/><path class="m" d="M38 56h10M55 56h10M72 56h10M38 68h10M55 68h10"/><circle class="s" cx="88" cy="68" r="3"/>',
+    sliders: '<circle class="f" cx="54" cy="44" r="22"/><circle class="a" cx="54" cy="44" r="22"/><path class="a" d="m71 61 18 18"/><path class="m" d="M45 44h18"/>',
+    basket: '<path class="f" d="M26 44h68l-8 34H34z"/><path class="a" d="M26 44h68l-8 34H34z"/><path class="a" d="M42 44l12-22M78 44 66 22"/><path class="m" d="M50 54v16M60 54v16M70 54v16"/>',
+  };
+  function art(name) {
+    const d = ART[name];
+    return d ? `<svg class="art" viewBox="0 0 120 96" role="img" aria-hidden="true" focusable="false">${d}</svg>` : icon(name);
+  }
+
   function emptyState({ iconName, title, text, button }) {
     return `
       <div class="empty">
-        <div class="empty__art">${icon(iconName)}</div>
+        <div class="empty__art${ART[iconName] ? ' empty__art--pic' : ''}">${art(iconName)}</div>
         <h3>${esc(title)}</h3>
         <p>${esc(text)}</p>
         ${button ? `<button type="button" class="btn btn--primary" data-action="${button.action}">${esc(button.label)}</button>` : ''}
@@ -1631,7 +1646,7 @@
         </li>`;
     }).join('') : `
       <li class="shop__empty">
-        <div class="empty__art">${icon('basket')}</div>
+        <div class="empty__art empty__art--pic">${art('basket')}</div>
         <p>Add the things you need to pick up — they’ll be here when you’re at the shops.</p>
       </li>`;
   }
@@ -2095,7 +2110,7 @@
       APP, Store, Account, Entitlements, UI, Modal, confirmDialog,
       MEMORY_CATEGORIES, CATEGORIES, PRIORITY_LABEL, PRIORITY_RANK, REPEATS, NOTIF_TYPES, NOTIFY_DEFAULTS, FEATURES, COLLECTIONS, REMINDER_KINDS,
       helpers: { $, $$, esc, icon, plural, cleanText, cleanMultiline, uid, nowISO, pad, todayStr, nowHM, addDays, parseDate, toDateStr,
-                 dayLabel, longDate, isValidDate, isValidTime, isStandalone, isIOS, emptyState, kindLabel, kindIcon, safeLS, mapUrls, locHtml, apptHtml, telHref },
+                 dayLabel, longDate, isValidDate, isValidTime, isStandalone, isIOS, emptyState, art, kindLabel, kindIcon, safeLS, mapUrls, locHtml, apptHtml, telHref },
       storage: { localAdapter, userCacheKey, safeLS },
       views: { upcomingItems, isReminderOverdue, openPremium, openTaskSheet, openReminderSheet, renderAll },
       setPremiumRenderer(fn) { premiumRenderer = fn; },

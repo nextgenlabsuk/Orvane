@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.26.4', title: 'Friendlier empty screens', lines: ['Empty lists now show a small picture and a clear next step instead of a blank box.'] },
   { v: '0.26.3', title: 'A proper opening screen', lines: ['Orvane now shows its logo while it opens, then fades into your day.'] },
   { v: '0.26.2', title: 'Brighter themes and your own photo', lines: ['Five bold new themes: Electric Blue, Berry Pop, Tropical, Ember and Citrus.', 'Use your own photo as the background (Settings › Personalisation). It stays on your phone only.'] },
   { v: '0.26.1', title: 'Simpler Settings', lines: ['Settings has fewer pages: AI & Weather and Privacy & Data now sit together.', 'Everything is still there, and search finds it.'] },
