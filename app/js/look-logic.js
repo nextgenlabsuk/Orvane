@@ -19,6 +19,11 @@ export const PALETTES = {
   northern: { name: 'Northern Lights', note: 'Deep violet with an aurora-green accent', accent: '#3fb88a', dark: { top: '#150f2a', bottom: '#080614', tint: '190,170,255', accent: '#7be0b5' }, light: { top: '#f2effb', bottom: '#e3ddf5', ink: '#1e1540', accent: '#1c7a5c' } },
   copper:   { name: 'Copper', note: 'Warm charcoal with a copper accent', accent: '#c9683a', dark: { top: '#1a1210', bottom: '#0b0706', tint: '240,170,130', accent: '#e0865a' }, light: { top: '#fbf2ed', bottom: '#f0ddd2', ink: '#2e160d', accent: '#a8431a' } },
   sage:     { name: 'Sage', note: 'Soft, calm green-grey', accent: '#5f9a6b', dark: { top: '#101611', bottom: '#080b09', tint: '180,210,185', accent: '#9cc9a4' }, light: { top: '#f1f5ef', bottom: '#e1e9dd', ink: '#18241b', accent: '#3f7a4c' } },
+  electric: { name: 'Electric Blue', note: 'Vivid cobalt with a bright cyan accent', accent: '#1f6bff', dark: { top: '#0b2a8f', bottom: '#050f4a', tint: '130,175,255', accent: '#4fd8ff' }, light: { top: '#dcebff', bottom: '#b9d4ff', ink: '#06205c', accent: '#0a50d6' } },
+  berry:    { name: 'Berry Pop', note: 'Bold magenta and hot pink', accent: '#e0239a', dark: { top: '#5a0f55', bottom: '#2a0630', tint: '255,160,225', accent: '#ff6fd0' }, light: { top: '#ffe3f4', bottom: '#ffc6e8', ink: '#4a0a40', accent: '#b8137a' } },
+  tropical: { name: 'Tropical', note: 'Bright teal with a coral accent', accent: '#ff6b57', dark: { top: '#006b6e', bottom: '#023a47', tint: '150,240,225', accent: '#ff8a76' }, light: { top: '#d6fbf3', bottom: '#aeeedf', ink: '#04383d', accent: '#d83f2c' } },
+  ember:    { name: 'Ember', note: 'Fiery red and orange', accent: '#f23d1c', dark: { top: '#7a1608', bottom: '#340a05', tint: '255,175,120', accent: '#ff7a45' }, light: { top: '#ffe6d9', bottom: '#ffc9ae', ink: '#4a1005', accent: '#c82a0a' } },
+  citrus:   { name: 'Citrus', note: 'Fresh lime and sunny yellow', accent: '#7bc000', dark: { top: '#3b6a05', bottom: '#173003', tint: '225,250,130', accent: '#c6ee3a' }, light: { top: '#f4ffd0', bottom: '#e0f69a', ink: '#233a02', accent: '#4f7d00' } },
 };
 export const PALETTE_IDS = Object.keys(PALETTES);
 export const MODES = ['auto', 'light', 'dark'];
@@ -26,6 +31,7 @@ export const BACKGROUNDS = {
   default: { name: 'Default glow' },
   clouds: { name: 'Clouds' }, mountains: { name: 'Mountains' }, ocean: { name: 'Ocean' }, forest: { name: 'Forest' },
   aurora: { name: 'Aurora' }, sunset: { name: 'Sunset' }, plain: { name: 'Plain' },
+  custom: { name: 'Your photo' },   // the picture itself stays on this device (see look.js); only this choice syncs
 };
 export const BG_IDS = Object.keys(BACKGROUNDS);
 export const DEFAULT_LOOK = { mode: 'auto', palette: 'default', accent: '', bg: 'default' };
@@ -150,7 +156,7 @@ function sceneSvg(id, v) {
 }
 export const sceneUrl = (id, variant) => { const s = sceneSvg(id, variant); return s ? `url("data:image/svg+xml,${encodeURIComponent(s).replace(/'/g, '%27')}")` : 'none'; };
 export const sceneSize = (id, variant) => (sceneSvg(id, variant) || '').length;
-export const sceneColors = (id, variant) => (SCENES[id] ? SCENES[id][variant].map(hexToRgb) : []);
+export const sceneColors = (id, variant) => id === 'custom' ? [[0, 0, 0], [255, 255, 255]] : (SCENES[id] ? SCENES[id][variant].map(hexToRgb) : []);
 /** Smallest overlay opacity (0.5–0.92) at which muted text still clears 4.5:1 on a card over the brightest/darkest scene colour. */
 export function scrimAlpha(id, variant, s) {
   const cols = sceneColors(id, variant); if (!cols.length) return 0;
@@ -186,7 +192,8 @@ export function buildTokens(look, variant) {
   if (!s && (l.bg !== 'default')) s = { page: pageRgb, cardBg: variant === 'dark' ? mix(pageRgb, [168, 190, 255], 0.14) : mix(pageRgb, WHITE, 0.7), muted: variant === 'dark' ? [179, 191, 226] : [85, 100, 143], text: variant === 'dark' ? WHITE : [14, 26, 61] };
   if (l.bg !== 'default') {
     if (accent) s.accent = accentTokens(accent, variant, pageRgb, cardRgb)._text;
-    if (l.bg === 'plain') { out['--scene'] = 'none'; out['--scene-scrim'] = 'transparent'; out['--glow-off'] = '1'; }
+    if (l.bg === 'custom') { out['--scene'] = 'none'; out['--scrim-rgb'] = rgbStr(s.page); out['--scene-scrim'] = `rgba(${rgbStr(s.page)}, ${scrimAlpha('custom', variant, s)})`; out['--glow-off'] = '1'; }   // look.js swaps in the photo
+    else if (l.bg === 'plain') { out['--scene'] = 'none'; out['--scene-scrim'] = 'transparent'; out['--glow-off'] = '1'; }
     else { out['--scene'] = sceneUrl(l.bg, variant); out['--scrim-rgb'] = rgbStr(s.page); out['--scene-scrim'] = `rgba(${rgbStr(s.page)}, ${scrimAlpha(l.bg, variant, s)})`; out['--glow-off'] = '1'; }
   }
   return out;

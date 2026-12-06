@@ -3,10 +3,10 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`);
 
 // every theme in the brief exists, with a light and a dark variant (the stock one is the existing design)
-eq(L.PALETTE_IDS, ['default', 'ocean', 'midnight', 'sunset', 'forest', 'lavender', 'rose', 'minimal', 'obsidian', 'graphite', 'northern', 'copper', 'sage'], 'palettes');
-['Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage', 'Minimal'].forEach((n) => ok(Object.values(L.PALETTES).some((p) => p.name === n), `theme named ${n}`));
+eq(L.PALETTE_IDS, ['default', 'ocean', 'midnight', 'sunset', 'forest', 'lavender', 'rose', 'minimal', 'obsidian', 'graphite', 'northern', 'copper', 'sage', 'electric', 'berry', 'tropical', 'ember', 'citrus'], 'palettes');
+['Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage', 'Minimal', 'Electric Blue', 'Berry Pop', 'Tropical', 'Ember', 'Citrus'].forEach((n) => ok(Object.values(L.PALETTES).some((p) => p.name === n), `theme named ${n}`));
 L.PALETTE_IDS.filter((p) => p !== 'default').forEach((p) => ok(L.PALETTES[p].light && L.PALETTES[p].dark, `${p} has light + dark`));
-eq(L.BG_IDS, ['default', 'clouds', 'mountains', 'ocean', 'forest', 'aurora', 'sunset', 'plain'], 'backgrounds');
+eq(L.BG_IDS, ['default', 'clouds', 'mountains', 'ocean', 'forest', 'aurora', 'sunset', 'plain', 'custom'], 'backgrounds');
 
 // normalising is forgiving and safe
 eq(L.normaliseLook(null), L.DEFAULT_LOOK, 'null → default'); eq(L.normaliseLook('x'), L.DEFAULT_LOOK, 'junk → default');
@@ -55,4 +55,13 @@ for (const v of ['light', 'dark']) for (const id of ['clouds', 'mountains', 'oce
 eq(L.hexToRgb('#ff8000'), [255, 128, 0], 'hexToRgb'); eq(L.rgbToHex([255, 128, 0]), '#ff8000', 'rgbToHex'); ok(Math.abs(L.contrast([255, 255, 255], [0, 0, 0]) - 21) < 0.01, 'contrast black/white = 21');
 ok(L.contrast(L.fit([120, 120, 120], [[130, 130, 130]], 4.5), [130, 130, 130]) >= 4.5, 'fit() reaches the target');
 ok(JSON.stringify(Object.keys(L.buildTokens({ palette: 'rose', accent: '#d9427a', bg: 'sunset' }, 'dark'))).length < 3000, 'token set stays small');
+
+// bright themes + own-photo background keep text readable (photo worst case = pure black / pure white picture)
+for (const p of ['electric', 'berry', 'tropical', 'ember', 'citrus']) for (const v of ['light', 'dark']) {
+  const bad = L.contrastReport({ palette: p, bg: 'custom' }, v).filter((r) => r.ratio < r.min);
+  ok(bad.length === 0, `${p}/${v} + own photo readable ${JSON.stringify(bad)}`);
+}
+ok(L.buildTokens({ bg: 'custom' }, 'dark')['--scene'] === 'none', 'photo URL is supplied by look.js, never the logic');
+eq(L.normaliseLook({ bg: 'custom' }).bg, 'custom', 'custom bg is allowed');
+ok(Number(/, ([\d.]+)\)$/.exec(L.buildTokens({ bg: 'custom' }, 'light')['--scene-scrim'])[1]) >= 0.5, 'photo gets a scrim');
 console.log(`look_logic: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
