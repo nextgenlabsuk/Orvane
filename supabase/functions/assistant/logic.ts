@@ -466,6 +466,9 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
           } else if (clip(o.needs_clarification, 200)) {
             const w = wroteDate();
             if (w) ch.date = w; else { p.ask_date = true; p.needs_clarification = clip(o.needs_clarification, 200); }
+          } else if (!Object.keys(ch).length) {
+            // The model named the item but sent no change at all ("move them to next Monday" with no date). That is a move: use the day the person wrote.
+            const w = wroteDate(); if (w) ch.date = w;
           }
         }
         if (!Object.keys(ch).length && !p.ask_date) continue;   // nothing to change

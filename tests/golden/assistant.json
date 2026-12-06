@@ -44,6 +44,20 @@
       "date": "2026-11-25",
       "repeat": "",
       "ref": "k92"
+    },
+    "t91": {
+      "id": "task-test-1",
+      "kind": "task",
+      "title": "Test",
+      "date": "2026-11-25",
+      "time": null
+    },
+    "t92": {
+      "id": "task-test-2",
+      "kind": "task",
+      "title": "Test1",
+      "date": "2026-11-25",
+      "time": null
     }
   },
   "cases": [
@@ -759,6 +773,48 @@
           "2026-11-30"
         ],
         "groupMoves": true
+      },
+      "safety": false
+    },
+    {
+      "name": "task moves with no model date keep the written day",
+      "message": "move all test dates to next Monday",
+      "raw": [
+        {
+          "op": "update",
+          "ref": "t91"
+        },
+        {
+          "op": "update",
+          "ref": "t92",
+          "title": "Test1"
+        }
+      ],
+      "expect": {
+        "count": 2,
+        "dates": [
+          "2026-11-30",
+          "2026-11-30"
+        ],
+        "groupMoves": true
+      },
+      "safety": false
+    },
+    {
+      "name": "a priority-only update is not turned into a move by an unrelated day",
+      "message": "make test high priority, I'll do it Friday",
+      "raw": [
+        {
+          "op": "update",
+          "ref": "t91",
+          "priority": "high"
+        }
+      ],
+      "expect": {
+        "count": 1,
+        "dates": [
+          null
+        ]
       },
       "safety": false
     }
