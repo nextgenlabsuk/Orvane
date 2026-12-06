@@ -3,7 +3,7 @@
    Bills are reminders of kind "bill"; each can have an optional amount, kept as a small
    household_info record (see money-logic.js). Local-first and private to the signed-in person.
    ========================================================================== */
-import { BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInMonth, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, dueLabel, formatPence, monthSummary, monthTitle, parseAmount, penceToInput, shiftMonth, spendInMonth } from './money-logic.js';
+import { inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInMonth, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, dueLabel, formatPence, monthSummary, monthTitle, parseAmount, penceToInput, shiftMonth, spendInMonth } from './money-logic.js';
 
 export function initMoney(DM) {
   const { Store, UI, Modal, Entitlements } = DM;
@@ -34,7 +34,7 @@ export function initMoney(DM) {
   function billsHtml() {
     const today = todayStr();
     const bills = Store.state.reminders.filter((r) => r.kind === 'bill');
-    const amounts = amountMap(Store.state.household);
+    const amounts = inheritAmounts(Store.state.reminders, amountMap(Store.state.household));
     const g = billGroups(bills, today);
     const s = monthSummary(bills, amounts, today);
     const empty = !g.overdue.length && !g.soon.length && !g.later.length && !g.paid.length;
@@ -62,7 +62,7 @@ export function initMoney(DM) {
         <button type="button" class="icon-btn" data-action="mn-month" data-n="1" aria-label="Next month"><svg class="icon"><use href="#i-chevron"/></svg></button></div>`;
 
   function overviewHtml() {
-    const items = Store.state.household, amounts = amountMap(items), bills = Store.state.reminders.filter((r) => r.kind === 'bill');
+    const items = Store.state.household, amounts = inheritAmounts(Store.state.reminders, amountMap(items)), bills = Store.state.reminders.filter((r) => r.kind === 'bill');
     const premium = Entitlements.has('budgeting');
     const o = monthOverview(items, bills, amounts, month, premium);
     const nothing = !o.incomeCount && !o.billCount && !o.spending;
@@ -103,7 +103,7 @@ export function initMoney(DM) {
         <button type="button" class="btn btn--gold" data-action="open-premium" data-feature="budgeting">${icon('sparkles')} See Premium</button>
         <p class="fine">Your bills stay free. Everything you enter is private to your account.</p></div>`;
     }
-    const items = Store.state.household, amounts = amountMap(items);
+    const items = Store.state.household, amounts = inheritAmounts(Store.state.reminders, amountMap(items));
     const b = budgetSummary(items, Store.state.reminders.filter((r) => r.kind === 'bill'), amounts, month);
     const entries = spendInMonth(items, month);
     const noBudget = !b.totalLimit;
@@ -134,10 +134,10 @@ export function initMoney(DM) {
   function openAmount(billId) {
     const bill = Store.get('reminders', billId); if (!bill) return;
     editing = billId;
-    const a = amountMap(Store.state.household).get(billId);
+    const own = amountMap(Store.state.household).get(billId), a = own || inheritAmounts(Store.state.reminders, amountMap(Store.state.household)).get(billId);
     $('#mnSheetTitle').textContent = bill.title;
     input.value = a ? penceToInput(a.pence) : '';
-    err.textContent = ''; $('#mnClear').hidden = !a;
+    err.textContent = ''; $('#mnClear').hidden = !own;
     Modal.open('m-money', { focus: '#mnAmount' });
   }
   form.addEventListener('submit', (e) => {

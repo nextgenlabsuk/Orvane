@@ -105,5 +105,13 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   t('monthly bill repeats into later months', billsInMonth(rem, '2026-12').length === 2);
   t('bill does not appear before its start', billsInMonth(rem, '2026-10').length === 1 && billsInMonth(rem, '2026-11').length === 1);
   { const { monthSummary } = await import('../app/js/money-logic.js'); const m = monthSummary(rem, am, '2026-12-06'); t('bills summary counts a monthly bill in a later month as still to pay', m.toPay === 4967 + 1000 + 999 && m.open === 3, JSON.stringify(m)); }
+  { const { inheritAmounts } = await import('../app/js/money-logic.js');
+    const real = [{ id: 'n', kind: 'bill', title: 'Cabot', date: '2026-11-23', repeat: 'monthly', done: true }, { id: 'd', kind: 'bill', title: 'Cabot', date: '2026-12-23', repeat: 'monthly', done: false }];
+    const am2 = new Map([['n', { recId: 'r', pence: 4967 }]]);
+    t('a created next payment is not counted twice', billsInMonth(real, '2026-12').length === 1 && billsInMonth(real, '2026-12')[0].projected === false);
+    t('the following month is projected from the newest payment', billsInMonth(real, '2027-01').length === 1 && billsInMonth(real, '2027-01')[0].projected === true);
+    t('the next payment copies the amount from the last one', inheritAmounts(real, am2).get('d').pence === 4967 && inheritAmounts(real, am2).get('d').inherited === true);
+    t('its own amount wins over the copy', inheritAmounts(real, new Map([...am2, ['d', { recId: 'x', pence: 5000 }]])).get('d').pence === 5000);
+    t('Dec overview takes only one Cabot bill off', monthOverview([], real, inheritAmounts(real, am2), '2026-12', false).bills === 4967); }
   t('overview takes repeating bill off', monthOverview([], rem, am, '2026-12', false).bills === 5967); }
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
