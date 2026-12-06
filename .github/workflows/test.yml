@@ -1,0 +1,50 @@
+name: Tests
+
+# Runs the whole Orvane test suite on every pull request and on every change to main.
+# It only reads the code. It does not deploy anything and uses no secrets.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version-bump check compares with the target branch
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install test tools (Playwright only)
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Version must change when app files change (pull requests)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: node --experimental-strip-types --no-warnings tests/release_guard_test.mjs
+
+      - name: Run the whole suite
+        run: npm test
+
+      - name: Keep the test output if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: tests/.logs/
+          retention-days: 7

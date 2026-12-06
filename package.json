@@ -1,0 +1,14 @@
+{
+  "name": "orvane",
+  "private": true,
+  "description": "Orvane PWA. There is no build step: the app is plain HTML, CSS and ES modules. This file exists only to run the tests.",
+  "scripts": {
+    "test": "node tests/run-all.mjs",
+    "test:logic": "node tests/run-all.mjs --logic-only",
+    "guard": "node --experimental-strip-types tests/release_guard_test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "engines": { "node": ">=22" }
+}
