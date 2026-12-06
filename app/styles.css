@@ -1932,3 +1932,22 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-amt { flex: none; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(var(--ov), 0.06); color: var(--text, inherit); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
 .mn-amt--add { color: var(--accent-text); font-weight: 600; font-size: 13px; }
 .mn-note { margin-top: 24px; text-align: center; }
+
+/* Money: tabs, budget */
+.mn-tabs { display: flex; gap: 6px; padding: 4px; margin-top: 12px; border-radius: 16px; background: var(--inset); border: 1px solid var(--line); }
+.mn-tab { flex: 1; min-height: 44px; border-radius: 12px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 650; cursor: pointer; }
+.mn-tab.is-on { background: rgba(var(--ov), 0.1); color: var(--text, inherit); box-shadow: inset 0 1px 0 var(--glass-hi); }
+.mn-pro { margin-left: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold-text); }
+.mn-lock { margin-top: 16px; padding: 22px 18px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.mn-month { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.mn-cat { list-style: none; border-radius: 16px; background: var(--inset); border: 1px solid var(--line); }
+.mn-cat--over { border-color: rgba(255, 107, 134, 0.5); }
+.mn-cat__btn { width: 100%; display: grid; gap: 8px; padding: 12px 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 56px; }
+.mn-cat__top { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.mn-cat__top span { color: var(--muted); font-size: 13.5px; }
+.mn-bar { display: block; height: 8px; border-radius: 99px; background: rgba(var(--ov), 0.1); overflow: hidden; }
+.mn-bar i { display: block; height: 100%; border-radius: 99px; background: var(--low, #4fd6a0); }
+.mn-cat--near .mn-bar i { background: var(--med, #ffb54d); }
+.mn-cat--over .mn-bar i { background: var(--high, #ff6b86); }
+.mn-cat__left { font-size: 12.5px; color: var(--muted); }
+.mn-amt--static { cursor: default; display: inline-flex; align-items: center; }
