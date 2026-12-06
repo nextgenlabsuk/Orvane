@@ -639,6 +639,7 @@ export function initAssistant(DM) {
     if (ui.sheetOpen) return;
     if (onAssistantRoute()) return;                  // already on the full-screen version
     ui.sheetOpen = true; ui.focusInput = !matchMedia('(max-width: 699px)').matches; ui.stick = true;
+    if (DM.Modal && DM.Modal.track) DM.Modal.track('aiSheet', () => closeSheet(true));   // Back / the back gesture closes the chat first
     const r = routeHost(); if (r) r.innerHTML = '';
     sheet.hidden = false; fit();
     document.body.classList.add('ai-open');
@@ -646,13 +647,14 @@ export function initAssistant(DM) {
     renderSheet();
     requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('is-open')));
   }
-  function closeSheet() {
+  function closeSheet(fromHistory) {
     if (!ui.sheetOpen) return;
     ui.sheetOpen = false;
+    if (fromHistory !== true && DM.Modal && DM.Modal.untrack) DM.Modal.untrack('aiSheet');
     sheet.classList.remove('is-open'); document.body.classList.remove('ai-open'); fab.setAttribute('aria-expanded', 'false');
     const active = document.activeElement; if (active && sheet.contains(active)) active.blur();
     setTimeout(() => { if (!ui.sheetOpen) { sheet.hidden = true; sheetBody.innerHTML = ''; } }, 280);
-    fab.focus({ preventScroll: true });
+    const back = fab.offsetParent ? fab : document.getElementById('qaFab'); if (back) back.focus({ preventScroll: true });
   }
   function renderSheet() { if (ui.sheetOpen) render(sheetBody); }
 

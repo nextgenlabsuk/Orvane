@@ -277,3 +277,7 @@ button.seg__opt.is-on span { color: var(--on-accent); background: var(--sel-bg);
 .ad-btns .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; text-decoration: none; }
 .ad-btns .btn .icon { width: 16px; height: 16px; }
 .ad-foot { display: grid; }
+
+/* Stage 2: desktop places Ask Orvane beside Quick Add; mobile hides it (reachable from the Quick Add sheet) */
+@media (min-width: 900px) { .ai-fab { right: 104px; bottom: 28px; } }
+@media (max-width: 899.98px) { .ai-fab { display: none !important; } }

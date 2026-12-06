@@ -22,7 +22,21 @@ const FILTER_TYPES = { household: ['date', 'chore'] };       // a filter chip th
 export function initNotifications(DM) {
   const { Store, Account, UI, Modal, Entitlements, helpers } = DM;
   const { $, $$, esc, icon, plural, dayLabel, todayStr } = helpers;
-  const ui = { tab: 'inbox', filter: 'all', pushStatus: { state: 'off' } };
+  // pushStatus starts as 'unknown': the real answer comes from push.getStatus (asked below). It used to start as 'off', and was only
+  // refreshed when the notification settings sheet was opened, so the "Get alerts on your phone" banner kept showing even when alerts were on.
+  const ui = { tab: 'inbox', filter: 'all', pushStatus: { state: 'unknown' }, pushAt: 0 };
+  let pushBusy = false;
+  async function refreshPush(force) {
+    if (pushBusy || (!force && ui.pushStatus.state !== 'unknown' && Date.now() - ui.pushAt < 15000)) return;
+    pushBusy = true;
+    try {
+      const st = await push.getStatus(DM);
+      const changed = st.state !== ui.pushStatus.state;
+      ui.pushStatus = st; ui.pushAt = Date.now();
+      if (changed && DM.route === 'notifications') DM.views.renderAll();
+    } catch (_) { ui.pushStatus = { state: 'off' }; ui.pushAt = Date.now(); }
+    finally { pushBusy = false; }
+  }
   const MAX_KEEP = 200;
 
   const visible = () => Store.state.notifications.filter((n) => !n.dismissedAt);
@@ -99,7 +113,8 @@ export function initNotifications(DM) {
     const list = sorted(base).filter((n) => ui.filter === 'all' || n.type === ui.filter || (FILTER_TYPES[ui.filter] || []).includes(n.type));
     const unread = unreadCount();
     const s = Store.state.settings.notify;
-    const pushOn = ui.pushStatus.state === 'on';
+    refreshPush();
+    const pushOn = ui.pushStatus.state === 'on' || ui.pushStatus.state === 'unknown';   // no banner while still checking, or when alerts are already on
 
     let body;
     if (!list.length) {
@@ -165,7 +180,7 @@ export function initNotifications(DM) {
       <input type="checkbox" class="switch__input" data-pref="${id}" ${checked ? 'checked' : ''}><i class="switch__ui" aria-hidden="true"></i></label>`;
 
   async function renderPrefs() {
-    ui.pushStatus = await push.getStatus(DM);
+    ui.pushStatus = await push.getStatus(DM); ui.pushAt = Date.now();
     const n = Store.state.settings.notify;
     const premium = Account.getPlan() === 'premium';
     const leads = premium ? n.leadMinutes : n.leadMinutes.slice(0, 1);
@@ -276,6 +291,6 @@ export function initNotifications(DM) {
   const tick = () => { if (Date.now() - lastGen > 20000) { lastGen = Date.now(); generate(); } };
   DM.onRender(tick);
   setInterval(tick, 30000);                      // in-app centre only; phone notifications are server-scheduled
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); refreshPush(true); } });
   DM.views.renderAll();
 }

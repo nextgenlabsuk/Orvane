@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.23.4',
+    version: '0.25.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -754,11 +754,45 @@
     const lastFocus = new Map();
     const timers = new Map();
 
+    /* ---- Back button / back gesture closes the top sheet first ----
+       Every open sheet owns exactly one history entry (same address, so the router never notices). The system
+       Back action then closes the top sheet instead of leaving the screen. Closing a sheet by any other route
+       (X, Escape, Save) removes its entry again, so the history never fills up with leftovers. */
+    const entries = [];                 // open sheets, oldest first: { key, close }
+    let pendingPops = 0; let queuedPushes = 0; let popTimer = null;
+    const canPush = () => { try { return typeof history.pushState === 'function'; } catch (_) { return false; } };
+    const pushEntry = () => { try { history.pushState({ orvaneSheet: true }, '', location.href); } catch (_) { /* ignore */ } };
+    function settlePops() { pendingPops = 0; clearTimeout(popTimer); while (queuedPushes > 0) { queuedPushes--; pushEntry(); } }
+    function track(key, closeFn) {
+      if (entries.some((e) => e.key === key) || !canPush()) return;
+      entries.push({ key, close: closeFn });
+      if (pendingPops > 0) queuedPushes++; else pushEntry();   // a Back is still on its way: add ours once it has landed
+    }
+    function untrack(key) {
+      const at = entries.findIndex((e) => e.key === key);
+      if (at < 0) return;
+      entries.splice(at, 1);
+      if (queuedPushes > 0) { queuedPushes--; return; }            // its entry was never added
+      pendingPops++; clearTimeout(popTimer); popTimer = setTimeout(settlePops, 600);
+      try { history.back(); } catch (_) { settlePops(); }
+    }
+    window.addEventListener('popstate', () => {
+      if (pendingPops > 0) { pendingPops--; if (pendingPops === 0) settlePops(); return; }   // the Back we asked for
+      const top = entries.pop();                                    // the person pressed Back: close the top sheet
+      if (top) top.close();
+    });
+    window.addEventListener('hashchange', () => {                   // moving to another screen: sheets close, entries stay behind harmlessly
+      if (!entries.length) return;
+      const open = entries.splice(0); queuedPushes = 0;
+      open.forEach((e) => e.close());
+    });
+
     function open(id, opts = {}) {
       const el = document.getElementById(id);
       if (!el) return null;
       clearTimeout(timers.get(id));
       if (!stack.includes(id)) stack.push(id);
+      track(id, () => close(id, { fromHistory: true }));
       lastFocus.set(id, document.activeElement);
       el.style.zIndex = String(++z);
       el.hidden = false;
@@ -769,10 +803,12 @@
       return el;
     }
 
-    function close(id) {
+    function close(id, opts = {}) {
       const el = document.getElementById(id);
       if (!el || el.hidden) return;
       const at = stack.lastIndexOf(id); if (at >= 0) stack.splice(at, 1);       // even if it somehow isn't tracked, it still closes
+      if (!opts.fromHistory) untrack(id);
+      else { const i = entries.findIndex((e) => e.key === id); if (i >= 0) entries.splice(i, 1); }
       el.dispatchEvent(new CustomEvent('modal:close'));
       el.classList.remove('is-open');
       el.classList.add('is-closing');
@@ -788,7 +824,7 @@
       if (prev && typeof prev.focus === 'function' && document.contains(prev)) prev.focus({ preventScroll: true });
     }
 
-    return { open, close, top: () => stack[stack.length - 1], isOpen: (id) => stack.includes(id) };
+    return { open, close, top: () => stack[stack.length - 1], isOpen: (id) => stack.includes(id), track, untrack };
   })();
 
   const UI = {
@@ -965,7 +1001,8 @@
   function renderChrome() {
     const name = Store.state.settings.name;
     const route = ROUTES[ui.route] || ROUTES.home;
-    $('#hdTitle').textContent = ui.route === 'home' ? `${greeting()}${name ? `, ${name}` : ''}` : route.title;
+    // Home greeting: the name carries the accent colour, like the headline in the reference design.
+    $('#hdTitle').innerHTML = ui.route === 'home' ? `${esc(greeting())}${name ? `, <br><span class="hl-accent">${esc(name)}</span>` : ''}` : esc(route.title);
     $('#hdSub').textContent = ui.route === 'home' ? longDate() : route.sub;
     const initial = $('#avatarInitial');
     initial.textContent = name ? name.charAt(0).toUpperCase() : '';
@@ -1021,6 +1058,7 @@
     $('#ovPct').textContent = `${pct}%`;
     $('#ovRing').setAttribute('aria-label', `Daily progress ${pct}%`);
     $('#ovRingBar').style.strokeDashoffset = String(213.63 * (1 - pct / 100));
+    const fill = $('#ovBar'); if (fill) fill.style.width = `${pct}%`;
 
     const left = shoppingLeft();
     const badge = $('#qaShopBadge');
