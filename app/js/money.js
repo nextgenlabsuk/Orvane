@@ -3,7 +3,7 @@
    Bills are reminders of kind "bill"; each can have an optional amount, kept as a small
    household_info record (see money-logic.js). Local-first and private to the signed-in person.
    ========================================================================== */
-import { BUDGET_CATS, MAX_SPEND_RECORDS, amountMap, billGroups, budgetMap, budgetSummary, catLabel, dueLabel, formatPence, monthSummary, monthTitle, parseAmount, penceToInput, shiftMonth, spendInMonth } from './money-logic.js';
+import { BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInMonth, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, dueLabel, formatPence, monthSummary, monthTitle, parseAmount, penceToInput, shiftMonth, spendInMonth } from './money-logic.js';
 
 export function initMoney(DM) {
   const { Store, UI, Modal, Entitlements } = DM;
@@ -11,7 +11,7 @@ export function initMoney(DM) {
   const form = $('#mnForm');
   if (!form) return;
   let editing = '';                                   // bill id whose amount is being edited
-  let tab = 'bills', month = todayStr().slice(0, 7), spendId = '', budgetCat = '';
+  let tab = 'overview', month = todayStr().slice(0, 7), spendId = '', budgetCat = '', incomeId = '';
 
   const monthName = () => new Date().toLocaleDateString('en-GB', { month: 'long' });
   const niceDate = (d) => { try { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return d; } };
@@ -55,10 +55,46 @@ export function initMoney(DM) {
       <p class="fine mn-note">Amounts are optional and stay private to your account. Orvane never connects to your bank.</p>`;
   }
 
-  const tabs = () => `<div class="mn-tabs" role="tablist" aria-label="Money sections">
-      <button type="button" role="tab" class="mn-tab${tab === 'bills' ? ' is-on' : ''}" aria-selected="${tab === 'bills'}" data-action="mn-tab" data-tab="bills">Bills</button>
-      <button type="button" role="tab" class="mn-tab${tab === 'budget' ? ' is-on' : ''}" aria-selected="${tab === 'budget'}" data-action="mn-tab" data-tab="budget">Budget <span class="mn-pro">Premium</span></button>
-    </div>`;
+  const tabs = () => `<div class="mn-tabs" role="tablist" aria-label="Money sections">${[['overview', 'Overview'], ['income', 'Income'], ['bills', 'Bills'], ['budget', 'Budget']].map(([k, l]) =>
+      `<button type="button" role="tab" class="mn-tab${tab === k ? ' is-on' : ''}" aria-selected="${tab === k}" data-action="mn-tab" data-tab="${k}">${l}${k === 'budget' ? ' <span class="mn-pro" aria-label="Premium">★</span>' : ''}</button>`).join('')}</div>`;
+  const monthNav = () => `<div class="mn-month"><button type="button" class="icon-btn" data-action="mn-month" data-n="-1" aria-label="Previous month"><svg class="icon" style="transform:scaleX(-1)"><use href="#i-chevron"/></svg></button>
+        <strong>${esc(monthTitle(month))}</strong>
+        <button type="button" class="icon-btn" data-action="mn-month" data-n="1" aria-label="Next month"><svg class="icon"><use href="#i-chevron"/></svg></button></div>`;
+
+  function overviewHtml() {
+    const items = Store.state.household, amounts = amountMap(items), bills = Store.state.reminders.filter((r) => r.kind === 'bill');
+    const premium = Entitlements.has('budgeting');
+    const o = monthOverview(items, bills, amounts, month, premium);
+    const nothing = !o.incomeCount && !o.billCount && !o.spending;
+    const line = (label, val, cls = '', sub = '') => `<li class="mn-ov__row ${cls}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><strong>${esc(val)}</strong></li>`;
+    const next = nextPay(items, todayStr());
+    return `${monthNav()}
+      <div class="card mn-sum mn-hero mn-hero--${o.left < 0 ? 'neg' : 'pos'}"><small>${o.left < 0 ? 'Short by the end of the month' : premium ? 'Left at the end of the month' : 'Left after bills'}</small>
+        <strong class="mn-hero__big">${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong>
+        <p class="fine">${nothing ? 'Add your pay and your bills to see what is left each month.' : next ? `Next pay: ${esc(next.title)} on ${esc(niceDate(next.date))}.` : 'No more pay expected this month.'}</p></div>
+      <div class="card mn-ov"><ul class="mn-ov__list">
+        ${line('Money in', `+${formatPence(o.incomeTotal)}`, 'mn-in', `${o.incomeCount} ${o.incomeCount === 1 ? 'payment' : 'payments'} expected`)}
+        ${line('Bills', `-${formatPence(o.bills)}`, 'mn-out', `${o.billCount} ${o.billCount === 1 ? 'bill' : 'bills'}${o.billsMissing ? `, ${o.billsMissing} without an amount` : ''}`)}
+        ${premium ? line('Spending', `-${formatPence(o.spending)}`, 'mn-out', 'What you logged in Budget') : ''}
+        <li class="mn-ov__row mn-ov__total"><span>Left</span><strong>${o.left < 0 && premium || o.leftAfterBills < 0 && !premium ? '-' : ''}${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong></li>
+      </ul></div>
+      ${premium ? '' : `<div class="card mn-lock mn-lock--slim"><p>Log your day-to-day spending too and Orvane subtracts it, so you see what is really left.</p><button type="button" class="btn btn--gold" data-action="open-premium" data-feature="budgeting">${icon('sparkles')} See Premium</button></div>`}
+      <div class="mn-actions mn-actions--two"><button type="button" class="btn btn--primary" data-action="mn-income-new">${icon('plus')} Add pay</button><button type="button" class="btn" data-action="mn-new">${icon('plus')} Add a bill</button></div>
+      ${o.billsMissing ? `<p class="fine mn-note">Bills without an amount are left out, so the total is a little low. Add amounts on the Bills tab.</p>` : ''}
+      <p class="fine mn-note">Orvane never connects to your bank. You enter pay and bills yourself.</p>`;
+  }
+
+  function incomeHtml() {
+    const items = Store.state.household, inc = items.filter((i) => i.kind === 'income').sort((a, b) => a.title.localeCompare(b.title));
+    const month_ = incomeInMonth(items, month), total = month_.reduce((n, p) => n + p.pence, 0);
+    return `${monthNav()}
+      <div class="card mn-sum"><div class="mn-sum__grid"><div><small>Expected in ${esc(monthTitle(month).split(' ')[0])}</small><strong>${esc(formatPence(total))}</strong></div><div><small>Payments</small><strong>${month_.length}</strong></div></div></div>
+      <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-income-new">${icon('plus')} Add pay</button></div>
+      ${inc.length ? `<section class="section"><div class="section__head"><h2>Your pay<span class="hh-count">${inc.length}</span></h2></div><ul class="hh-list">${inc.map((i) => `<li class="mn-row" data-id="${esc(i.id)}"><button type="button" class="mn-row__main" data-action="mn-income-edit" aria-label="Edit ${esc(i.title)}"><span class="mn-row__title">${esc(i.title)}</span><span class="mn-row__meta">${esc(freqLabel(i.freq))} · from ${esc(niceDate(i.date))}</span></button><span class="mn-amt mn-amt--static mn-amt--in">+${esc(formatPence(i.pence))}</span></li>`).join('')}</ul></section>`
+        : `<div class="empty"><div class="empty__art">${icon('wallet')}</div><h3>No pay added yet</h3><p>Add your wages, benefits or any money that comes in. Orvane works out when it lands each month.</p></div>`}
+      ${month_.length ? `<section class="section"><div class="section__head"><h2>Landing in ${esc(monthTitle(month).split(' ')[0])}</h2></div><ul class="hh-list">${month_.map((p) => `<li class="mn-row"><span class="mn-row__main"><span class="mn-row__title">${esc(p.title)}</span><span class="mn-row__meta">${esc(niceDate(p.date))}</span></span><span class="mn-amt mn-amt--static mn-amt--in">+${esc(formatPence(p.pence))}</span></li>`).join('')}</ul></section>` : ''}
+      <p class="fine mn-note">A monthly pay on the 31st lands on the last day of shorter months.</p>`;
+  }
 
   function budgetHtml() {
     if (!Entitlements.has('budgeting')) {
@@ -75,9 +111,7 @@ export function initMoney(DM) {
         <span class="mn-cat__top"><b>${esc(r.label)}</b><span>${r.limit ? `${esc(formatPence(r.spent))} / ${esc(formatPence(r.limit))}` : r.spent ? `${esc(formatPence(r.spent))} · set budget` : 'Set budget'}</span></span>
         ${r.limit ? `<span class="mn-bar" aria-hidden="true"><i style="width:${r.pct}%"></i></span><span class="mn-cat__left">${r.state === 'over' ? `${esc(formatPence(-r.left))} over` : `${esc(formatPence(r.left))} left`}</span>` : ''}
       </button></li>`;
-    return `<div class="mn-month"><button type="button" class="icon-btn" data-action="mn-month" data-n="-1" aria-label="Previous month"><svg class="icon" style="transform:scaleX(-1)"><use href="#i-chevron"/></svg></button>
-        <strong>${esc(monthTitle(month))}</strong>
-        <button type="button" class="icon-btn" data-action="mn-month" data-n="1" aria-label="Next month"><svg class="icon"><use href="#i-chevron"/></svg></button></div>
+    return `${monthNav()}
       <div class="card mn-sum"><div class="mn-sum__grid">
         <div><small>Spent</small><strong>${esc(formatPence(b.totalSpent))}</strong></div>
         <div><small>${noBudget ? 'Budget' : b.left >= 0 ? 'Left to spend' : 'Over budget'}</small><strong>${noBudget ? 'Not set' : esc(formatPence(Math.abs(b.left)))}</strong></div></div>
@@ -91,7 +125,7 @@ export function initMoney(DM) {
   }
 
   function render(host) {
-    host.innerHTML = `<div class="headline"><h1>Money</h1><p>${tab === 'bills' ? 'Your bills, in one calm place.' : 'Where your money goes, month by month.'}</p></div>${tabs()}${tab === 'bills' ? billsHtml() : budgetHtml()}`;
+    host.innerHTML = `${tabs()}${tab === 'overview' ? overviewHtml() : tab === 'income' ? incomeHtml() : tab === 'bills' ? billsHtml() : budgetHtml()}`;
   }
   DM.registerRoute('money', { render });
 
@@ -144,6 +178,27 @@ export function initMoney(DM) {
     month = sp.date.value.slice(0, 7);
     Modal.close('m-spend'); spendId = ''; UI.toast('Spending saved');
   });
+  /* income sheet */
+  const ic = { name: $('#mnIcName'), amount: $('#mnIcAmount'), freq: $('#mnIcFreq'), date: $('#mnIcDate'), err: $('#mnIcError'), form: $('#mnIcForm') };
+  ic.freq.innerHTML = INCOME_FREQS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('');
+  function openIncome(id) {
+    const cur = id ? Store.get('household', id) : null; if (id && !cur) return;
+    incomeId = id || '';
+    $('#mnIcTitle').textContent = cur ? 'Edit pay' : 'Add pay';
+    ic.name.value = cur ? cur.title : ''; ic.amount.value = cur ? penceToInput(cur.pence) : ''; ic.freq.value = cur ? cur.freq : 'monthly'; ic.date.value = cur ? cur.date : todayStr();
+    ic.err.textContent = ''; $('#mnIcDelete').hidden = !cur; $('#mnIcSave').textContent = cur ? 'Save' : 'Add';
+    Modal.open('m-income', { focus: '#mnIcName' });
+  }
+  ic.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = (ic.name.value || '').replace(/\s+/g, ' ').trim().slice(0, 80), pence = parseAmount(ic.amount.value);
+    if (!title) { ic.err.textContent = 'Give it a name, like Wages.'; ic.name.focus(); return; }
+    if (pence === null || pence < 1) { ic.err.textContent = 'Enter an amount like 1450 or 1450.50.'; ic.amount.focus(); return; }
+    if (!ic.date.value) { ic.err.textContent = 'Pick a pay date. For a regular pay, any one date it lands on.'; return; }
+    const rec = { kind: 'income', title, text: '', pence, freq: ic.freq.value, date: ic.date.value };
+    if (incomeId) Store.update('household', incomeId, rec); else Store.add('household', rec);
+    Modal.close('m-income'); incomeId = ''; UI.toast('Pay saved');
+  });
   /* budget sheet */
   const bd = { amount: $('#mnBdAmount'), err: $('#mnBdError'), form: $('#mnBdForm') };
   bd.form.addEventListener('submit', (e) => {
@@ -156,7 +211,14 @@ export function initMoney(DM) {
   });
 
   DM.registerActions({
-    'mn-tab': (el) => { tab = el.dataset.tab === 'budget' ? 'budget' : 'bills'; DM.views.renderAll(); },
+    'mn-tab': (el) => { tab = ['overview', 'income', 'bills', 'budget'].includes(el.dataset.tab) ? el.dataset.tab : 'overview'; DM.views.renderAll(); },
+    'mn-income-new': () => openIncome(''),
+    'mn-income-edit': (el) => { const li = el.closest('[data-id]'); if (li) openIncome(li.dataset.id); },
+    'mn-income-delete': () => {
+      if (!incomeId) return;
+      const r = Store.remove('household', incomeId); Modal.close('m-income'); incomeId = '';
+      if (r) UI.toast('Pay removed', { action: { label: 'Undo', fn: () => Store.restore('household', r.item, r.index) } });
+    },
     'mn-month': (el) => { month = shiftMonth(month, Number(el.dataset.n) || 0); DM.views.renderAll(); },
     'mn-spend-new': () => openSpend(''),
     'mn-spend-edit': (el) => { const li = el.closest('[data-id]'); if (li) openSpend(li.dataset.id); },

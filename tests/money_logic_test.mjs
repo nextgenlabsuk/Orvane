@@ -1,5 +1,5 @@
 // Money logic: node tests/money_logic_test.mjs
-import { parseAmount, formatPence, penceToInput, amountMap, billGroups, monthSummary, dueLabel, budgetMap, budgetSummary, spendInMonth, shiftMonth, catLabel, BUDGET_CATS } from '../app/js/money-logic.js';
+import { parseAmount, formatPence, penceToInput, amountMap, billGroups, monthSummary, dueLabel, budgetMap, budgetSummary, spendInMonth, shiftMonth, catLabel, BUDGET_CATS, incomeDatesInMonth, incomeInMonth, nextPay, monthOverview, freqLabel } from '../app/js/money-logic.js';
 import { normalise, encode, decode } from '../app/js/household-logic.js';
 let pass = 0, fail = 0; const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : '  <- ' + d}`); };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -72,4 +72,30 @@ ok('totals add up', B.totalLimit === 115000 && B.totalSpent === 20500 + 6000 + 3
 const near = budgetSummary([{ id: 'b', kind: 'budget', title: 'food', pence: 10000 }, { id: 's', kind: 'spend', title: 'x', pence: 8500, date: '2026-12-01', cat: 'food' }], [], new Map(), '2026-12');
 ok('85% of budget is "near"', near.rows[0].state === 'near' && near.rows[0].pct === 85);
 ok('another month is separate', budgetSummary(H, bills, am, '2026-11').rows.find((r) => r.cat === 'food').spent === 999);
+
+// ---- income + overview ----
+const inc = normalise({ kind: 'income', title: 'Wages', pence: 145000, freq: 'monthly', date: '2026-11-28' });
+ok('income record normalises', inc && inc.pence === 145000 && inc.freq === 'monthly' && inc.date === '2026-11-28');
+ok('income rejects zero, bad date, blank name', normalise({ kind: 'income', title: 'x', pence: 0, freq: 'monthly', date: '2026-11-28' }) === null && normalise({ kind: 'income', title: 'x', pence: 5, freq: 'monthly', date: 'bad' }) === null && normalise({ kind: 'income', title: '', pence: 5, freq: 'monthly', date: '2026-11-28' }) === null);
+ok('income unknown frequency becomes monthly', normalise({ kind: 'income', title: 'x', pence: 5, freq: 'zzz', date: '2026-11-28' }).freq === 'monthly');
+const ir = decode('income', encode(inc));
+ok('income encode/decode round trip', ir.pence === 145000 && ir.freq === 'monthly' && ir.date === '2026-11-28' && encode(inc).length < 80);
+ok('monthly pay lands on the same day each month, never before the first pay', eq(incomeDatesInMonth(inc, '2026-12'), ['2026-12-28']) && eq(incomeDatesInMonth(inc, '2026-11'), ['2026-11-28']) && eq(incomeDatesInMonth(inc, '2026-10'), []));
+ok('monthly pay on the 31st lands on the last day of short months', eq(incomeDatesInMonth({ date: '2026-01-31', freq: 'monthly' }, '2026-02'), ['2026-02-28']) && eq(incomeDatesInMonth({ date: '2026-01-31', freq: 'monthly' }, '2028-02'), ['2028-02-29']));
+ok('weekly pay lands 4 or 5 times', eq(incomeDatesInMonth({ date: '2026-12-04', freq: 'weekly' }, '2026-12'), ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25']) && incomeDatesInMonth({ date: '2026-01-02', freq: 'weekly' }, '2026-05').length === 5);
+ok('fortnightly pay counts forward from an earlier date', eq(incomeDatesInMonth({ date: '2026-11-13', freq: 'fortnightly' }, '2026-12'), ['2026-12-11', '2026-12-25']));
+ok('4-weekly pay', eq(incomeDatesInMonth({ date: '2026-11-20', freq: 'fourweekly' }, '2026-12'), ['2026-12-18']) && eq(incomeDatesInMonth({ date: '2026-11-20', freq: 'fourweekly' }, '2027-01'), ['2027-01-15']));
+ok('one-off pay only lands in its month', eq(incomeDatesInMonth({ date: '2026-12-20', freq: 'once' }, '2026-12'), ['2026-12-20']) && eq(incomeDatesInMonth({ date: '2026-12-20', freq: 'once' }, '2027-01'), []));
+ok('pay never lands before its first date', eq(incomeDatesInMonth({ date: '2026-12-20', freq: 'weekly' }, '2026-12'), ['2026-12-20', '2026-12-27']) && eq(incomeDatesInMonth({ date: '2026-12-20', freq: 'weekly' }, '2026-11'), []));
+const IH = [inc, { id: 'i2', kind: 'income', title: 'Child benefit', pence: 9000, freq: 'fourweekly', date: '2026-12-01' }, ...H];
+ok('incomeInMonth sorted by date', eq(incomeInMonth(IH, '2026-12').map((p) => p.title + p.date), ['Child benefit2026-12-01', 'Child benefit2026-12-29', 'Wages2026-12-28'].sort((a, b) => a.slice(-10).localeCompare(b.slice(-10)))), JSON.stringify(incomeInMonth(IH, '2026-12').map((p) => p.date)));
+ok('nextPay', nextPay(IH, '2026-12-10').date === '2026-12-28' && nextPay(IH, '2026-12-29').date === '2026-12-29' && nextPay([], '2026-12-10') === null);
+const OV = monthOverview(IH, bills, am, '2026-12', true);
+ok('overview: income = 1450 + 2 x 90', OV.incomeTotal === 145000 + 18000 && OV.incomeCount === 3, JSON.stringify(OV));
+ok('overview: bills = Rent 800 + Energy 120 + Phone 30 (Council tax has no amount)', OV.bills === 95000 && OV.billsMissing === 1 && OV.billCount === 4, JSON.stringify(OV));
+ok('overview: spending counts when Premium', OV.spending === 20500 + 6000 + 1000 && OV.left === 163000 - 95000 - 27500 && OV.leftAfterBills === 163000 - 95000);
+ok('overview: free plan ignores spending', monthOverview(IH, bills, am, '2026-12', false).spending === 0);
+ok('overview: nothing set gives zero, not NaN', monthOverview([], [], new Map(), '2026-12', true).left === 0);
+ok('overview can go negative', monthOverview([{ id: 'x', kind: 'income', title: 'a', pence: 10000, freq: 'once', date: '2026-12-01' }], bills, am, '2026-12', false).leftAfterBills < 0);
+ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') === 'Every month');
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
