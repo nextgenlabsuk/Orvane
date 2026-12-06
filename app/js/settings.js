@@ -232,6 +232,8 @@ export function initSettingsHub(DM) {
       ${Account.user ? '' : `<button type="button" class="row row--solo" data-action="open-auth" data-mode="signin"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Sign in or create an account</strong><small>Keep your data safe and use Orvane on every device</small></span>${icon('chevron', 'row__chev')}</button>`}
       ${Account.showUpsell() ? `<button type="button" class="promo" data-action="open-premium"><span class="promo__icon">${icon('sparkles')}</span><span class="promo__text"><strong>Orvane Premium</strong><small>Smarter AI, memory and morning briefings</small></span>${icon('chevron', 'promo__chev')}</button>` : ''}
 
+      ${Account.user ? '<div id="shareSection" class="sp-share"></div>' : ''}
+
       <label class="sp-search"><span class="sr-only">Search settings</span>${icon('search')}<input id="hubSearch" type="search" placeholder="Search settings" value="${esc(hub.q)}" autocomplete="off" enterkeyhint="search"></label>
       <div id="hubResults">${searchResults()}</div>
 
@@ -273,6 +275,7 @@ export function initSettingsHub(DM) {
     host.innerHTML = p ? subpage(p, info) : landing(info);
     if (!p && hub.q) { const i = document.getElementById('hubSearch'); if (i && document.activeElement !== i && hub.focus) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
     if (hub.keep) { window.scrollTo(0, scroll); hub.keep = false; }
+    window.dispatchEvent(new CustomEvent('daymate:hub-drawn'));
   }
 
   DM.setMoreRenderer((host) => { if (host !== document.getElementById('view-more')) return false; draw(); return true; });

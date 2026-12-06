@@ -50,7 +50,8 @@ export function createSync({ client, user, DM }) {
     const members = id && Array.isArray(data.members) ? data.members.map((m) => ({ id: m.user_id, name: String(m.name || ''), me: !!m.me })) : [];
     const prev = Account.circle;
     const next = id ? { id, members, inviteExpiresAt: data.invite_expires_at || '' } : null;
-    if (JSON.stringify(prev || null) !== JSON.stringify(next)) Account.set({ circle: next });
+    const same = (a, b) => JSON.stringify(a ? { id: a.id, members: a.members } : null) === JSON.stringify(b ? { id: b.id, members: b.members } : null);
+    if (!same(prev, next)) Account.set({ circle: next });      // (only who is in the circle counts as a change, so a redraw can never feed itself)
     // The other person's items are only kept on this device while we are in the same circle.
     const stale = Store.state.shopping.filter((i) => isForeign(i, user.id) && (!id || i.circleId !== id));
     if (stale.length) Store.applyRemote(stale.map((i) => ({ col: 'shopping', id: i.id, remove: true })));

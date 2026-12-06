@@ -56,7 +56,7 @@ export function initSharing(DM) {
           <div class="share__joinrow"><input class="input" id="shareCodeInput" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="ABCDE-12345" aria-describedby="shareMsg"><button type="button" class="btn btn--primary" data-action="share-join-go">Join</button></div></div>`
           : `<button type="button" class="row" data-action="share-join-open"><span class="row__icon">${icon('user')}</span><span class="row__text"><strong>I have a code</strong><small>Join someone else’s shared list</small></span></button>`}`;
     }
-    const html = `<span class="field__label">Share with a partner</span><div class="acct">${body}<p class="share__msg" id="shareMsg" role="status" aria-live="polite">${esc(message)}</p></div>`;
+    const html = `<h3 class="group-title sp-sec">Share with a partner</h3><div class="acct">${body}<p class="share__msg" id="shareMsg" role="status" aria-live="polite">${esc(message)}</p></div>`;
     if (host.dataset.html === html) return;                    // nothing changed: leave the screen (and anything being typed) alone
     const typed = $('#shareCodeInput'); const keep = typed ? { v: typed.value, focus: document.activeElement === typed } : null;
     host.dataset.html = html; host.innerHTML = html;
@@ -107,6 +107,11 @@ export function initSharing(DM) {
     'share-leave': () => leave(),
     'share-copy': () => copy(),
   });
-  DM.onSettingsOpen(() => { joining = false; message = ''; render(); if (session.sync) session.sync.refreshCircle().then(render, () => {}); });
-  DM.onRender(() => { if (DM.Modal.isOpen('m-settings')) render(); });
+  // The card lives on the main Settings screen (More). It is redrawn whenever that screen is drawn.
+  let lastAsk = 0;
+  window.addEventListener('daymate:hub-drawn', () => {
+    joining = false; render();
+    if (session.sync && Date.now() - lastAsk > 5000) { lastAsk = Date.now(); session.sync.refreshCircle().then(render, () => {}); }   // at most every 5 s
+  });
+  DM.onRender(() => { if ($('#shareSection')) render(); });
 }
