@@ -11,7 +11,7 @@
 const KEY = 'daymate:getting-started';
 
 export function initStart(DM) {
-  const { Store } = DM;
+  const { Store, Account } = DM;
   const { esc, icon, safeLS } = DM.helpers;
   const home = document.getElementById('view-home');
   if (!home) return;
@@ -30,12 +30,17 @@ export function initStart(DM) {
   let last = '';
   function draw() {
     const S = Store.state;
+    // While a signed-in account's cloud copy is still arriving the local store can look empty. Don't guess: leave
+    // Home exactly as it is until the sync settles, so nothing flashes and "started" is never recorded by mistake.
+    if (Account.user && Account.syncState === 'syncing') return;
     const empty = isEmpty();
     if (empty && !flags.started) { flags = { ...flags, started: true }; write(flags); }
     const steps = { task: S.tasks.length > 0, reminder: S.reminders.length > 0, ai: !!flags.ai };
     const doneCount = Object.values(steps).filter(Boolean).length;
-    const show = !flags.dismissed && doneCount < 3 && (empty || flags.started);
-    home.classList.toggle('is-first-run', show && empty);
+    // Always real booleans: classList.toggle(name, undefined) FLIPS the class, which made Home blink on every render.
+    const show = !flags.dismissed && doneCount < 3 && (empty || !!flags.started);
+    const firstRun = show && empty;
+    if (home.classList.contains('is-first-run') !== firstRun) home.classList.toggle('is-first-run', firstRun);
     const sig = JSON.stringify([show, steps, S.settings.name || '']);
     sec.hidden = !show;
     if (!show || sig === last) { if (!show) last = sig; return; }
