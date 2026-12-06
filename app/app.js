@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.26.2',
+    version: '0.26.3',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -2078,6 +2078,15 @@
     setTimeout(() => maybeWelcome(), 450);
     setTimeout(runIntents, 900);
     exposeBridge();
+    hideSplash();
+  }
+
+  /** Fade the opening screen away (never sooner than ~0.7s after the page started, so it does not flash). */
+  function hideSplash() {
+    const el = document.getElementById('splash'); if (!el) return;
+    clearTimeout(window.__splashT);
+    const wait = Math.max(0, 700 - Math.round(performance.now()));
+    setTimeout(() => { el.classList.add('is-gone'); setTimeout(() => el.remove(), 500); }, wait);
   }
 
   /** The small, deliberate surface that js/*.js modules build on. */
