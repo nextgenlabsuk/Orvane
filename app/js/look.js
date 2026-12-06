@@ -8,6 +8,24 @@ import { PALETTES, PALETTE_IDS, BACKGROUNDS, BG_IDS, ACCENT_SWATCHES, DEFAULT_LO
 import { getThemePref, setThemePref } from './theme.js';
 
 const KEY = 'daymate:look';
+const IMG_KEY = 'orvane:bgphoto';   // the person's own background picture: this device only, never synced or uploaded
+export const readPhoto = () => { try { return localStorage.getItem(IMG_KEY) || ''; } catch (_) { return ''; } };
+const savePhoto = (d) => { try { localStorage.setItem(IMG_KEY, d); return true; } catch (_) { return false; } };
+const clearPhoto = () => { try { localStorage.removeItem(IMG_KEY); } catch (_) { /* ignore */ } };
+/** Shrink a picked image to a phone-sized JPEG (long side <= 1400px) so it is quick to paint and small to keep. */
+function downscale(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, 1400 / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.72));
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); }; img.src = url;
+  });
+}
 const STOCK = { dark: { page: 'linear-gradient(180deg, #0a1a20 0%, #060f14 100%)', accent: 'linear-gradient(145deg, #0d7f6a, #17708f)', text: '#ffffff', card: 'rgba(168, 190, 255, 0.18)' }, light: { page: 'linear-gradient(165deg, #eef6f3 0%, #e6f0ed 48%, #eaf2f6 100%)', accent: 'linear-gradient(145deg, #0d7f6a, #17708f)', text: '#0b2420', card: 'rgba(255, 255, 255, 0.78)' } };
 
 export const readP = (DM) => { const p = DM.Store.state.settings.personalisation; return p && typeof p === 'object' ? p : {}; };
@@ -20,7 +38,9 @@ export function initLook(DM) {
   const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* the look just won't be pre-painted next time */ } };
 
   function paint(look) {
-    const variant = variantNow(); const t = buildTokens(look, variant);
+    const variant = variantNow(); const photo = look.bg === 'custom' ? readPhoto() : '';
+    const t = buildTokens(look.bg === 'custom' && !photo ? { ...look, bg: 'default' } : look, variant);   // no photo on this device -> the normal glow
+    if (photo) t['--scene'] = `url("${photo}")`;
     applied.forEach((k) => { if (!(k in t)) root.style.removeProperty(k); });
     Object.keys(t).forEach((k) => root.style.setProperty(k, t[k]));
     applied = Object.keys(t); root.dataset.palette = look.palette; root.dataset.bg = look.bg;
@@ -65,6 +85,13 @@ export function initLook(DM) {
   document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'lookAccent') { pv = { accent: e.target.value }; show(); showBar('Previewing your colour'); }
   });
+  document.addEventListener('change', async (e) => {
+    if (!e.target || e.target.id !== 'lookPhotoInput') return;
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!/^image\//.test(f.type)) { DM.UI.toast('Please pick a picture'); return; }
+    try { const d = await downscale(f); if (!savePhoto(d)) { DM.UI.toast('Not enough space to keep that photo'); return; } commit({ bg: 'custom' }); DM.UI.toast('Background set'); }
+    catch (_) { DM.UI.toast('Couldn’t read that picture'); }
+  });
   document.addEventListener('change', (e) => { if (e.target && e.target.id === 'lookAccent') commit({ accent: e.target.value }); });
 
   DM.registerActions({
@@ -78,6 +105,8 @@ export function initLook(DM) {
     'look-accent': (el) => commit({ accent: el.dataset.v }),
     'look-accent-reset': () => commit({ accent: '' }),
     'look-bg': (el) => { if (BACKGROUNDS[el.dataset.id]) commit({ bg: el.dataset.id }); },
+    'look-photo': () => { const i = document.getElementById('lookPhotoInput'); if (i) i.click(); },
+    'look-photo-remove': () => { clearPhoto(); commit({ bg: 'default' }); DM.UI.toast('Photo removed'); },
     'look-reset-theme': () => { commit({ palette: 'default', accent: '', bg: 'default' }); DM.UI.toast('Back to the Orvane theme'); },
   });
   sync();
@@ -98,8 +127,8 @@ export function lookSettingsHtml(DM) {
   };
   const acc = look.accent;
   const sw = ACCENT_SWATCHES.map((c) => `<button type="button" class="swatch${acc === c ? ' is-on' : ''}" style="--sw:${c}" data-action="look-accent" data-v="${c}" aria-label="Accent ${c}" aria-pressed="${acc === c}"></button>`).join('');
-  const bgs = BG_IDS.map((id) => {
-    const thumb = id === 'default' ? 'var(--page-bg)' : id === 'plain' ? 'var(--navy-900)' : sceneUrl(id, variant);
+  const bgs = BG_IDS.filter((id) => id !== 'custom' || readPhoto()).map((id) => {
+    const thumb = id === 'custom' ? (readPhoto() ? `url("${readPhoto()}")` : 'var(--navy-800)') : id === 'default' ? 'var(--page-bg)' : id === 'plain' ? 'var(--navy-900)' : sceneUrl(id, variant);
     const on = look.bg === id;
     return `<li><button type="button" class="bgopt${on ? ' is-on' : ''}" data-action="look-bg" data-id="${id}" aria-pressed="${on}" aria-label="${esc(BACKGROUNDS[id].name)}${on ? ', in use' : ''}"><span class="bgopt__thumb" style="background:${esc(thumb)};background-size:cover;background-position:center" aria-hidden="true"></span><span>${esc(BACKGROUNDS[id].name)}</span></button></li>`;
   }).join('');
@@ -116,7 +145,9 @@ export function lookSettingsHtml(DM) {
     <p class="field__hint">Buttons, highlights and links use this colour. Orvane adjusts the shade a little where needed so text stays easy to read.</p>
     <h3 class="group-title">Background</h3>
     <ul class="bgopts" aria-label="Backgrounds">${bgs}</ul>
-    <p class="field__hint">Backgrounds are tiny built-in pictures, so they load instantly and work offline. A soft overlay keeps text readable.</p>${eff ? '' : ''}`;
+    <div class="rows"><button type="button" class="row" data-action="look-photo"><span class="row__icon">${icon('image')}</span><span class="row__text"><strong>${readPhoto() ? 'Choose a different photo' : 'Use your own photo'}</strong><small>Stays on this phone only</small></span></button>${readPhoto() ? `<button type="button" class="row" data-action="look-photo-remove"><span class="row__icon">${icon('trash')}</span><span class="row__text"><strong>Remove my photo</strong></span></button>` : ''}</div>
+    <input type="file" id="lookPhotoInput" accept="image/*" hidden>
+    <p class="field__hint">Built-in backgrounds load instantly and work offline. Your own photo is shrunk and kept on this device only — it isn’t uploaded or synced. A soft overlay keeps text readable.</p>${eff ? '' : ''}`;
 }
 export const lookSummary = (DM) => { const l = currentLook(DM); return `${PALETTES[l.palette].name} · ${{ auto: 'Auto', light: 'Day', dark: 'Night' }[l.mode]}`; };
 export const resetLookNow = (DM) => { DM.Store.setSettings({ personalisation: { ...readP(DM), mode: 'auto', palette: 'default', accent: '', bg: 'default' } }); };
