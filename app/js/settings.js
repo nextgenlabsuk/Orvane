@@ -218,7 +218,7 @@ export function initSettingsHub(DM) {
     const d = describePlan(Account);
     if (d.canManage) return row({ action: 'manage-subscription', icon: 'receipt', title: 'Manage subscription', sub: d.line, chev: false });
     if (info.plan === 'premium') return row({ href: '#/more/account', icon: 'receipt', title: 'Subscription', sub: d.line });
-    return row({ action: 'open-premium', icon: 'sparkles', title: 'Orvane Premium', sub: 'See what Premium includes' });
+    return '';   // free plan: the Premium card at the top of this screen is the one place to upgrade
   }
   function landing(info) {
     const name = Store.state.settings.name; const email = Account.user ? Account.user.email : '';
@@ -240,15 +240,12 @@ export function initSettingsHub(DM) {
       ${group('Account', `${pageRow('account', { title: 'Account details', sub: Account.user ? 'Photo, name, email and plan' : 'Your name and sign-in' })}${subscriptionRow(info)}`)}
 
       ${group('Your Orvane', `
-        ${row({ href: '#/money', icon: 'wallet', title: 'Money', sub: 'Budgets, bills and goals' })}
+        ${row({ href: '#/money', icon: 'wallet', title: 'Money', sub: 'Early preview: budgets, bills and goals' })}
         ${row({ href: '#/notifications', icon: 'bell', title: 'Notification centre', sub: info.unread ? plural(info.unread, 'unread alert', 'unread alerts') : 'Reminders, alerts and history' })}
         ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask Orvane', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
         ${row({ href: '#/memory', icon: 'sparkles', title: 'Memory', sub: `${plural(Store.state.memories.length, 'thing', 'things')} remembered` })}`)}
 
-      ${group('Preferences', `${pageRow('appearance')}${pageRow('weather')}${pageRow('notifications')}
-        ${row({ action: 'open-notify-prefs', icon: 'sliders', title: 'Notification settings', sub: 'Phone alerts, reminder times, morning summary' })}`)}
-
-      ${group('AI settings', pageRow('ai', { sub: 'Usage, memory and what the assistant can do' }))}
+      ${group('Preferences', `${pageRow('appearance')}${pageRow('weather')}${pageRow('notifications', { sub: 'Phone alerts, reminder times, morning summary' })}${pageRow('ai', { sub: 'Usage, memory and what the assistant can do' })}`)}
 
       ${group('App settings', `${pageRow('privacy')}${pageRow('data')}${pageRow('help')}
         ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Orvane', sub: 'Add it to your Home Screen like an app', chev: false })}

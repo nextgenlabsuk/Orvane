@@ -8,7 +8,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   await new Promise((r) => srv.listen(0, r)); const base = `http://localhost:${srv.address().port}/`; const browser = await chromium.launch();
   const open = async (w, h) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 700 }); await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication/, (r) => r.abort());
-    await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
+    await ctx.addInitScript(() => { try { localStorage.setItem('daymate:getting-started', '{"dismissed":true}'); localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
     const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
     try { await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); } catch (_) {} await page.waitForTimeout(500);

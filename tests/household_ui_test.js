@@ -89,7 +89,7 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     await page.waitForTimeout(200); const m2 = await overflow(page); ok(`${tag}: long names wrap, no overflow`, m2.sw <= m2.cw, JSON.stringify(m2));
     const small = await page.$$eval('#view-household button', (bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 28 || r.width < 28); }).length);
     ok(`${tag}: tap targets at least 28px`, small === 0, String(small));
-    ok(`${tag}: Premium teasers present`, (await page.$$('#view-household .feature--premium')).length === 2);
+    ok(`${tag}: one Premium entry (meal planning + advanced household)`, (await page.$$('#view-household .feature--premium')).length === 1 && /Meal/i.test(await page.textContent('#view-household .feature--premium')));
     ok(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
