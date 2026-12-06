@@ -1,0 +1,51 @@
+// "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
+// To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
+export const NOTES = [
+  { v: '0.26.1', title: 'Simpler Settings', lines: ['Settings has fewer pages: AI & Weather and Privacy & Data now sit together.', 'Everything is still there, and search finds it.'] },
+  { v: '0.26.0', title: 'Feedback and update notes', lines: ['A short "What’s new" note now appears after each update.', 'Send feedback and Report a problem go straight to the Orvane team.'] },
+  { v: '0.25.3', title: 'An AI you can trust', lines: ['Orvane AI now tells you when it couldn’t do part of a request.', 'Moving several things at once is shown as one card and always waits for your tap.', 'If the AI can only see part of your planner, it says so.'] },
+  { v: '0.25', title: 'A calmer, premium look', lines: ['Cleaner Home, new themes and a steadier first-run experience.'] },
+  { v: '0.22', title: 'Appointment letters', lines: ['Paste an appointment letter or text and Orvane AI fills in the details for you to check.'] },
+  { v: '0.9', title: 'Settings and weather', lines: ['Settings hub, weather on Home, Google and Apple Maps buttons for appointments.'] },
+  { v: '0.8', title: 'Location and weather', lines: ['Location & weather settings (postcode or town). Orvane AI can answer weather questions.'] },
+  { v: '0.7', title: 'AI memory (Premium)', lines: ['Memory suggestions you approve before anything is saved.'] },
+  { v: '0.6', title: 'AI that can act', lines: ['Orvane AI can add, move, tick off and delete things, with confirmation and Undo.'] },
+  { v: '0.5', title: 'Premium', lines: ['Premium subscriptions, daily limits and morning briefing notifications.'] },
+];
+export const SEEN_KEY = 'orvane:seenVersion';
+const store = {
+  get(k) { try { return window.localStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { window.localStorage.setItem(k, v); } catch (_) { /* ignore */ } },
+};
+
+/** What to do on this open: 'first' (brand new: record silently), 'same', or 'updated' (show the note for `current`). */
+export function decide(seen, current) {
+  if (!seen) return 'first';
+  return seen === current ? 'same' : 'updated';
+}
+export const noteFor = (v) => NOTES.find((n) => n.v === v) || null;
+
+export function initWhatsNew(DM) {
+  const { esc } = DM.helpers;
+  const current = DM.APP.version;
+  const mode = decide(store.get(SEEN_KEY), current);
+  if (mode === 'same') return;
+  if (mode === 'first') { store.set(SEEN_KEY, current); return; }
+  const note = noteFor(current);
+  if (!note) { store.set(SEEN_KEY, current); return; }          // no note written for this build: say nothing
+  const t0 = Date.now();
+  const wait = setInterval(() => {
+    // Never fight the welcome sheet, another open sheet or the privacy banner: wait (give up after 20 s; try again next open).
+    if (Date.now() - t0 > 20000) { clearInterval(wait); return; }
+    if (Date.now() - t0 < 2500 || document.querySelector('.modal.is-open') || document.querySelector('#consentBanner')) return;
+    clearInterval(wait);
+    store.set(SEEN_KEY, current);
+    const el = document.createElement('section');
+    el.id = 'whatsNew'; el.className = 'consent whatsnew'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'What’s new');
+    el.innerHTML = `<h2>Updated to ${esc(current)}: ${esc(note.title)}</h2>
+      <ul class="whatsnew__list">${note.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+      <div class="consent__btns"><button type="button" class="btn btn--primary" data-whatsnew="close">Got it</button></div>`;
+    el.addEventListener('click', (e) => { if (e.target.closest('[data-whatsnew]')) el.remove(); });
+    document.body.appendChild(el);
+  }, 500);
+}

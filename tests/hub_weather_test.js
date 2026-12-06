@@ -95,7 +95,7 @@ let base;
   ({ ctx, page, errors } = await boot(browser));
   await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(400);
   const landing = await page.textContent('#view-more');
-  for (const t of ['Account details', 'Notifications', 'AI & Assistant', 'Weather & Location', 'Personalisation', 'Privacy & Permissions', 'Data & Backup', 'Help & About']) ok(`hub: category "${t}" listed`, landing.includes(t));
+  for (const t of ['Account details', 'Notifications', 'AI & Weather', 'Personalisation', 'Privacy & Data', 'Help & About']) ok(`hub: category "${t}" listed`, landing.includes(t));
   for (const t of ['Notification centre', 'Ask Orvane', 'Memory', 'Check for updates', 'Download a backup', 'Orvane Premium', 'Set up your profile'].map((x) => x)) ok(`hub: existing option kept — ${t}`, landing.includes(t) || (t === 'Set up your profile' && /Alex/.test(landing)));
   ok('hub: sync status line kept', !!(await page.$('#view-more .sync-line')));
   const pages = { account: 'open-settings', notifications: 'open-notify-prefs', ai: 'hub-memory-suggest', weather: 'weather-locate', appearance: 'look-palette', privacy: 'Privacy policy', data: 'export-data', help: 'Contact support' };

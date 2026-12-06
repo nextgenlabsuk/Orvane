@@ -166,12 +166,14 @@ const png = async (page, w, h) => Buffer.from((await page.evaluate(({ w, h }) =>
       ok('nav label is Settings', (await page.textContent('a.nav__item[data-route="more"]')).trim() === 'Settings');
       ok('route title is Settings', await page.evaluate(() => { location.hash = '#/more'; return true; }) && (await page.waitForTimeout(400), (await page.textContent('#hdTitle')).trim() === 'Settings'));
       const t = await page.innerText('#view-more');
-      for (const h of ['Account', 'Preferences', 'AI & Assistant', 'App settings', 'Security']) ok(`hub section: ${h}`, new RegExp(h, 'i').test(t));
+      for (const h of ['Account', 'Preferences', 'AI & Weather', 'App settings', 'Security']) ok(`hub section: ${h}`, new RegExp(h, 'i').test(t));
       ok('hub: header shows name + email', /Alex/.test(t) && /alex@example.com/.test(t));
       for (const k of ['account', 'notifications', 'ai', 'weather', 'appearance', 'privacy', 'data', 'help']) { await go(page, `#/more/${k}`); ok(`page #/more/${k} renders`, await page.evaluate(() => !!document.querySelector('.sp-body') && document.querySelector('.sp-body').innerText.length > 20)); }
       // existing actions survive
       await go(page, '#/more');
-      for (const a of ['export-data', 'check-updates', 'sign-out', 'delete-account', 'change-password']) ok(`hub action present: ${a}`, !!(await page.$(`#view-more [data-action="${a}"]`)));
+      for (const a of ['sign-out', 'delete-account', 'change-password']) ok(`hub action present: ${a}`, !!(await page.$(`#view-more [data-action="${a}"]`)));
+      await go(page, '#/more/privacy'); ok('Privacy & Data page keeps: export-data, reset-data', !!(await page.$('[data-action="export-data"]')) && !!(await page.$('[data-action="reset-data"]')));
+      await go(page, '#/more/help'); ok('Help page keeps: check-updates', !!(await page.$('[data-action="check-updates"]'))); await go(page, '#/more');
       ok('notification settings: one clear entry (Preferences → Notifications), action kept on that page', !(await page.$('#view-more [data-action="open-notify-prefs"]')) && (await page.$$eval('#view-more .row strong, #view-more a strong', (n) => n.filter((x) => /^Notifications?$/.test(x.textContent.trim())).length)) === 1);
       await go(page, '#/more/notifications'); ok('hub action present: open-notify-prefs (on the Notifications page)', !!(await page.$('[data-action="open-notify-prefs"]'))); await go(page, '#/more');
       for (const href of ['#/money', '#/notifications', '#/assistant', '#/memory']) ok(`hub link present: ${href}`, !!(await page.$(`#view-more a[href="${href}"]`)));
