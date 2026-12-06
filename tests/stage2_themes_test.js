@@ -1,17 +1,44 @@
-// Stage 2: every one of the 13 themes, light and dark, keeps all five screens inside the phone width.
-// Run: node tests/stage2_themes_test.js
-const { chromium } = require('playwright'); const http=require('http'),fs=require('fs'),path=require('path');
-const ROOT='/home/claude/daymate-/app';const srv=http.createServer((q,r)=>{let p=q.url.split('?')[0];if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const t={'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'}[path.extname(f)]||'application/octet-stream';r.writeHead(200,{'Content-Type':t});r.end(f.endsWith('config.js')?fs.readFileSync(f,'utf8').replace('requireLogin: true','requireLogin: false'):fs.readFileSync(f))});
-const IDS=(process.env.IDS||'default ocean midnight sunset forest lavender rose minimal obsidian graphite northern copper sage').split(' ');
-(async()=>{await new Promise(r=>srv.listen(0,r));const b=await chromium.launch();let bad=0;
-for(const mode of ['dark','light'])for(const id of IDS){const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true});await c.route(/supabase\.co|jsdelivr|googletagmanager|open-meteo|postcodes\.io/,r=>r.abort());
-await c.addInitScript(([m])=>{localStorage.setItem('daymate:consent','{"analytics":false}');localStorage.setItem('daymate:getting-started','{"dismissed":true}');localStorage.setItem('daymate:theme',m)},[mode]);
-const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(`http://localhost:${srv.address().port}/`);await p.waitForFunction(()=>window.DAYMATE);
-try{await p.fill('#welcomeName','Alex',{timeout:3000});await p.click('#welcomeForm button[type=submit]');await p.waitForTimeout(500)}catch(_){}
-await p.evaluate(()=>{location.hash='#/more/appearance'});await p.waitForTimeout(400);
-await p.evaluate((id)=>{const e=document.querySelector(`[data-action="look-palette"][data-id="${id}"]`);if(e)e.click()},id);await p.waitForTimeout(250);await p.evaluate(()=>{const a=document.querySelector('[data-action="look-apply"]');if(a)a.click()});await p.waitForTimeout(500);
-const out=[];for(const r of ['home','planner','wellbeing','household','more']){await p.evaluate(h=>{location.hash='#/'+h},r);await p.waitForTimeout(900);
- const o=await p.evaluate(()=>{const q=document.getElementById('qaFab').getBoundingClientRect(),n=document.getElementById('nav').getBoundingClientRect();return{ov:document.documentElement.scrollWidth>innerWidth,fabOk:q.x>=n.right&&q.right<=innerWidth,tx:getComputedStyle(document.querySelector('.nav__item[aria-current]')).color,bg:getComputedStyle(document.body).backgroundColor}});
- if(o.ov||!o.fabOk){const w=await p.evaluate(()=>{const e=[...document.querySelectorAll('#view-more a.row')].find(x=>/Personalisation/.test(x.textContent));const r=e.getBoundingClientRect();const kids=[...e.children].map(k=>k.className.toString()+':'+Math.round(k.getBoundingClientRect().width));return [r.x,r.width,getComputedStyle(e).display,getComputedStyle(e.parentElement).display,e.parentElement.className,Math.round(e.parentElement.getBoundingClientRect().width),kids.join(',')]});const _x=await p.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).position!=='fixed').slice(0,3).map(e=>(e.textContent||'').trim().slice(0,40)+' '+Math.round(e.getBoundingClientRect().right)));out.push(JSON.stringify(w));bad++;out.push(r+':'+JSON.stringify(o))}}
-console.log((out.length||errs.length?'FAIL ':'PASS ')+mode+' '+id+' (5 screens: no sideways overflow, Quick Add beside nav)'+(out.length?' -> '+out.join(' '):'')+(errs.length?' ERR '+errs.join('|'):''));if(errs.length)bad++;await c.close()}
-await b.close();srv.close();console.log(`\n${bad?'FAILED':'all passed'}: 13 themes x light/dark`);process.exit(bad?1:0)})();
+// Stage 2: every one of the 13 themes, in light and dark, keeps all five screens inside the phone width
+// and keeps Quick Add beside (never over) the navigation. Run: node tests/stage2_themes_test.js
+const { chromium } = require('playwright');
+const http = require('http'); const fs = require('fs'); const path = require('path');
+const ROOT = path.resolve(__dirname, '..', 'app');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+  f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res);
+});
+const IDS = 'default ocean midnight sunset forest lavender rose minimal obsidian graphite northern copper sage'.split(' ');
+const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
+(async () => {
+  await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch();
+  for (const mode of ['dark', 'light']) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    await ctx.route(/supabase\.co|jsdelivr|googletagmanager|open-meteo|postcodes\.io/, (r) => r.abort());
+    await ctx.addInitScript((m) => { try { localStorage.setItem('daymate:consent', '{"analytics":false}'); localStorage.setItem('daymate:getting-started', '{"dismissed":true}'); localStorage.setItem('daymate:theme', m); } catch (_) {} }, mode);
+    const page = await ctx.newPage(); page.setDefaultTimeout(30000); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
+    try { await page.fill('#welcomeName', 'Alex', { timeout: 4000 }); await page.click('#welcomeForm button[type=submit]'); await page.waitForTimeout(500); } catch (_) { /* no welcome */ }
+    for (const id of IDS) {
+      await page.evaluate(() => { location.hash = '#/more/appearance'; }); await page.waitForTimeout(250);
+      await page.evaluate((i) => { const e = document.querySelector(`[data-action="look-palette"][data-id="${i}"]`); if (e) e.click(); }, id); await page.waitForTimeout(150);
+      await page.evaluate(() => { const a = document.querySelector('[data-action="look-apply"]'); if (a) a.click(); }); await page.waitForTimeout(250);
+      const bad = [];
+      for (const r of ['home', 'planner', 'wellbeing', 'household', 'more']) {
+        await page.evaluate((h) => { location.hash = '#/' + h; }, r); await page.waitForTimeout(450);
+        const o = await page.evaluate(() => { const q = document.getElementById('qaFab').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return { ov: document.documentElement.scrollWidth > innerWidth, fabOk: q.x >= n.right && q.right <= innerWidth }; });
+        if (o.ov || !o.fabOk) bad.push(r + ':' + JSON.stringify(o));
+      }
+      ok(`${mode} ${id}: 5 screens fit the phone width, Quick Add beside the nav`, bad.length === 0, bad.join(' '));
+    }
+    ok(`${mode}: no page errors`, errs.length === 0, errs.join('|'));
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  let bad = 0; results.forEach(([n, c, d]) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  -> ' + d)); });
+  console.log(`\n${results.length - bad}/${results.length} passed`); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
