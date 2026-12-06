@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.26.1', title: 'Simpler Settings', lines: ['Settings has fewer pages: AI & Weather and Privacy & Data now sit together.', 'Everything is still there, and search finds it.'] },
   { v: '0.26.0', title: 'Feedback and update notes', lines: ['A short "What’s new" note now appears after each update.', 'Send feedback and Report a problem go straight to the Orvane team.'] },
   { v: '0.25.3', title: 'An AI you can trust', lines: ['Orvane AI now tells you when it couldn’t do part of a request.', 'Moving several things at once is shown as one card and always waits for your tap.', 'If the AI can only see part of your planner, it says so.'] },
   { v: '0.25', title: 'A calmer, premium look', lines: ['Cleaner Home, new themes and a steadier first-run experience.'] },

@@ -30,11 +30,9 @@ export function initSettingsHub(DM) {
   const PAGES = {
     account:       { title: 'Account details', icon: 'user', desc: 'Photo, name, plan and security' },
     notifications: { title: 'Notifications', icon: 'bell', desc: 'Alerts, reminder times, morning summary' },
-    ai:            { title: 'AI & Assistant', icon: 'sparkles', desc: 'Orvane AI, memory and what it can do' },
-    weather:       { title: 'Weather & Location', icon: 'target', desc: 'Your location, units and Home card' },
+    ai:            { title: 'AI & Weather', icon: 'sparkles', desc: 'Orvane AI, memory, and your location and weather' },
     appearance:    { title: 'Personalisation', icon: 'grid', desc: 'Themes, colours, backgrounds and your Home dashboard' },
-    privacy:       { title: 'Privacy & Permissions', icon: 'shield', desc: 'Analytics, permissions and your data' },
-    data:          { title: 'Data & Backup', icon: 'download', desc: 'Sync status, backup and erasing data' },
+    privacy:       { title: 'Privacy & Data', icon: 'shield', desc: 'Analytics, permissions, backup, sync and erasing data' },
     help:          { title: 'Help & About', icon: 'info', desc: 'FAQs, contact, version and what’s new' },
   };
   /* what search looks through */
@@ -68,8 +66,10 @@ export function initSettingsHub(DM) {
     ['help', 'Terms and privacy policy', 'terms privacy policy legal credits'],
   ];
 
+  /* Pages that were merged: old links, search results and tests still land in the right place. */
+  const ALIAS = { weather: 'ai', data: 'privacy' };
   const hub = { q: '' };
-  const page = () => { const m = /^#\/more\/([a-z]+)/.exec(window.location.hash); return m && PAGES[m[1]] ? m[1] : ''; };
+  const page = () => { const m = /^#\/more\/([a-z]+)/.exec(window.location.hash); const k = m && (ALIAS[m[1]] || m[1]); return k && PAGES[k] ? k : ''; };
   const go = (p) => { window.location.hash = p ? `#/more/${p}` : '#/more'; };
 
   const row = (o) => {
@@ -131,7 +131,7 @@ export function initSettingsHub(DM) {
       <h3 class="group-title">Right now</h3>
       <ul class="sp-facts"><li><span>Phone alerts</span><strong>${n.push ? 'On' : 'Off'}</strong></li><li><span>Phone permission</span><strong>${esc(notifyPerm())}</strong></li><li><span>Reminder times</span><strong>${esc(lead)}</strong></li><li><span>Morning summary</span><strong>${n.morningSummary ? `On, ${esc(n.morningTime || '08:00')}` : 'Off'}</strong></li></ul>`;
     },
-    ai(info) {
+    aiOnly(info) {
       const paused = Store.state.settings.memoryPaused !== false;
       return `<div class="rows">
         ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask Orvane', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
@@ -141,7 +141,7 @@ export function initSettingsHub(DM) {
       <h3 class="group-title">How the assistant behaves</h3>
       <ul class="sp-facts"><li><span>Deleting</span><strong>Always asks you first</strong></li><li><span>Adding with an address</span><strong>Asks you to confirm</strong></li><li><span>Every change</span><strong>Has an Undo</strong></li><li><span>Messages a day</span><strong>${info.plan === 'premium' ? '100 (Premium)' : '10 (Free)'}</strong></li></ul>`;
     },
-    weather() { return weatherSettings(); },
+    weatherOnly() { return weatherSettings(); },
     appearance() {
       return `${lookSettingsHtml(DM)}${widgetsSettingsHtml(DM)}
       <h3 class="group-title">Reset customisation</h3>
@@ -150,7 +150,7 @@ export function initSettingsHub(DM) {
         <button type="button" class="row row--danger" data-action="look-reset-all"><span class="row__icon">${icon('trash')}</span><span class="row__text"><strong>Reset everything</strong><small>Theme, accent, background and dashboard layout</small></span></button>
       </div>`;
     },
-    privacy() {
+    privacyOnly() {
       return `<div class="rows">
         ${CONFIG.ga4MeasurementId ? sw({ action: 'toggle-analytics', on: analyticsOn(), icon: 'chart', title: 'Usage analytics', sub: analyticsOn() ? 'On. Anonymous screen counts only.' : 'Off. Nothing is counted.' }) : ''}
         ${row({ href: '../privacy.html', icon: 'lock', title: 'Privacy policy', sub: 'What Orvane stores and why' })}
@@ -161,7 +161,7 @@ export function initSettingsHub(DM) {
       <h3 class="group-title">AI privacy</h3>
       <p class="fine">When you chat, Orvane sends your message and your upcoming tasks, appointments, reminders and shopping list to Google Gemini to answer. Memories marked Sensitive are never sent. While Orvane uses Google’s free developer tier, Google may use that content to improve its products, so don’t type anything you wouldn’t want read.</p>`;
     },
-    data(info) {
+    dataOnly(info) {
       return `<p class="sync-line" role="status"><i class="sync-dot sync-dot--${esc(Account.user ? Account.syncState : 'local')}"></i>${esc(info.syncLine)}</p>
       <div class="rows">
         ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Saves your tasks, reminders, memories and list as a file', chev: false })}
@@ -169,6 +169,8 @@ export function initSettingsHub(DM) {
         ${row({ action: 'reset-data', icon: 'trash', title: 'Erase all data', sub: 'Removes everything on this device and in your account', danger: true, chev: false })}
       </div><p class="fine">Erasing always asks you to confirm first.</p>`;
     },
+    ai(info) { return `${content.aiOnly(info)}<h3 class="group-title">Weather &amp; location</h3>${content.weatherOnly()}`; },
+    privacy(info) { return `${content.privacyOnly()}<h3 class="group-title">Your data</h3>${content.dataOnly(info)}`; },
     help(info) {
       const subj = encodeURIComponent(`Orvane ${DM.APP.version} — problem report`);
       const body = encodeURIComponent(`What happened:\n\n\nWhat I expected:\n\n\n(Version ${DM.APP.version}, ${navigator.userAgent})`);
@@ -193,7 +195,7 @@ export function initSettingsHub(DM) {
 
   /* ---------- the landing page ---------- */
   function valueFor(key) {
-    if (key === 'weather') return wx.loc ? wx.loc.name : 'Not set';
+    if (key === 'ai') return wx.loc ? wx.loc.name : '';
     if (key === 'appearance') return lookSummary(DM);
     if (key === 'notifications') return notify().push ? 'On' : 'Off';
     return '';
@@ -201,7 +203,7 @@ export function initSettingsHub(DM) {
   function searchResults() {
     const q = hub.q.trim().toLowerCase(); if (q.length < 2) return '';
     const hits = INDEX.filter(([, label, kw]) => `${label} ${kw}`.toLowerCase().includes(q));
-    return `<div class="rows" role="status" aria-label="Search results">${hits.length ? hits.map(([p, label]) => `<a class="row" href="#/more/${p}"><span class="row__icon">${icon(PAGES[p].icon)}</span><span class="row__text"><strong>${esc(label)}</strong><small>${esc(PAGES[p].title)}</small></span>${icon('chevron', 'row__chev')}</a>`).join('') : '<p class="fine">No settings match that.</p>'}</div>`;
+    return `<div class="rows" role="status" aria-label="Search results">${hits.length ? hits.map(([p0, label]) => { const p = ALIAS[p0] || p0; return `<a class="row" href="#/more/${p}"><span class="row__icon">${icon(PAGES[p].icon)}</span><span class="row__text"><strong>${esc(label)}</strong><small>${esc(PAGES[p].title)}</small></span>${icon('chevron', 'row__chev')}</a>`; }).join('') : '<p class="fine">No settings match that.</p>'}</div>`;
   }
   const group = (title, inner) => `<h3 class="group-title sp-sec">${esc(title)}</h3><div class="rows">${inner}</div>`;
   const pageRow = (k, extra = {}) => { const p = PAGES[k]; return row({ href: `#/more/${k}`, icon: p.icon, title: extra.title || p.title, sub: extra.sub || p.desc, value: valueFor(k) }); };
@@ -238,9 +240,9 @@ export function initSettingsHub(DM) {
         ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask Orvane', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
         ${row({ href: '#/memory', icon: 'sparkles', title: 'Memory', sub: `${plural(Store.state.memories.length, 'thing', 'things')} remembered` })}`)}
 
-      ${group('Preferences', `${pageRow('appearance')}${pageRow('weather')}${pageRow('notifications', { sub: 'Phone alerts, reminder times, morning summary' })}${pageRow('ai', { sub: 'Usage, memory and what the assistant can do' })}`)}
+      ${group('Preferences', `${pageRow('appearance')}${pageRow('notifications', { sub: 'Phone alerts, reminder times, morning summary' })}${pageRow('ai', { sub: 'Assistant, memory, location and weather' })}`)}
 
-      ${group('App settings', `${pageRow('privacy')}${pageRow('data')}${pageRow('help')}
+      ${group('App settings', `${pageRow('privacy')}${pageRow('help')}
         ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Orvane', sub: 'Add it to your Home Screen like an app', chev: false })}
         ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
         ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Save your data as a file', chev: false })}`)}
