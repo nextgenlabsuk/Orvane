@@ -414,10 +414,16 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
         const ch: Record<string, string> = {};
         const k = target.kind;
         const askDate = (what: string) => {
+          // The day the person wrote ("Friday", "next Monday") is worked out here too, like moves on tasks/events, so a missing model date is not a silent drop.
+          const written = (): string | null => { const ft = dateFromText(source, today); return ft.status === "ok" ? ft.date : relativeDate(source, today); };
           if (o.date !== undefined && o.date !== null && o.date !== "") {
-            const d = futureDate(o.date, today);
+            const d = futureDate(o.date, today) || written();
             if (d) ch.date = d; else { p.ask_date = true; p.needs_clarification = `Which day should I ${what}?`; }
-          } else if (clip(o.needs_clarification, 200)) { p.ask_date = true; p.needs_clarification = clip(o.needs_clarification, 200); }
+          } else {
+            const w = written();
+            if (w) ch.date = w;
+            else if (clip(o.needs_clarification, 200)) { p.ask_date = true; p.needs_clarification = clip(o.needs_clarification, 200); }
+          }
         };
         if (k === "shopping") {
           const t = clip(o.title, 60); if (t && t !== target.title) ch.name = t;
