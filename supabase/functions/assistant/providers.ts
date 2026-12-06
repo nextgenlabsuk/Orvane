@@ -7,7 +7,7 @@
 import { RESPONSE_SCHEMA, RESPONSE_SCHEMA_WITH_MEMORY } from "./logic.ts";
 
 export type Msg = { role: "user" | "assistant"; content: string };
-export type CompleteArgs = { system: string; messages: Msg[]; signal?: AbortSignal; withMemory?: boolean; maxOutputTokens?: number; onUsage?: (u: { input: number; output: number }) => void };
+export type CompleteArgs = { system: string; messages: Msg[]; signal?: AbortSignal; withMemory?: boolean; maxOutputTokens?: number; onUsage?: (u: { input: number; output: number }) => void; onFinish?: (f: { truncated: boolean }) => void };
 export type Provider = { name: string; model: string; complete: (a: CompleteArgs) => Promise<string> };
 export class ProviderError extends Error {
   status: number; retryable: boolean;
@@ -30,7 +30,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
 function gemini(key: string, model: string): Provider {
   return {
     name: "gemini", model,
-    async complete({ system, messages, signal, withMemory, maxOutputTokens, onUsage }) {
+    async complete({ system, messages, signal, withMemory, maxOutputTokens, onUsage, onFinish }) {
       const j = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         { "x-goog-api-key": key },
         {
@@ -40,6 +40,7 @@ function gemini(key: string, model: string): Provider {
         }, signal);
       const um = j?.usageMetadata;
       if (um && onUsage) onUsage({ input: Number(um.promptTokenCount) || 0, output: (Number(um.candidatesTokenCount) || 0) + (Number(um.thoughtsTokenCount) || 0) });
+      onFinish?.({ truncated: j?.candidates?.[0]?.finishReason === "MAX_TOKENS" });
       const text = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
       if (!text) throw new ProviderError(`empty response (${j?.candidates?.[0]?.finishReason ?? j?.promptFeedback?.blockReason ?? "unknown"})`, 200, false);
       return text;
@@ -50,11 +51,12 @@ function gemini(key: string, model: string): Provider {
 function anthropic(key: string, model: string): Provider {
   return {
     name: "anthropic", model,
-    async complete({ system, messages, signal, maxOutputTokens, onUsage }) {
+    async complete({ system, messages, signal, maxOutputTokens, onUsage, onFinish }) {
       const j = await post("https://api.anthropic.com/v1/messages",
         { "x-api-key": key, "anthropic-version": "2023-06-01" },
         { model, max_tokens: maxOutputTokens ?? 1000, temperature: 0.3, system: `${system}\n\nRespond with a single JSON object only: {"reply": string, "proposals": [...], "memory_suggestions": [...]}.`, messages }, signal);
       if (j?.usage && onUsage) onUsage({ input: Number(j.usage.input_tokens) || 0, output: Number(j.usage.output_tokens) || 0 });
+      onFinish?.({ truncated: j?.stop_reason === "max_tokens" });
       const text = (j?.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
       if (!text) throw new ProviderError("empty response", 200, false);
       return text;
@@ -65,11 +67,12 @@ function anthropic(key: string, model: string): Provider {
 function openaiCompatible(key: string, model: string, base: string): Provider {
   return {
     name: "openai-compatible", model,
-    async complete({ system, messages, signal, maxOutputTokens, onUsage }) {
+    async complete({ system, messages, signal, maxOutputTokens, onUsage, onFinish }) {
       const j = await post(`${base.replace(/\/+$/, "")}/chat/completions`, { Authorization: `Bearer ${key}` },
         { model, temperature: 0.3, max_tokens: maxOutputTokens ?? 1000, response_format: { type: "json_object" },
           messages: [{ role: "system", content: `${system}\n\nRespond with a single JSON object only: {"reply": string, "proposals": [...], "memory_suggestions": [...]}.` }, ...messages] }, signal);
       if (j?.usage && onUsage) onUsage({ input: Number(j.usage.prompt_tokens) || 0, output: Number(j.usage.completion_tokens) || 0 });
+      onFinish?.({ truncated: j?.choices?.[0]?.finish_reason === "length" });
       const text = j?.choices?.[0]?.message?.content ?? "";
       if (!text) throw new ProviderError("empty response", 200, false);
       return text;

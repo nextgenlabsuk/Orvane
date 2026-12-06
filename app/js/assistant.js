@@ -492,6 +492,7 @@ export function initAssistant(DM) {
         <div class="ai-prop__top"><span class="${chipCls}">${esc(opLabel)}</span>
           ${op === 'add' && (p.priority === 'urgent' || p.priority === 'high') ? `<span class="pl-chip pl-chip--${esc(p.priority)}">${esc(PRIORITY_LABEL[p.priority])}</span>` : ''}
           ${op === 'add' && p.kind !== 'shopping' && !HOME_KINDS.includes(p.kind) && !WELLBEING_KINDS.includes(p.kind) ? `<span class="pl-sub">${esc(catLabel(p.category))}${p.repeat ? ` · ${icon('repeat')} ${esc(p.repeat)}` : ''}</span>` : ''}</div>
+        ${p.group ? `<p class="ai-prop__was">${esc(p.group)}</p>` : ''}
         ${main}
         ${p.conflict ? `<p class="ai-prop__warn">⚠ ${esc(p.conflict)}</p>` : ''}
         ${status}
