@@ -293,6 +293,24 @@ export function relativeDate(text: string | undefined, today: string): string | 
   }
   return found.size === 1 ? [...found][0] : null;
 }
+/** "Monday 14th", "the 14th": a day of the month with no month name means the next date (today or later) with that day number, and that weekday if one is written. Only used when no full date is in the text. */
+export function dayOfMonthDate(text: string | undefined, today: string): string | null {
+  if (!text) return null;
+  const found = new Set<string>();
+  for (const m of text.matchAll(/(?:\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s+(?:the\s+)?)?\b(\d{1,2})(?:st|nd|rd|th)\b/gi)) {
+    const day = Number(m[2]); if (day < 1 || day > 31) continue;
+    const wd = m[1] ? WD.indexOf(m[1].slice(0, 3).toLowerCase()) : null;
+    for (let i = 0; i < 400; i++) { const x = addDays(today, i); if (Number(x.slice(8, 10)) === day && (wd === null || wdOf(x) === wd)) { found.add(x); break; } }
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
+/** The one day the person wrote for a move, most specific first: a full date, then "Monday 14th", then "tomorrow" / "next Monday". */
+export function writtenDay(source: string | undefined, today: string): string | null {
+  const ft = dateFromText(source, today);
+  if (ft.status === "ok") return ft.date;
+  if (!datesInText(source ?? "").length) { const dm = dayOfMonthDate(source, today); if (dm) return dm; }
+  return relativeDate(source, today);
+}
 /** Tidy an address: the organisation's own name is not part of it, and the postcode sits after a comma. */
 export function tidyAddress(loc: string, ...names: string[]): string {
   let t = loc.replace(/\s+/g, " ").trim().replace(/[.;]+$/, "");
@@ -415,7 +433,7 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
         const k = target.kind;
         const askDate = (what: string) => {
           // The day the person wrote ("Friday", "next Monday") is worked out here too, like moves on tasks/events, so a missing model date is not a silent drop.
-          const written = (): string | null => { const ft = dateFromText(source, today); return ft.status === "ok" ? ft.date : relativeDate(source, today); };
+          const written = (): string | null => writtenDay(source, today);
           if (o.date !== undefined && o.date !== null && o.date !== "") {
             const d = futureDate(o.date, today) || written();
             if (d) ch.date = d; else { p.ask_date = true; p.needs_clarification = `Which day should I ${what}?`; }
@@ -452,11 +470,7 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
             const bd = groundedText(o.building, 80, source, 0.5); if (bd) ch.building = bd;
           }
           // A move: the day the person wrote ("Friday", "tomorrow", "20 Jan") is worked out here, the same way adds do it, not left to the model.
-          const wroteDate = (): string | null => {
-            const ft = dateFromText(source, today);
-            if (ft.status === "ok") return ft.date;
-            return relativeDate(source, today);
-          };
+          const wroteDate = (): string | null => writtenDay(source, today);
           if (o.date !== undefined && o.date !== null && o.date !== "") {
             let d: string | null = isRealDate(o.date) && o.date >= today && o.date <= addDays(today, 3660) ? o.date : null;
             if (!d) d = wroteDate();                                  // a missing/invalid model date is filled from the day the person wrote (as adds do)
@@ -470,6 +484,11 @@ export function sanitizeProposals(raw: unknown, today: string, refs?: RefMap, so
             // The model named the item but sent no change at all ("move them to next Monday" with no date). That is a move: use the day the person wrote.
             const w = wroteDate(); if (w) ch.date = w;
           }
+        }
+        // A "move" onto the day the item is already on changes nothing: say so and ask, instead of reporting a move that did not happen.
+        if (ch.date && target.date && ch.date === target.date) {
+          delete ch.date;
+          if (!Object.keys(ch).length) { p.ask_date = true; p.needs_clarification = `${target.title} is already on that day. Which day should I move it to?`; }
         }
         if (!Object.keys(ch).length && !p.ask_date) continue;   // nothing to change
         p.changes = ch;
