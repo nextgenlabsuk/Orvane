@@ -1913,3 +1913,22 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .nav__item .icon { stroke-width: 1.7; }
 .card, .row, .qa, .task, .up { transition-property: transform, border-color, box-shadow, background; }
 @media (prefers-reduced-motion: reduce) { .card, .row, .qa, .task, .up { transition: none; } }
+
+/* Money (bills) */
+.mn-sum { padding: 18px; margin-top: 6px; }
+.mn-sum__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mn-sum small { display: block; font-size: 12.5px; color: var(--muted); }
+.mn-sum strong { display: block; margin-top: 3px; font-size: 26px; font-weight: 780; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.mn-sum .fine { margin-top: 12px; }
+.mn-actions { margin-top: 16px; display: flex; }
+.mn-actions .btn { flex: 1; }
+.mn-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 14px; min-height: 64px; border-radius: 16px; background: var(--inset); border: 1px solid var(--line); }
+.mn-row--overdue { border-color: rgba(255, 107, 134, 0.5); }
+.mn-row--paid { opacity: 0.72; }
+.mn-row__main { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; cursor: pointer; }
+.mn-row__title { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mn-row__meta { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.mn-row--overdue .mn-row__meta { color: var(--high, #ff6b86); }
+.mn-amt { flex: none; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(var(--ov), 0.06); color: var(--text, inherit); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.mn-amt--add { color: var(--accent-text); font-weight: 600; font-size: 13px; }
+.mn-note { margin-top: 24px; text-align: center; }
