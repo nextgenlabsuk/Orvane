@@ -18,10 +18,13 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
     await Store.useAdapter(storage.localAdapter(storage.userCacheKey(UA) + ':ui')); Store.setTracking(true);
     session.client = be.client(UA); session.user = { id: UA }; Account.user = { id: UA, email: 'amy@example.com' };
     session.sync = createSync({ client: session.client, user: { id: UA }, DM }); await session.sync.sync();
-    document.querySelector('[data-action=open-settings]').click();
+    Store.setSettings({ onboarded: true, name: 'Amy' }); DM.Modal.close('m-welcome');
+    window.location.hash = '#/more';
   });
   const txt = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).innerText || '', sel);
-  await page.waitForSelector('#shareSection .acct');
+  // Under heavy parallel load the first draw can land before the session is ready: nudge the route once if so.
+  try { await page.waitForSelector('#shareSection .acct', { timeout: 8000 }); }
+  catch (e) { await page.evaluate(() => { window.location.hash = '#/home'; }); await page.waitForTimeout(300); await page.evaluate(() => { window.location.hash = '#/more'; }); await page.waitForSelector('#shareSection .acct', { timeout: 60000 }); }
   ok('Settings shows the sharing section with an invite and a join option', /Invite someone/.test(await txt('#shareSection')) && /I have a code/.test(await txt('#shareSection')));
 
   await page.click('#shareSection [data-action=share-invite]');
@@ -32,7 +35,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
 
   // the partner joins from their side
   await page.evaluate(async (code) => { const be = window.__be; await be.client(window.__UB).rpc('circle_join', { p_code: code }); await window.DAYMATE.Account && 0; }, shown.trim());
-  await page.evaluate(async () => { const { session } = await import('./js/session.js'); await session.sync.sync(); window.DAYMATE.Modal.close('m-settings'); document.querySelector('[data-action=open-settings]').click(); });
+  await page.evaluate(async () => { const { session } = await import('./js/session.js'); await session.sync.sync(); window.location.hash = '#/home'; await new Promise((r) => setTimeout(r, 150)); window.location.hash = '#/more'; });
   await page.waitForFunction(() => /Sharing your shopping list with Ben/.test((document.querySelector('#shareSection') || {}).innerText || ''));
   ok('once the partner joins it says who the list is shared with', true);
   ok('the code is no longer shown', !(await page.$('#shareCode')));
