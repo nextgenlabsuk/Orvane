@@ -33,3 +33,4 @@ const bb = fromRow('reminders', { ...br, remind_time: null }); eq('bill round tr
 const old = fromRow('reminders', { id, title: 'old', category: 'bill', remind_date: '2026-01-01', remind_time: null, note: '', done: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' });
 eq('pre-planner cloud row gets defaults', [old.category, old.repeat, old.important], ['bills', '', false]);
 console.log(bad2 ? bad2 + ' mapping failed' : 'mapping ok');
+process.exit(bad2 ? 1 : 0);

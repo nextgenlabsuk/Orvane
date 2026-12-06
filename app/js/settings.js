@@ -69,6 +69,7 @@ export function initSettingsHub(DM) {
     ['data', 'Erase all data', 'erase delete reset clear data'],
     ['data', 'Sync status', 'sync status cloud account offline'],
     ['help', 'Check for updates', 'update version check latest install'],
+    ['help', 'Copy diagnostics', 'diagnostics debug log error report problem support technical details'],
     ['help', 'Contact support', 'help support contact email feedback report problem bug'],
     ['help', 'What’s new', 'release notes changes new version'],
     ['help', 'Terms and privacy policy', 'terms privacy policy legal credits'],
@@ -181,6 +182,7 @@ export function initSettingsHub(DM) {
       return `<div class="rows">
         ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent('Orvane support')}`, ext: true, icon: 'mail', title: 'Contact support', sub: mail }) : ''}
         ${mail ? row({ href: `mailto:${mail}?subject=${subj}&body=${body}`, ext: true, icon: 'flag', title: 'Report a problem', sub: 'Opens an email with your version filled in' }) : ''}
+        ${row({ action: 'copy-diagnostics', icon: 'copy', title: 'Copy diagnostics', sub: 'Technical details only, to paste into an email. Nothing is sent.', chev: false })}
         ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent('Orvane feedback')}`, ext: true, icon: 'sparkles', title: 'Send feedback', sub: 'Ideas and things you’d change' }) : ''}
         ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
         ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Orvane', sub: 'Add it to your Home Screen like an app' })}

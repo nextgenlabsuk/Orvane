@@ -6,7 +6,7 @@
    IMPORTANT: bump VERSION every time you deploy changed files. That creates
    a fresh cache and tells installed copies of the app that an update exists.
    ========================================================================== */
-const VERSION = 'v0.23.3';
+const VERSION = 'v0.23.4';
 const CACHE = `daymate-app-${VERSION}`;
 
 const APP_SHELL = [
@@ -22,6 +22,7 @@ const APP_SHELL = [
   './js/ads.js',
   '../terms.html',
   './js/config.js',
+  './js/diag.js',
   './js/consent.js',
   '../privacy.html',
   './js/mapping.js',
@@ -71,10 +72,35 @@ const APP_SHELL = [
   './icons/favicon-32.png',
 ];
 
-self.addEventListener('install', (event) => {
+/* ---------------------------------------------------------------------------
+   How updates stay safe (so nobody ever runs a mix of old and new files)
+   1. Each VERSION has its own cache. Everything the app needs is downloaded into it during install.
+   2. Install is all-or-nothing. If any file is missing, or app.js is not the version this worker expects (a
+      half-published deploy), install fails, the cache is thrown away and the installed version carries on.
+      The next update check tries again.
+   3. While a version is running, every app file comes ONLY from that version's cache. Nothing is refreshed in the
+      background, so files can never drift away from each other.
+   4. A new version waits until the person taps Update (SKIP_WAITING). The page then reloads onto it.
+   --------------------------------------------------------------------------- */
+const SHELL_URLS = new Set(APP_SHELL.map((u) => new URL(u, self.location.href).href));
+const stripQuery = (href) => { const u = new URL(href); u.search = ''; u.hash = ''; return u.href; };
+
+async function installShell() {
+  const cache = await caches.open(CACHE);
   // cache:'reload' skips the browser's HTTP cache so a new version never installs stale files.
-  event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(APP_SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' }))))));
+  await Promise.all(APP_SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' }))));
+  // Consistency check: the downloaded app.js must be the same version as this worker.
+  const res = await cache.match('./app.js');
+  const found = res ? ((await res.text()).match(/\bversion:\s*'([^']+)'/) || [])[1] : '';
+  if (`v${found}` !== VERSION) throw new Error(`app.js is ${found ? 'v' + found : 'unreadable'} but this worker is ${VERSION}; refusing to install a mixed release`);
+}
+
+self.addEventListener('install', (event) => {
   // No automatic skipWaiting: the page offers an "Update" button instead.
+  event.waitUntil(installShell().catch(async (err) => {
+    await caches.delete(CACHE).catch(() => {});
+    throw err; // marks this install as failed, so the version that is already running stays in charge
+  }));
 });
 
 self.addEventListener('message', (event) => {
@@ -93,34 +119,26 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // never touch third-party requests (future Supabase/Stripe calls)
+  if (url.origin !== self.location.origin) return; // never touch third-party requests (Supabase, weather, RevenueCat, ...)
 
-  // Page loads: network first, fall back to the cached shell when offline.
+  // Page loads: always this version's own copy of the page, so the page and its scripts match.
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      return (await cache.match(stripQuery(req.url))) || (await cache.match('./index.html')) || fetch(req);
+    })());
     return;
   }
 
-  // Everything else: stale-while-revalidate.
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req)
-        .then((res) => {
-          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
-  );
+  // App files: only from this version's cache, never refreshed behind its back.
+  const key = stripQuery(req.url);
+  if (SHELL_URLS.has(key)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      return (await cache.match(key)) || fetch(req); // a miss should never happen (the release guard test checks); the network is the safe fallback
+    })());
+  }
+  // Anything else on this site goes straight to the network.
 });
 
 

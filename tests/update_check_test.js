@@ -11,6 +11,8 @@ const server = http.createServer((req, res) => {
   let body = fs.readFileSync(f);
   if (p === '/js/config.js') body = Buffer.from(body.toString().replace('requireLogin: true', 'requireLogin: false'));
   if (p === '/service-worker.js') { swHits++; if (swVersionOverride) body = Buffer.from(body.toString().replace(/const VERSION = '[^']+'/, `const VERSION = '${swVersionOverride}'`)); }
+  // a published new version has a matching app.js (the service worker refuses a half-published release)
+  if (p === '/app.js' && swVersionOverride) body = Buffer.from(body.toString().replace(/\bversion: '[^']+'/, `version: '${swVersionOverride.replace(/^v/, '')}'`));
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); res.end(body);
 });
 const CUR = (fs.readFileSync(path.join(ROOT, 'service-worker.js'), 'utf8').match(/const VERSION = 'v([^']+)'/) || [])[1];
@@ -39,8 +41,8 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   let keys = [];
   for (let i = 0; i < 40 && !keys.some((k) => k.includes('9.9.9')); i++) { await page.waitForTimeout(250); keys = await page.evaluate(() => caches.keys()).catch(() => []); }
   ok('new version downloaded in the background', keys.some((k) => k.includes('9.9.9')), keys.join(','));
-  ok('page reloads onto the new version after tap (controller changed)', await page.waitForFunction(() => true).then(() => true));
-  ok('old cache cleaned up after activation', await (async () => { await page.waitForTimeout(2500); const k = await page.evaluate(() => caches.keys()); const c = CUR; return !k.some((n) => n.includes(c)); })());
+  // (the old version is replaced once the page applies the update; the next check waits for that)
+  ok('old cache cleaned up after activation', await (async () => { for (let i = 0; i < 40; i++) { try { if (!(await page.evaluate(async (c) => (await caches.keys()).some((n) => n.includes(c)), CUR))) return true; } catch (_) { /* page reloading */ } await page.waitForTimeout(250); } return false; })());
   // visibility resume triggers a check
   swVersionOverride = 'v9.9.9'; const h2 = swHits;
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });

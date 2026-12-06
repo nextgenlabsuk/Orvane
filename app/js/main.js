@@ -15,6 +15,7 @@ import { initGlance } from './glance.js';
 import { initWeather } from './weather.js';
 import { initAppt } from './appt.js';
 import { initSettingsHub } from './settings.js';
+import { initDiag } from './diag.js';
 import { initAvatar } from './avatar.js';
 import { initQuickAdd } from './quickadd.js';
 import { initShoplists } from './shoplists.js';
@@ -26,6 +27,7 @@ const ready = () => (window.DAYMATE ? Promise.resolve(window.DAYMATE)
   : new Promise((resolve) => window.addEventListener('daymate:ready', () => resolve(window.DAYMATE), { once: true })));
 
 ready().then((DM) => {
+  try { initDiag(DM); } catch (err) { console.error('[DAYMATE] Diagnostics failed to start:', err); }
   try { initTheme(DM); } catch (err) { console.error('[DAYMATE] Appearance failed to start:', err); }
   try { initLook(DM); } catch (err) { console.error('[DAYMATE] Personalisation failed to start:', err); }
   try { initDashboard(DM); } catch (err) { console.error('[DAYMATE] Dashboard failed to start:', err); }
