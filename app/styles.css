@@ -1883,3 +1883,7 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 
 /* One Premium entry per screen: on desktop the sidebar plan chip is the entry, so the Home promo card steps aside */
 @media (min-width: 900px) { #homePromo { display: none !important; } }
+
+/* Settings rows can never push the page sideways (a long theme name used to widen the grid track) */
+.rows { grid-template-columns: minmax(0, 1fr); }
+.rows > * { min-width: 0; }
