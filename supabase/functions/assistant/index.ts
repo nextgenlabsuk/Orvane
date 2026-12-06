@@ -2,6 +2,7 @@
 // POST { message, conversationId? }  (JWT required; the person is identified from the token, never from the body)
 // Secrets: GEMINI_API_KEY (or AI_API_KEY) · optional AI_PROVIDER, AI_MODEL, AI_BASE_URL
 // Injected by Supabase: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+import { countRaw, droppedNote, trimmedNote, fitContext, outputTokensFor, groupMoves, appendNotes } from "./trust.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getProvider, ProviderError } from "./providers.ts";
 import {
@@ -126,19 +127,24 @@ Deno.serve(async (req) => {
       if (r.ok) weather = formatWeather(prefs.home_name || "their home town", (await r.json())?.daily);
     } catch (_) { /* no weather this time */ }
   }
-  const context = buildContext({ today, items, memories: mems.data ?? [], plan, shopping, weather, home, habits });
   const system = buildSystemPrompt({ today, tz, name: (profile?.display_name || "").slice(0, 30), plan, suggestMemories, hasWeather: !!weather });
-  const wrapped = `<planner_data>\n${context}\n</planner_data>\n\nPerson says: ${message}`;
-  // Cost protection: keep as much recent conversation as fits the input budget; refuse (and give the message back) if even the bare request is too big.
-  const history = fitHistory(fullHistory, system.length + wrapped.length, cfg.maxInputTokens);
-  if (!history) { await giveBack(); return json({ error: "too_long", max: 2500 }, 400); }
+  // Cost protection: the planner context is trimmed (farthest dates first) to leave room for the message; it never causes a refusal.
+  const baseCtx = (days: number, memoryLimit: number) => buildContext({ today, items, memories: mems.data ?? [], plan, shopping, weather, home, habits, horizonDays: days, memoryLimit });
+  const ctxBudget = cfg.maxInputTokens - estimateTokens(system) - estimateTokens(message) - 200 - Math.min(600, Math.floor(cfg.maxInputTokens * 0.1));
+  const fitted = fitContext(baseCtx, lim.horizonDays, Math.max(300, ctxBudget));
+  const wrapped = `<planner_data>\n${fitted.text}\n</planner_data>\n\nPerson says: ${message}`;
+  // Keep as much recent conversation as fits. Only the message itself being too big is a refusal (checked earlier); an empty history is always allowed.
+  // The one real refusal: the bare prompt + the message alone is over the admin cap. Planner size and history never cause it.
+  if (estimateTokens(system) + estimateTokens(message) > cfg.maxInputTokens) { await giveBack(); return json({ error: "too_long", max: 2500 }, 400); }
+  const history = fitHistory(fullHistory, system.length + wrapped.length, cfg.maxInputTokens) ?? [];
   const messages = [...history, { role: "user" as const, content: wrapped }];
 
   // Ask the model (one retry for temporary failures)
   let text = "";
   let usage = { input: 0, output: 0 };
+  let truncated = false;
   for (let attempt = 0; attempt < 2; attempt++) {
-    try { text = await provider.complete({ system, messages, signal: AbortSignal.timeout(25000), withMemory: suggestMemories, maxOutputTokens: cfg.maxOutputTokens, onUsage: (u) => { usage = u; } }); break; }
+    try { text = await provider.complete({ system, messages, signal: AbortSignal.timeout(25000), withMemory: suggestMemories, maxOutputTokens: outputTokensFor(message, cfg.maxOutputTokens), onUsage: (u) => { usage = u; }, onFinish: (f) => { truncated = f.truncated; } }); break; }
     catch (e) {
       const pe = e as ProviderError;
       console.error("provider error", provider.name, pe.status, String(pe.message).slice(0, 120));
@@ -157,12 +163,17 @@ Deno.serve(async (req) => {
   const { error: recErr } = await db.rpc("dm_ai_record", { p_user: userId, p_day: day, p_in: inTok, p_out: outTok, p_model: `${provider.name}:${provider.model}` });
   if (recErr) console.error("usage record failed", recErr.code);
 
-  const parsed = parseModelJson(text);
-  const reply = (parsed?.reply || "").trim().slice(0, 3000) || "Sorry, I couldn't put that together. Could you try rephrasing?";
+  // A reply cut off by the output limit is unusable: give the message back so it does not cost the person an allowance.
+  if (truncated) await giveBack();
+  const parsed = truncated ? null : parseModelJson(text);   // a cut-off reply is never acted on
+  const baseReply = (parsed?.reply || "").trim().slice(0, 3000) || (truncated ? "That was too much to do in one go. Could you split it into smaller messages?" : "Sorry, I couldn't put that together. Could you try rephrasing?");
   const proposals = parsed ? markConflicts(
     sanitizeProposals(parsed.proposals, today, refs, message, fullHistory.filter((m) => m.role === "user").slice(-3).map((m) => m.content).join("\n")),
-    items.filter((i) => i.kind === "appointment" && !i.done && i.time).map((i) => ({ date: i.date, time: i.time, title: i.label })),
+    items.filter((i) => i.kind === "appointment" && !i.done && i.time).map((i) => ({ id: i.id, date: i.date, time: i.time, title: i.label })),
   ) : [];
+
+  const moveWarn = groupMoves(proposals);
+  const reply = appendNotes(baseReply, [droppedNote(countRaw(parsed?.proposals), proposals.length), moveWarn, fitted.trimmed ? trimmedNote(fitted.daysSeen) : ""]);
 
   // Diagnostics (no personal text): which appointment fields the model returned vs what survived. Shows in the function logs.
   try {
@@ -200,5 +211,5 @@ Deno.serve(async (req) => {
   if (saveErr) console.error("could not save chat", saveErr.code, saveErr.message);
   await db.from("ai_conversations").update({ updated_at: new Date().toISOString() }).eq("user_id", userId).eq("id", conversationId);
 
-  return json({ conversationId, messageId, reply, proposals, memorySuggestions, plan, used: b.used, limit: limitToday, today, resetsAt: nextResetUtc() });
+  return json({ conversationId, messageId, reply, proposals, memorySuggestions, plan, used: truncated ? Math.max(0, b.used - 1) : b.used, limit: limitToday, today, resetsAt: nextResetUtc(), context_trimmed: fitted.trimmed ? { days: fitted.daysSeen } : null, truncated });
 });

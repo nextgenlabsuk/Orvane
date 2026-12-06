@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dm-ai-'));
-for (const f of ['logic.ts', 'providers.ts']) fs.copyFileSync(`supabase/functions/assistant/${f}`, path.join(tmp, f));
+for (const f of ['logic.ts', 'providers.ts', 'trust.ts']) fs.copyFileSync(`supabase/functions/assistant/${f}`, path.join(tmp, f));
 fs.writeFileSync(path.join(tmp, 'index.ts'), fs.readFileSync('supabase/functions/assistant/index.ts', 'utf8').replace('npm:@supabase/supabase-js@2', './fake.ts'));
 fs.writeFileSync(path.join(tmp, 'fake.ts'), `
 export const st: any = { premium: new Set(), usage: new Map(), settings: null, consent: true, convs: 0, rpcLog: [], pastMessages: [], failSettings: false, today: '2026-12-05' };
@@ -40,6 +40,8 @@ globalThis.fetch = async (url, init) => {
   if (gem.mode === '500') return new Response('boom', { status: 500 });
   if (gem.mode === '429') return new Response('slow down', { status: 429 });
   if (gem.mode === 'empty') return Response.json({ candidates: [], promptFeedback: { blockReason: 'SAFETY' } });
+  if (gem.mode === 'truncated') return Response.json({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"reply":"Adding' }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 1000 } });
+  if (gem.mode === 'dropped') return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ reply: 'Done', proposals: [{ op: 'delete', ref: 'zz9' }, { op: 'add', kind: 'task', title: 'Buy milk', date: '2026-12-06' }] }) }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 10 } });
   const um = gem.noUsage ? undefined : { promptTokenCount: 1234, candidatesTokenCount: 56 };
   return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ reply: 'Hi there', proposals: [] }) }] } }], usageMetadata: um });
 };
@@ -94,6 +96,10 @@ reset(); gem.mode = '500'; for (let i = 0; i < 8; i++) await msg(); gem.mode = '
 reset(); r = await msg('x'.repeat(2501)); ok(r.status === 400 && r.body.error === 'too_long' && !calls.length && !st.rpcLog.includes('dm_ai_reserve'), 'over-long prompt refused before using allowance or calling AI');
 reset(); st.settings = [{ key: 'max_input_tokens', value: 500 }]; r = await msg('y'.repeat(1900)); ok(r.status === 400 && r.body.error === 'too_long' && !calls.length, 'prompt over the admin input-token cap refused');
 reset(); st.settings = [{ key: 'max_input_tokens', value: 500 }]; r = await msg('short'); ok(r.status === 400 && r.body.error === 'too_long' && !calls.length && (st.usage.get(U + '|' + st.today)?.count ?? 0) === 0, 'request too big even for the bare prompt: refused and message given back');
+reset(); gem.mode = 'truncated'; r = await msg(); ok(r.status === 200 && r.body.truncated === true && r.body.proposals.length === 0 && r.body.used === 0 && /smaller messages/.test(r.body.reply), 'reply cut off by the output limit: nothing applied, allowance given back');
+reset(); gem.mode = 'dropped'; r = await msg('buy milk'); ok(r.status === 200 && r.body.proposals.length === 1 && /couldn.t apply 1 of those/.test(r.body.reply) && r.body.context_trimmed === null, 'dropped actions are admitted in the reply');
+reset(); st.premium.add(U); st.settings = [{ key: 'max_input_tokens', value: 4000 }]; r = await msg('a normal short message'); ok(r.status === 200 && calls.length === 1, 'normal message under a tight input cap is trimmed, never falsely refused as too long');
+reset(); await msg('add ' + Array.from({ length: 30 }, (_, i) => 'item' + i).join(', ')); ok(calls[0].generationConfig.maxOutputTokens > 1000, 'a long shopping list raises the output cap');
 reset(); st.pastMessages = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'z'.repeat(1500) }));
 await msg(); const full = calls[0].contents.length; reset(); st.settings = [{ key: 'max_input_tokens', value: 4300 }]; st.pastMessages = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'z'.repeat(1500) }));
 r = await msg(); ok(r.status === 200 && calls[0].contents.length < full && calls[0].contents.length >= 1, `old history trimmed to fit the input budget (${full} → ${calls[0]?.contents.length})`);
