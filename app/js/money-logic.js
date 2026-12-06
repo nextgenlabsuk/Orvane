@@ -54,16 +54,19 @@ export function billGroups(reminders, today) {
 export function monthSummary(reminders, amounts, today) {
   const month = today.slice(0, 7);
   let toPay = 0, paid = 0, missing = 0, open = 0;
-  for (const b of reminders || []) {
-    if (!b || b.kind !== 'bill' || !b.date) continue;
-    const inMonth = b.date.slice(0, 7) === month;
-    const overdueEarlier = !b.done && b.date < today && !inMonth;
-    if (!inMonth && !overdueEarlier) continue;
+  const count = (b, isDone) => {
     const a = amounts.get(b.id);
-    if (b.done) { if (a) paid += a.pence; continue; }
-    open++;
-    if (a) toPay += a.pence; else missing++;
+    if (isDone) { if (a) paid += a.pence; return; }
+    open++; if (a) toPay += a.pence; else missing++;
+  };
+  for (const b of reminders || []) {
+    if (!b || b.kind !== 'bill' || !b.date || ['weekly', 'monthly', 'yearly'].includes(b.repeat)) continue;   // repeating bills are handled below
+    const inMonth = b.date.slice(0, 7) === month;
+    if (!inMonth && !(!b.done && b.date < today)) continue;      // overdue bills from earlier months still count
+    count(b, b.done);
   }
+  // Repeating bills: every payment that falls this month. Only the first one carries the "paid" tick, later ones are still to pay.
+  for (const { bill, date } of billsInMonth((reminders || []).filter((r) => ['weekly', 'monthly', 'yearly'].includes(r && r.repeat)), month)) count(bill, bill.done && date === bill.date);
   return { toPay, paid, missing, open };
 }
 export function dueLabel(date, today) {

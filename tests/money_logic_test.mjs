@@ -104,5 +104,6 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   const t = (n, c) => { if (c) pass++; else fail++; console.log((c ? 'PASS ' : 'FAIL ') + n); };
   t('monthly bill repeats into later months', billsInMonth(rem, '2026-12').length === 2);
   t('bill does not appear before its start', billsInMonth(rem, '2026-10').length === 1 && billsInMonth(rem, '2026-11').length === 1);
+  { const { monthSummary } = await import('../app/js/money-logic.js'); const m = monthSummary(rem, am, '2026-12-06'); t('bills summary counts a monthly bill in a later month as still to pay', m.toPay === 4967 + 1000 + 999 && m.open === 3, JSON.stringify(m)); }
   t('overview takes repeating bill off', monthOverview([], rem, am, '2026-12', false).bills === 5967); }
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
