@@ -1,8 +1,9 @@
 /* ==========================================================================
    Orvane — Household (Stage 6)
    Notes, key dates and chores, stored in the existing `household_info` table and kept local-first
-   like everything else. Everything here belongs to the signed-in user only; nothing is shared.
+   like everything else. Items belong to the person who made them; chores, dates and notes can be shared with a partner (see sharing.js).
    ========================================================================== */
+import { makeSharedDot } from './shared-dot.js';
 import { CHORE_EVERY, DATE_REPEATS, LIMITS, choreStatus, completeChore, dateInfo, everyLabel, overview, sortChores, sortDates, whenLabel, normalise } from './household-logic.js';
 
 const STARTERS = {
@@ -19,6 +20,7 @@ const COPY = {
 export function initHousehold(DM) {
   const { Store, UI, Modal } = DM;
   const { $, esc, icon, cleanText, cleanMultiline, todayStr, longDate, plural, isValidDate } = DM.helpers;
+  const sharedDot = makeSharedDot(DM);
   const form = $('#hhForm');
   if (!form) return;
   let sheet = null;                                   // { kind, id }
@@ -40,7 +42,7 @@ export function initHousehold(DM) {
     return `<li class="hh-row hh-row--${st.state}" data-id="${esc(c.id)}">
       <button type="button" class="check${st.state === 'done' ? ' is-on' : ''}" role="checkbox" aria-checked="${st.state === 'done'}" data-action="hh-done" aria-label="${st.state === 'done' ? 'Reopen' : 'Mark done'}: ${esc(c.title)}">${icon('check')}</button>
       <button type="button" class="hh-row__main" data-action="hh-edit" aria-label="Edit ${esc(c.title)}">
-        <span class="hh-row__title">${esc(c.title)}</span>
+        <span class="hh-row__title">${esc(c.title)}${sharedDot(c)}</span>
         ${meta ? `<span class="hh-row__meta">${esc(meta)}</span>` : ''}
       </button>
       ${label ? `<span class="hh-badge hh-badge--${st.state}">${esc(label)}</span>` : ''}
@@ -52,7 +54,7 @@ export function initHousehold(DM) {
     return `<li class="hh-row hh-row--${info.state}" data-id="${esc(d.id)}">
       <span class="hh-date" aria-hidden="true">${icon('calendar')}</span>
       <button type="button" class="hh-row__main" data-action="hh-edit" aria-label="Edit ${esc(d.title)}">
-        <span class="hh-row__title">${esc(d.title)}</span>
+        <span class="hh-row__title">${esc(d.title)}${sharedDot(d)}</span>
         <span class="hh-row__meta">${esc(dateText(info.next || d.date))}${d.repeat ? ` · ${d.repeat === 'yearly' ? 'every year' : 'every month'}` : ''}</span>
       </button>
       <span class="hh-badge hh-badge--${info.state === 'past' ? 'done' : info.state}">${esc(label)}</span>
@@ -60,7 +62,7 @@ export function initHousehold(DM) {
   }
   function noteCard(n) {
     return `<li class="hh-note" data-id="${esc(n.id)}"><button type="button" class="hh-note__btn" data-action="hh-edit" aria-label="Edit ${esc(n.title)}">
-      <strong>${esc(n.title)}</strong>${n.text ? `<span>${esc(n.text)}</span>` : '<span class="hh-note__empty">Tap to add details</span>'}
+      <strong>${esc(n.title)}${sharedDot(n)}</strong>${n.text ? `<span>${esc(n.text)}</span>` : '<span class="hh-note__empty">Tap to add details</span>'}
     </button></li>`;
   }
   const starters = (kind) => `<div class="hh-starters" aria-label="Quick starts">${STARTERS[kind].map(([t, r]) => `<button type="button" class="chip" data-action="hh-new" data-kind="${kind}" data-title="${esc(t)}" data-repeat="${r}">${esc(t)}</button>`).join('')}</div>`;

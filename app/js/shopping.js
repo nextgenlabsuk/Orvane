@@ -6,10 +6,12 @@
    ========================================================================== */
 import { SHOP_CATEGORIES, groupItems, parseItem, catLabel, describe } from './shopping-logic.js';
 import { getPref, setPref } from './prefs.js';
+import { makeSharedDot } from './shared-dot.js';
 
 export function initShopping(DM) {
   const { Store, UI } = DM;
   const { $, esc, icon, cleanText } = DM.helpers;
+  const sharedDot = makeSharedDot(DM);
   const form = $('#shoppingForm'), input = $('#shoppingInput'), list = $('#shoppingList');
   if (!form || !input || !list) return;
 
@@ -52,7 +54,7 @@ export function initShopping(DM) {
     const q = i.quantity ? `<span class="shop__qty">${esc(i.quantity)}</span>` : '';
     return `<li class="shop__item${i.checked ? ' is-checked' : ''}${isNew ? ' is-new' : ''}" data-id="${esc(i.id)}">
       <button type="button" class="check" role="checkbox" aria-checked="${i.checked}" data-action="toggle-shop" aria-label="${i.checked ? 'Untick' : 'Tick off'}: ${esc(i.name)}">${icon('check')}</button>
-      <button type="button" class="shop__main" data-action="edit-shop" aria-label="Edit ${esc(i.name)}"><span class="shop__name">${esc(i.name)}</span>${q}</button>
+      <button type="button" class="shop__main" data-action="edit-shop" aria-label="Edit ${esc(i.name)}"><span class="shop__name">${esc(i.name)}</span>${q}${sharedDot(i)}</button>
       <button type="button" class="icon-btn icon-btn--danger" data-action="delete-shop" aria-label="Remove ${esc(i.name)}">${icon('trash')}</button>
     </li>`;
   }

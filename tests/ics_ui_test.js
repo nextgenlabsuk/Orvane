@@ -53,6 +53,12 @@ const ICS = (n = 0) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-CALNAME:Family ca
   await page.waitForSelector('#m-ics:not([hidden]) .ics__lead');
   ok('a file that is not a calendar gets a clear message', /doesn.t look like a calendar/.test(await page.innerText('#icsBody')) && await page.isDisabled('#icsGo'));
   ok('still only the 3 imported events exist', (await page.evaluate(() => DAYMATE.Store.state.reminders.length)) === 3);
+  await page.evaluate(() => { window.location.hash = '#/planner'; });
+  await page.waitForSelector('.pl .pl-import', { timeout: 20000 });
+  ok('the Calendar page has an Import button above the top widget', await page.evaluate(() => { const b = document.querySelector('.pl .pl-import'), h = document.querySelector('.pl .pl-head'); return !!b && !!h && (b.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && /Import a calendar/.test(b.innerText); }));
+  const [chooser2] = await Promise.all([page.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null), page.click('.pl .pl-import')]);
+  ok('tapping it opens the file picker', !!chooser2);
+  if (chooser2) { await chooser2.setFiles({ name: 'more.ics', mimeType: 'text/calendar', buffer: Buffer.from(ICS().replace('Parents evening', 'Swimming gala')) }); await page.waitForSelector('#m-ics:not([hidden]) .ics__lead'); ok('and shows the preview', /Swimming gala/.test(await page.innerText('#icsBody'))); }
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close(); server.close(); process.exit(results.every(Boolean) ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(1); });

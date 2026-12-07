@@ -105,7 +105,7 @@ export function initPlanner(DM) {
     const it = r.src, cat = catOf(it.category), over = isOverdue(r, today, now);
     const pri = r.type === 'task' && (it.priority === 'urgent' || it.priority === 'high') ? `<span class="pl-chip pl-chip--${it.priority}">${PRIORITY_LABEL[it.priority]}</span>` : '';
     const kindLbl = r.type === 'event' ? 'Appointment' : r.type === 'bill' ? 'Bill' : '';
-    const checkable = r.type !== 'event';
+    const checkable = true;   // appointments can be ticked off too, so a past one doesn’t sit there as overdue forever
     const edit = r.type === 'task' ? 'planner-edit-task' : 'planner-edit-reminder';
     return `
       <li class="pl-row${r.done ? ' is-done' : ''}${over ? ' is-over' : ''}${r.projected ? ' is-proj' : ''}${r.type === 'event' ? ' is-event' : ''}${isNext ? ' is-next' : ''}" data-id="${esc(it.id)}" data-col="${r.col}" data-date="${esc(it.date)}" data-cat="${esc(cat.key)}" ${r.projected ? '' : 'data-drag="1"'}>
@@ -197,6 +197,7 @@ export function initPlanner(DM) {
 
     host.innerHTML = `
       <div class="pl">
+        <button type="button" class="pl-import" data-action="ics-import">${icon('calendar')}<span>Import a calendar (.ics)</span></button>
         <div class="card pl-head">
           <div class="pl-modes seg" role="tablist" aria-label="Calendar view">
             ${MODES.map((m) => `<button type="button" role="tab" class="pl-mode${m === ui.mode ? ' is-on' : ''}" aria-selected="${m === ui.mode}" data-action="planner-mode" data-mode="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}
