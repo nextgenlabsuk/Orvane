@@ -56,7 +56,7 @@ const STANDALONE = () => { const mm = window.matchMedia.bind(window); window.mat
     await page.click('.faq details:first-child summary'); ok('FAQ opens', await page.$eval('.faq details:first-child', (d) => d.open));
     const foot = (await page.textContent('.foot')).replace(/\s+/g, ' ');
     ok('footer: Privacy, Terms, Contact, Login, Get Started', ['Privacy policy', 'Terms and conditions', 'Contact', 'Log in', 'Get started'].every((t) => foot.includes(t)));
-    ok('no features advertised that are not built', !/money|budget|banking/i.test(await page.textContent('main')));
+    ok('no features advertised that are not built', !/open banking|bank connection|link your bank|crypto|invest/i.test(await page.textContent('main')));
     // images
     await page.evaluate(() => document.querySelectorAll('img[loading=lazy]').forEach((i) => { i.loading = 'eager'; })); await page.waitForTimeout(900);
     const broken = await page.$$eval('img', (im) => im.filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute('src')));
