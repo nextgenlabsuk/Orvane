@@ -12,7 +12,8 @@ const server = http.createServer((req, res) => {
 const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 const FAKE_SDK = `
 let configured = null; const log = (globalThis.__rc = globalThis.__rc || []);
-const inst = { async getOfferings() { return { current: { monthly: { id: 'monthly' }, availablePackages: [{ id: 'monthly' }] }, all: {} }; },
+const inst = { async getOfferings() { return { current: { monthly: { id: 'monthly' }, annual: { id: 'annual' }, availablePackages: [{ id: 'monthly' }, { id: 'annual' }] }, all: {} }; },
+  async getCustomerInfo() { log.push('customerInfo'); return { managementURL: 'https://pay.rev.cat/manage/test' }; },
   async purchase(a) { log.push('purchase:' + a.rcPackage.id); if (globalThis.__rcCancel) { const e = new Error('cancelled'); e.errorCode = 1; throw e; } globalThis.__serverBecomesPremium && globalThis.__serverBecomesPremium(); return {}; },
   changeUser(id) { log.push('changeUser:' + id); } };
 export const Purchases = { configure(o) { configured = o; log.push('configure:' + o.appUserId + ':' + o.apiKey); return inst; }, getSharedInstance() { return inst; } };
@@ -64,11 +65,13 @@ const closeModal = async (page) => { await page.evaluate(() => DAYMATE.Modal.clo
     await openPaywall(page);
     const t = await page.textContent('#m-premium');
     ok('A paywall shows £2.99/month', /£2\.99/.test(t) && /month/.test(t));
+    ok('A paywall shows the yearly price and trial terms', /£24\.99/.test(t) && /7 days free/.test(t) && /full refund within 14 days/.test(t));
+    ok('A paywall leads with partner, Budget and Plan my week (all live)', await page.evaluate(() => ['partner', 'budgeting', 'plan-my-week'].every((k) => { const li = document.querySelector(`.pfeat[data-feature="${k}"]`); return li && li.querySelector('.pfeat__tag--live'); })) && /Covers your partner/.test(t) && /Plan my week/.test(t));
     ok('A says Premium removes adverts', /completely ad-free/i.test(t));
     ok('A has terms, privacy and terms-of-use links', !!(await page.$('#m-premium a[href="../privacy.html"]')) && !!(await page.$('#m-premium a[href="../terms.html"]')) && /renews automatically/i.test(t) && /24 hours/.test(t));
     ok('A restore purchases button present', !!(await page.$('[data-action="restore-purchases"]')));
     ok('A signed out: asks to sign in', /Sign in to upgrade/.test(await page.textContent('#premiumActions')));
-    ok('A honest about coming-soon benefits', (await page.$$('.pfeat__tag:not(.pfeat__tag--live)')).length >= 3);
+    ok('A honest about coming-soon benefits', (await page.$$('.pfeat__tag:not(.pfeat__tag--live)')).length >= 2);
     await closeModal(page); await installServer(page, FREE); await signIn(page); await setEnt(page, FREE); await openPaywall(page);
     ok('A signed in, no billing keys: disabled "open soon", nothing charged', await page.evaluate(() => { const b = document.querySelector('#premiumActions .btn--gold'); return b && b.disabled && /open soon/.test(b.textContent); }) && /Nothing will be charged/.test(await page.textContent('#premiumActions')));
     await closeModal(page);
@@ -102,7 +105,10 @@ const closeModal = async (page) => { await page.evaluate(() => DAYMATE.Modal.clo
 
     // purchase flow (web billing, stubbed SDK + server)
     await openPaywall(page);
-    ok('B upgrade button enabled with price', await page.evaluate(() => { const b = document.querySelector('[data-action="upgrade-premium"]'); return b && !b.disabled && /£2\.99\/month/.test(b.textContent); }));
+    ok('B yearly plan picked by default, button offers the free trial', await page.evaluate(() => { const b = document.querySelector('[data-action="upgrade-premium"]'); const on = document.querySelector('.pplan.is-on'); return b && !b.disabled && /7-day free trial/.test(b.textContent) && on && on.dataset.plan === 'annual' && on.getAttribute('aria-checked') === 'true'; }));
+    ok('B web checkout says UK customers', /Web checkout is for customers in the UK/.test(await page.textContent('#m-premium')));
+    await page.click('[data-plan="monthly"]'); await page.waitForTimeout(200);
+    ok('B upgrade button enabled with price', await page.evaluate(() => { const b = document.querySelector('[data-action="upgrade-premium"]'); return b && !b.disabled && /£2\.99\/month/.test(b.textContent) && document.querySelector('.pplan.is-on').dataset.plan === 'monthly'; }));
     await page.evaluate(() => { window.__rcCancel = true; }); await page.click('[data-action="upgrade-premium"]'); await page.waitForTimeout(500);
     ok('B cancelling the purchase leaves the account Free with no scary error', await page.evaluate(() => DAYMATE.Account.getPlan() === 'free') && !/didn’t complete/.test(await page.textContent('#premiumActions')));
     await page.evaluate(() => { window.__rcCancel = false; }); await page.click('[data-action="upgrade-premium"]'); await page.waitForTimeout(3500);
@@ -111,6 +117,9 @@ const closeModal = async (page) => { await page.evaluate(() => DAYMATE.Modal.clo
     ok('B server was asked to verify the purchase', await page.evaluate(() => window.__srv.calls.some((c) => c[0] === 'revenuecat' && c[1] === 'refresh')));
     ok('B becomes Premium only after the server says so', await page.evaluate(() => DAYMATE.Account.getPlan() === 'premium'));
     ok('B Premium screen shows renewal + manage button', /renews on/.test(await page.textContent('#m-premium')) && !!(await page.$('[data-action="manage-subscription"]')));
+    await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
+    await page.click('[data-action="manage-subscription"]'); await page.waitForTimeout(400);
+    ok('B web subscriber: Manage opens the RevenueCat cancel/manage page', await page.evaluate(() => window.__opened[0] === 'https://pay.rev.cat/manage/test'));
     await closeModal(page);
     ok('B Premium: ad slots removed immediately', !(await page.$('.ad-slot')));
     const reqs = adReq.length; await go(page, '#/more'); await go(page, '#/home'); await go(page, '#/planner');

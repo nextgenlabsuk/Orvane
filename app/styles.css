@@ -1298,6 +1298,16 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .pcompare td:last-child { color: var(--gold-text); font-weight: 700; }
 .pterms { margin-top: 18px; }
 .pterms a { color: var(--blue-400); }
+.pplans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.pplan { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border-radius: 16px; text-align: left; color: var(--text-soft); background: rgba(var(--ov), 0.04); border: 1.5px solid rgba(var(--ov), 0.14); cursor: pointer; font: inherit; }
+.pplan__name { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.pplan__price { font-size: 13px; color: var(--muted); }
+.pplan__price strong { font-size: 20px; font-weight: 800; color: var(--text, #fff); }
+.pplan small { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.pplan.is-on { border-color: rgba(255, 201, 120, 0.8); background: rgba(255, 190, 100, 0.1); box-shadow: 0 0 0 4px rgba(255, 190, 100, 0.12); }
+.pplan.is-on small { color: var(--gold-text); font-weight: 700; }
+.pplan:focus-visible { outline: 2px solid var(--blue-400); outline-offset: 2px; }
+.pnote--fine { font-size: 12.5px; text-align: center; }
 .pnote { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); text-align: center; }
 .pnote--ok { color: var(--green-text); display: flex; justify-content: center; gap: 6px; align-items: center; }
 .pnote--ok .icon { width: 18px; height: 18px; }
