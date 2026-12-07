@@ -27,7 +27,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await bills();
 
   // labelled Paid chip
-  ok('each unpaid bill has a "Paid" chip', (await page.$$eval('.mn-row [data-action="mn-paid"]', (b) => b.filter((x) => /Paid/.test(x.textContent) && x.getAttribute('aria-checked') === 'false').length)) === 3);
+  ok('each unpaid bill has a "Mark paid" button', (await page.$$eval('.mn-row [data-action="mn-paid"]', (b) => b.filter((x) => x.textContent.trim() === 'Mark paid').length)) === 3);
   ok('Overdue has "All paid" when 2+ are overdue', !!(await page.$('.mn-sec--overdue [data-action="mn-paid-all"]')));
 
   // one bill: repeating Ring rolls on, Undo removes the new copy
@@ -43,8 +43,9 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('All paid clears the Overdue section', !(await page.$('.mn-sec--overdue')) && /2 bills marked as paid/.test(await page.textContent('body')));
   ok('Rent (not overdue) is untouched', await page.evaluate(() => DAYMATE.Store.state.reminders.find((r) => r.title === 'Rent').done === false));
   // tap a paid chip to undo it
+  ok('a paid bill shows a Paid tick and an Undo button', /Paid/.test(await page.textContent('.mn-row--paid:has-text("Skippy") .mn-paidtag')) && (await page.textContent('.mn-row--paid:has-text("Skippy") [data-action="mn-paid"]')).trim() === 'Undo');
   await page.click('.mn-row--paid:has-text("Skippy") [data-action="mn-paid"]'); await page.waitForTimeout(400);
-  ok('tapping a paid chip marks it not paid again', await page.evaluate(() => DAYMATE.Store.state.reminders.find((r) => r.title === 'Skippy').done === false));
+  ok('Undo on a paid bill marks it not paid again', await page.evaluate(() => DAYMATE.Store.state.reminders.find((r) => r.title === 'Skippy').done === false));
 
   // payday: nudge from a monthly wage
   let payDate = await day(-5); if (payDate.endsWith('-01')) payDate = await day(-6);   // a payday a few days ago (never the 1st), so "today" is inside its money month
