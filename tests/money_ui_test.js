@@ -136,7 +136,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
       S.add('reminders', { title: 'Cabot', kind: 'bill', date: n, time: '', note: '', category: 'bills', repeat: 'monthly', important: false, done: false }); }, [prev, next]);
     await go('#/money'); await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(400);
     ok('next Cabot payment shows the copied £49.67', /£49\.67/.test(await page.textContent('.mn-row:has-text("Cabot"):not(.is-done)')) || (await page.$$eval('.mn-row', (r) => r.filter((x) => /Cabot/.test(x.textContent)).map((x) => x.textContent).join('|'))).includes('49.67'));
-    ok('the copied amount is not a missing amount', !/\+ Amount/.test(await page.$$eval('.mn-row', (r) => r.filter((x) => /Cabot/.test(x.textContent) && !x.querySelector('[aria-checked="true"]')).map((x) => x.textContent).join('|')))); }
+    ok('the copied amount is not a missing amount', !/\+ Amount/.test(await page.$$eval('.mn-row', (r) => r.filter((x) => /Cabot/.test(x.textContent) && !x.classList.contains('mn-row--paid')).map((x) => x.textContent).join('|')))); }
   ok('no page errors', errors.length === 0, errors.join('|'));
   await browser.close(); server.close();
   const bad = results.filter((x) => !x).length; console.log(`\n${results.length - bad}/${results.length} passed`); process.exit(bad ? 1 : 0);

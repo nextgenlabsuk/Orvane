@@ -28,13 +28,17 @@ export function initMoney(DM) {
   function billRow(b, amounts, today) {
     const a = amounts.get(b.id);
     const st = b.done ? 'paid' : b.date < today ? 'overdue' : 'open';
-    return `<li class="mn-row mn-row--${st}" data-id="${esc(b.id)}">
-      <button type="button" class="mn-paid${b.done ? ' is-on' : ''}" role="checkbox" aria-checked="${!!b.done}" data-action="mn-paid" aria-label="${b.done ? 'Paid. Tap to mark as not paid' : 'Mark as paid'}: ${esc(b.title)}">${icon('check')}<span>Paid</span></button>
+    return `<li class="mn-row mn-row--bill mn-row--${st}" data-id="${esc(b.id)}">
       <button type="button" class="mn-row__main" data-action="edit-reminder" aria-label="Edit ${esc(b.title)}">
         <span class="mn-row__title">${esc(b.title)}${sharedDot(b)}</span>
-        <span class="mn-row__meta">${b.done ? `Paid · was due ${esc(niceDate(b.date))}` : `${esc(dueLabel(b.date, today))} · ${esc(niceDate(b.date))}`}</span>
+        <span class="mn-row__meta">${b.done ? `<span class="mn-paidtag">${icon('check')}Paid</span> · was due ${esc(niceDate(b.date))}` : `${esc(dueLabel(b.date, today))} · ${esc(niceDate(b.date))}`}</span>
       </button>
-      <button type="button" class="mn-amt${a ? '' : ' mn-amt--add'}" data-action="mn-amount" aria-label="${a ? `Amount ${formatPence(a.pence)}, tap to change` : `Add an amount for ${esc(b.title)}`}">${a ? esc(formatPence(a.pence)) : '+ Amount'}</button>
+      <div class="mn-row__side">
+        <button type="button" class="mn-amt${a ? '' : ' mn-amt--add'}" data-action="mn-amount" aria-label="${a ? `Amount ${formatPence(a.pence)}, tap to change` : `Add an amount for ${esc(b.title)}`}">${a ? esc(formatPence(a.pence)) : '+ Amount'}</button>
+        ${b.done
+          ? `<button type="button" class="mn-markpaid mn-markpaid--undo" data-action="mn-paid" aria-label="Mark ${esc(b.title)} as not paid">Undo</button>`
+          : `<button type="button" class="mn-markpaid" data-action="mn-paid" aria-label="Mark ${esc(b.title)} as paid">Mark paid</button>`}
+      </div>
     </li>`;
   }
   const section = (heading, list, amounts, today, cls = '', extra = '') => list.length

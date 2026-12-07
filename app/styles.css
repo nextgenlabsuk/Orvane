@@ -1940,12 +1940,17 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px 8px 12px; min-height: 64px; border-radius: 16px; background: var(--inset); border: 1px solid var(--line); }
 .mn-row--overdue { border-color: rgba(255, 107, 134, 0.5); }
 .mn-row--paid { opacity: 0.72; }
-/* Paid toggle on a bill: a labelled chip, so it's clear what the tap does */
-.mn-paid { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: transform .12s var(--ease, ease), background .15s; }
-.mn-paid::after { content: ""; position: absolute; inset: -8px; }
-.mn-paid .icon { width: 14px; height: 14px; stroke-width: 3; }
-.mn-paid:active { transform: scale(0.92); }
-.mn-paid.is-on { color: var(--green-text); background: rgba(79, 214, 160, 0.14); border-color: rgba(79, 214, 160, 0.45); }
+/* Bills: amount on top, "Mark paid" under it; paid bills get a tick tag and Undo */
+.mn-row--bill { align-items: stretch; }
+.mn-row--bill .mn-row__main { align-self: center; }
+.mn-row__side { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 96px; }
+.mn-row--bill .mn-amt { min-height: 38px; }
+.mn-markpaid { position: relative; min-height: 34px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--grad-accent); color: var(--on-accent); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform .12s var(--ease, ease); }
+.mn-markpaid::after { content: ""; position: absolute; inset: 0 -6px -8px; }
+.mn-markpaid:active { transform: scale(0.95); }
+.mn-markpaid--undo { background: transparent; border: 1px solid var(--line-strong); color: var(--muted); font-weight: 600; }
+.mn-paidtag { display: inline-flex; align-items: center; gap: 3px; color: var(--green-text); font-weight: 700; }
+.mn-paidtag .icon { width: 13px; height: 13px; stroke-width: 3; }
 .mn-sec .section__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mn-nudge { margin-bottom: 12px; padding: 16px; }
 .mn-nudge p { margin: 0 0 12px; }
