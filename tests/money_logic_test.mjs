@@ -114,4 +114,29 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
     t('its own amount wins over the copy', inheritAmounts(real, new Map([...am2, ['d', { recId: 'x', pence: 5000 }]])).get('d').pence === 5000);
     t('Dec overview takes only one Cabot bill off', monthOverview([], real, inheritAmounts(real, am2), '2026-12', false).bills === 4967); }
   t('overview takes repeating bill off', monthOverview([], rem, am, '2026-12', false).bills === 5967); }
+
+// ---- money month: payday to payday ----
+{ const M = await import('../app/js/money-logic.js');
+  ok('payday 1 = the calendar month', eq(M.periodFor('2026-12', 1), { ym: '2026-12', from: '2026-12-01', to: '2026-12-31' }));
+  ok('payday 14: 14 Dec to 13 Jan', eq(M.periodFor('2026-12', 14), { ym: '2026-12', from: '2026-12-14', to: '2027-01-13' }));
+  ok('payday 31 starts on the last day of short months', M.periodFor('2027-01', 31).to === '2027-02-27' && M.periodFor('2027-02', 31).from === '2027-02-28' && M.periodFor('2028-02', 31).from === '2028-02-29');
+  ok('a date before payday belongs to the previous money month', M.periodKeyFor('2026-12-13', 14) === '2026-11' && M.periodKeyFor('2026-12-14', 14) === '2026-12' && M.periodKeyFor('2026-12-07', 1) === '2026-12');
+  ok('periods run on with no gaps', M.periodFor('2026-11', 14).to === '2026-12-13');
+  ok('labels', M.periodLabel('2026-12', 14) === '14 Dec – 13 Jan' && M.periodLabel('2026-12', 1) === 'December 2026');
+  ok('ordinals', ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '14th', '21st', '22nd', '23rd', '31st'].join() === [1, 2, 3, 4, 11, 12, 13, 14, 21, 22, 23, 31].map(M.ordinal).join());
+  ok('bad pay days fall back to 1', [0, 32, 'x', null].every((x) => M.cleanPayDay(x) === 1) && M.cleanPayDay(14) === 14);
+  ok('suggested pay day = the biggest monthly pay', M.suggestedPayDay([{ kind: 'income', freq: 'monthly', date: '2026-11-14', pence: 150000, title: 'Wages' }, { kind: 'income', freq: 'monthly', date: '2026-11-03', pence: 9000, title: 'Child benefit' }, { kind: 'income', freq: 'weekly', date: '2026-11-01', pence: 999999, title: 'x' }]) === 14 && M.suggestedPayDay([]) === 0);
+  const rem = [{ kind: 'bill', id: 'r', title: 'Rent', date: '2026-12-14', repeat: 'monthly' }, { kind: 'bill', id: 'e', title: 'EDF', date: '2026-12-16' }, { kind: 'bill', id: 'v', title: 'Very', date: '2027-01-21' }, { kind: 'bill', id: 'g', title: 'Gym', date: '2027-01-05' }];
+  const am = new Map([['r', { pence: 48800 }], ['e', { pence: 20271 }], ['v', { pence: 3819 }], ['g', { pence: 2000 }]]);
+  ok('bills between paydays', M.billsInRange(rem, '2026-12-14', '2027-01-13').map((x) => x.bill.id).sort().join() === 'e,g,r');
+  const inc = [{ kind: 'income', id: 'w', title: 'Wages', pence: 150000, freq: 'monthly', date: '2026-11-14' }];
+  const o = M.monthOverview(inc, rem, am, '2026-12', false, 14);
+  ok('overview 14 Dec – 13 Jan: one wage in, Rent + EDF + Gym out', o.incomeTotal === 150000 && o.incomeCount === 1 && o.bills === 48800 + 20271 + 2000 && o.billCount === 3, JSON.stringify(o));
+  ok('calendar overview unchanged by default', M.monthOverview(inc, rem, am, '2026-12', false).bills === 48800 + 20271);
+  const sm = M.monthSummary(rem, am, '2026-12-20', 14);
+  ok('Bills summary follows the money month', sm.toPay === 48800 + 20271 + 2000 && sm.open === 3, JSON.stringify(sm));
+  const items = [{ kind: 'spend', id: 's1', title: 'Tesco', pence: 5000, cat: 'food', date: '2027-01-10' }, { kind: 'spend', id: 's2', title: 'Asda', pence: 700, cat: 'food', date: '2027-01-14' }];
+  ok('budget counts spending between paydays', M.budgetSummary(items, [], new Map(), '2026-12', 14).totalSpent === 5000 && M.budgetSummary(items, [], new Map(), '2027-01', 14).totalSpent === 700);
+  ok('income in range', M.incomeInRange(inc, '2026-12-14', '2027-01-13').length === 1 && M.incomeInRange(inc, '2026-12-15', '2027-01-13').length === 0);
+}
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

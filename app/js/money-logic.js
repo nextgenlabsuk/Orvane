@@ -51,6 +51,30 @@ const toStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDat
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return toStr(new Date(y, m - 1, d + n)); };
 const daysBetween = (a, b) => { const u = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((u(b) - u(a)) / 86400000); };
 
+/* ---------------- Money month: the calendar month, or payday to payday ---------------- */
+/** A pay day of 1 means the plain calendar month. 2-31 starts each month on that day (the last day of shorter months). */
+export const cleanPayDay = (n) => { const d = Math.round(Number(n)); return Number.isInteger(d) && d >= 1 && d <= 31 ? d : 1; };
+const dimOf = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+const startIn = (ym, payDay) => `${ym}-${pad(Math.min(cleanPayDay(payDay), dimOf(ym)))}`;
+/** The money month that starts in `ym`: { ym, from, to } (dates inclusive). */
+export function periodFor(ym, payDay = 1) {
+  const from = startIn(ym, payDay), [y, m] = ym.split('-').map(Number), d = new Date(y, m, 1);
+  const next = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  return { ym, from, to: addDays(startIn(next, payDay), -1) };
+}
+/** Which money month a date falls in (the YYYY-MM it starts in). */
+export const periodKeyFor = (date, payDay = 1) => { const ym = date.slice(0, 7); return date < startIn(ym, payDay) ? shiftMonth(ym, -1) : ym; };
+const shortDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+/** "December 2026" for a calendar month, "14 Dec – 13 Jan" when it runs payday to payday. */
+export const periodLabel = (ym, payDay = 1) => { if (cleanPayDay(payDay) === 1) return monthTitle(ym); const p = periodFor(ym, payDay); return `${shortDate(p.from)} – ${shortDate(p.to)}`; };
+/** 1 -> "1st", 14 -> "14th", 22 -> "22nd" */
+export const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+/** The day of the month of the biggest monthly pay, to suggest as the pay day, or 0. */
+export function suggestedPayDay(items) {
+  const m = (items || []).filter((i) => i && i.kind === 'income' && i.freq === 'monthly' && i.date).sort((a, b) => b.pence - a.pence || a.title.localeCompare(b.title))[0];
+  return m ? Number(m.date.slice(8, 10)) : 0;
+}
+
 /** Sort bills into groups. paid = ticked off with a date in the last 45 days (older ones are tucked away). */
 export function billGroups(reminders, today) {
   const bills = (reminders || []).filter((r) => r && r.kind === 'bill' && r.date);
@@ -66,8 +90,8 @@ export function billGroups(reminders, today) {
   return g;
 }
 /** This month's bills: still to pay, already paid, and how many have no amount yet. Overdue bills from earlier months count as still to pay. */
-export function monthSummary(reminders, amounts, today) {
-  const month = today.slice(0, 7);
+export function monthSummary(reminders, amounts, today, payDay = 1) {
+  const p = periodFor(periodKeyFor(today, payDay), payDay);
   let toPay = 0, paid = 0, missing = 0, open = 0;
   const count = (b, isDone) => {
     const a = amounts.get(b.id);
@@ -76,11 +100,11 @@ export function monthSummary(reminders, amounts, today) {
   };
   for (const b of reminders || []) {
     if (!b || b.kind !== 'bill' || !b.date) continue;
-    const inMonth = b.date.slice(0, 7) === month;
+    const inMonth = b.date >= p.from && b.date <= p.to;
     if (!inMonth && !(!b.done && b.date < today)) continue;      // overdue bills from earlier months still count
     count(b, b.done);
   }
-  for (const p of billsInMonth(reminders, month)) if (p.projected) count(p.bill, false);   // repeats not created yet
+  for (const x of billsInRange(reminders, p.from, p.to)) if (x.projected) count(x.bill, false);   // repeats not created yet
   return { toPay, paid, missing, open };
 }
 export function dueLabel(date, today) {
@@ -105,12 +129,14 @@ export const monthTitle = (ym) => { const [y, m] = ym.split('-').map(Number); re
 /** Spending entries in a month (YYYY-MM), newest first. */
 export const spendInMonth = (items, ym) => (items || []).filter((i) => i && i.kind === 'spend' && i.date && i.date.slice(0, 7) === ym)
   .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+export const spendInRange = (items, from, to) => (items || []).filter((i) => i && i.kind === 'spend' && i.date && i.date >= from && i.date <= to)
+  .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 /** For one month: each category's limit, what was spent (logged spending + bills ticked as paid that have an amount) and how it is going. */
-export function budgetSummary(items, reminders, amounts, ym) {
-  const limits = budgetMap(items), spent = {};
+export function budgetSummary(items, reminders, amounts, ym, payDay = 1) {
+  const limits = budgetMap(items), spent = {}, p = periodFor(ym, payDay);
   for (const [k] of BUDGET_CATS) spent[k] = 0;
-  for (const e of spendInMonth(items, ym)) spent[e.cat in spent ? e.cat : 'other'] += e.pence;
-  for (const b of reminders || []) if (b && b.kind === 'bill' && b.done && b.date && b.date.slice(0, 7) === ym) { const a = amounts && amounts.get(b.id); if (a) spent.bills += a.pence; }
+  for (const e of spendInRange(items, p.from, p.to)) spent[e.cat in spent ? e.cat : 'other'] += e.pence;
+  for (const b of reminders || []) if (b && b.kind === 'bill' && b.done && b.date && b.date >= p.from && b.date <= p.to) { const a = amounts && amounts.get(b.id); if (a) spent.bills += a.pence; }
   const rows = BUDGET_CATS.map(([cat, label]) => {
     const limit = limits.get(cat) ? limits.get(cat).pence : 0, sp = spent[cat];
     const pct = limit ? Math.min(100, Math.round((sp / limit) * 100)) : 0;
@@ -148,6 +174,12 @@ export function incomeInMonth(items, ym) {
   for (const i of items || []) if (i && i.kind === 'income') for (const d of incomeDatesInMonth(i, ym)) out.push({ id: i.id, title: i.title, pence: i.pence, date: d, freq: i.freq });
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 }
+/** Every pay between two dates (inclusive). */
+export function incomeInRange(items, from, to) {
+  const out = [];
+  for (let ym = from.slice(0, 7); ym <= to.slice(0, 7); ym = shiftMonth(ym, 1)) for (const p of incomeInMonth(items, ym)) if (p.date >= from && p.date <= to) out.push(p);
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+}
 /** The next pay on or after `today` (any income), or null. */
 export function nextPay(items, today) {
   let best = null;
@@ -155,26 +187,26 @@ export function nextPay(items, today) {
     for (const p of incomeInMonth(items, ym)) if (p.date >= today && (!best || p.date < best.date)) best = p;
   return best;
 }
-/** The month at a glance: money in, bills out, spending out, and what is left. Spending only counts when `withSpending` (Premium logs it). */
-/** Bill payments that fall in a month (YYYY-MM). Real bills dated in it, plus payments of a weekly / monthly / yearly bill that Orvane has not created yet:
+/** Bill payments that fall between two dates (inclusive). Real bills dated in it, plus payments of a weekly / monthly / yearly bill that Orvane has not created yet:
  *  finishing a repeating bill creates the next one, so only the newest bill of each series is projected forward (flagged `projected`). */
-export function billsInMonth(reminders, ym) {
-  const out = [], last = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate(), series = new Map();
+export function billsInRange(reminders, from, to) {
+  const out = [], series = new Map();
   for (const b of reminders || []) {
     if (!b || b.kind !== 'bill' || !b.date) continue;
-    if (b.date.slice(0, 7) === ym) out.push({ bill: b, date: b.date, projected: false });
+    if (b.date >= from && b.date <= to) out.push({ bill: b, date: b.date, projected: false });
     if (['weekly', 'monthly', 'yearly'].includes(b.repeat)) { const k = `${b.title}|${b.repeat}`; const cur = series.get(k); if (!cur || b.date > cur.date) series.set(k, b); }
   }
-  for (const L of series.values()) {
-    for (let d = 1; d <= last; d++) { const day = `${ym}-${String(d).padStart(2, '0')}`; if (day > L.date && occursOn(L.date, L.repeat, day)) out.push({ bill: L, date: day, projected: true }); }
-  }
+  for (const L of series.values()) for (let day = from; day <= to; day = addDays(day, 1)) if (day > L.date && occursOn(L.date, L.repeat, day)) out.push({ bill: L, date: day, projected: true });
   return out;
 }
-export function monthOverview(items, reminders, amounts, ym, withSpending) {
-  const income = incomeInMonth(items, ym), incomeTotal = income.reduce((n, p) => n + p.pence, 0);
+export const billsInMonth = (reminders, ym) => { const p = periodFor(ym, 1); return billsInRange(reminders, p.from, p.to); };
+/** The month at a glance: money in, bills out, spending out, and what is left. Spending only counts when `withSpending` (Premium logs it).
+ *  With a pay day (2-31) the "month" runs from that day to the day before the next one, e.g. 14 Dec to 13 Jan. */
+export function monthOverview(items, reminders, amounts, ym, withSpending, payDay = 1) {
+  const p = periodFor(ym, payDay), income = incomeInRange(items, p.from, p.to), incomeTotal = income.reduce((n, x) => n + x.pence, 0);
   let bills = 0, billsMissing = 0, billCount = 0;
-  for (const { bill: b } of billsInMonth(reminders, ym)) { billCount++; const a = amounts && amounts.get(b.id); if (a) bills += a.pence; else billsMissing++; }
-  const spending = withSpending ? spendInMonth(items, ym).reduce((n, e) => n + e.pence, 0) : 0;
+  for (const { bill: b } of billsInRange(reminders, p.from, p.to)) { billCount++; const a = amounts && amounts.get(b.id); if (a) bills += a.pence; else billsMissing++; }
+  const spending = withSpending ? spendInRange(items, p.from, p.to).reduce((n, e) => n + e.pence, 0) : 0;
   const leftAfterBills = incomeTotal - bills, left = leftAfterBills - spending;
   return { incomeTotal, incomeCount: income.length, bills, billsMissing, billCount, spending, leftAfterBills, left };
 }
