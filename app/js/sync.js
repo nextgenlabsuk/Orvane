@@ -118,6 +118,25 @@ export function createSync({ client, user, DM }) {
     return data;
   }
 
+  /** "Ben shared … with you": one in-app alert per newly shared event or bill (never twice for the same one). */
+  function announceShared(items) {
+    if (!items.length) return;
+    const members = (Account.circle && Account.circle.members) || [];
+    const name = ((members.find((m) => !m.me) || {}).name) || 'Your partner';
+    const noun = { event: 'an appointment', bill: 'a bill' };
+    for (const it of items) {
+      const dedupeKey = `shared:${it.id}`;
+      if (Store.state.notifications.some((n) => n.dedupeKey === dedupeKey)) continue;
+      Store.add('notifications', {
+        type: it.kind === 'event' ? 'appointment' : it.kind === 'bill' ? 'bill' : 'reminder',
+        title: `${name} shared ${noun[it.kind] || 'a reminder'} with you`.slice(0, 160),
+        body: `${it.title} · ${it.date}${it.time ? ` ${it.time}` : ''}`.slice(0, 300),
+        sourceType: 'shared', sourceId: it.id, dedupeKey, readAt: '', dismissedAt: '',
+      });
+    }
+    try { DM.UI.toast(items.length === 1 ? `${name} shared “${items[0].title}” with you` : `${name} shared ${items.length} things with you`); } catch (_) { /* no screen (tests) */ }
+  }
+
   /** Merge fetched rows into the Store. Pure bookkeeping; no network. Exposed for tests. */
   function applyBatch(batch) {
     const st = Store.state;
@@ -133,7 +152,7 @@ export function createSync({ client, user, DM }) {
         if (!prev || cand.t > prev.t || (cand.t === prev.t && prev.deleted && !cand.deleted)) best.set(k, cand);
       }
     }
-    const ops = [], clearDirty = {}, clearTombs = [], markNew = [];
+    const ops = [], clearDirty = {}, clearTombs = [], markNew = [], arrivals = [];
     const clear = (col, id) => { (clearDirty[col] = clearDirty[col] || []).push(id); };
 
     for (const { col, item, deleted, t } of best.values()) {
@@ -159,10 +178,14 @@ export function createSync({ client, user, DM }) {
       if (tomb) { if (Date.parse(tomb.deletedAt) >= t) continue; clearTombs.push(tomb); }   // local delete is newer: keep it
       if (local && dirty && stampOf(local) >= t) continue;                                   // local edit is newer: keep it
       if (deleted) { if (local) ops.push({ col, id: item.id, remove: true }); }
-      else ops.push({ col, id: item.id, item });
+      else {
+        ops.push({ col, id: item.id, item });
+        if (col === 'reminders' && !local && isForeign(item, user.id) && Date.now() - t < 3 * 864e5) arrivals.push(item);   // my partner has just shared something with me
+      }
       if (dirty) clear(col, item.id);
     }
     Store.applyRemote(ops);
+    announceShared(arrivals);
     Store.clearSynced({ dirty: clearDirty, tombstones: clearTombs });
     markNew.forEach((m) => Store.state.sync.dirty[m.col].includes(m.id) || Store.state.sync.dirty[m.col].push(m.id));
     return ops.length;
