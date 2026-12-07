@@ -29,6 +29,13 @@ export function createSync({ client, user, DM }) {
   let stopped = false, running = null, rerun = false, pushTimer = null, pollTimer = null, retryTimer = null, retryMs = 0;
   let unsub = null;
   const quarantined = [];
+  const SHARED_COLS = ['shopping', 'household'];   // collections whose rows can be shared with my partner
+  /** What I may change on a row my partner owns (never who owns it, which circle it is in, or when it was created). */
+  const foreignPatch = (col, it) => {
+    const r = toRow(col, it, user.id, {});
+    delete r.user_id; delete r.id; delete r.circle_id; delete r.created_at; delete r.deleted_at;
+    return r;
+  };
   let circleId = null;                  // the sharing circle this person is in (null = not sharing)
 
   const cursors = () => { try { return JSON.parse(LS.get(cursorKey) || '{}'); } catch (_) { return {}; } };
@@ -53,8 +60,10 @@ export function createSync({ client, user, DM }) {
     const same = (a, b) => JSON.stringify(a ? { id: a.id, members: a.members } : null) === JSON.stringify(b ? { id: b.id, members: b.members } : null);
     if (!same(prev, next)) Account.set({ circle: next });      // (only who is in the circle counts as a change, so a redraw can never feed itself)
     // The other person's items are only kept on this device while we are in the same circle.
-    const stale = Store.state.shopping.filter((i) => isForeign(i, user.id) && (!id || i.circleId !== id));
-    if (stale.length) Store.applyRemote(stale.map((i) => ({ col: 'shopping', id: i.id, remove: true })));
+    for (const col of SHARED_COLS) {
+      const stale = (Store.state[col] || []).filter((i) => isForeign(i, user.id) && (!id || i.circleId !== id));
+      if (stale.length) Store.applyRemote(stale.map((i) => ({ col, id: i.id, remove: true })));
+    }
     return id;
   }
 
@@ -215,11 +224,11 @@ export function createSync({ client, user, DM }) {
     }
     for (const { col, tbl, items: all } of groups.values()) {
       // Items that belong to my partner are changed in place (never "upserted", which would copy them into my own list).
-      const items = col === 'shopping' ? all.filter((it) => !isForeign(it, user.id)) : all;
-      if (col === 'shopping') {
+      const shared = SHARED_COLS.includes(col);
+      const items = shared ? all.filter((it) => !isForeign(it, user.id)) : all;
+      if (shared) {
         for (const it of all.filter((x) => isForeign(x, user.id))) {
-          const { error } = await client.from('shopping_items').update({ name: it.name, category: it.category || 'other', quantity: it.quantity || '', checked: !!it.checked, updated_at: it.updatedAt })
-            .eq('user_id', it.ownerId).eq('id', it.id);
+          const { error } = await client.from(tbl).update(foreignPatch(col, it)).eq('user_id', it.ownerId).eq('id', it.id);
           if (error && isNetworkError(error)) throw error;
           if (error) console.warn('[DAYMATE] Shared item not updated:', error.message);
           mark(col, [it.id]);

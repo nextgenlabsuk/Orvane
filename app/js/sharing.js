@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Orvane — Share with a partner (Settings). Stage 1: the shopping list.
-   Two people can share one shopping list. One makes a one-time code (valid 24 hours), the other types it in.
+   Orvane — Share with a partner (Settings). Stage 2: the shopping list and the Household section (chores, key dates, notes).
+   Two people can share a shopping list and household chores, key dates and notes. One makes a one-time code (valid 24 hours), the other types it in.
    Everything is decided by the database (see supabase/migrations/020_circles.sql); this file only asks and shows.
    If the database does not have sharing yet, the section explains that instead of failing.
    ========================================================================== */
@@ -41,7 +41,7 @@ export function initSharing(DM) {
     const others = c ? c.members.filter((m) => !m.me) : [];
     let body;
     if (c && others.length) {
-      body = `<p class="acct__line"><strong>Sharing your shopping list with ${esc(others[0].name || 'your partner')}</strong><br><small>You can both add, tick off and remove items. Your other lists and notes stay private.</small></p>
+      body = `<p class="acct__line"><strong>Sharing with ${esc(others[0].name || 'your partner')}</strong><br><small>You share the shopping list and Household chores, key dates and notes. You can both add, tick off and remove things. Money, your planner and everything else stay private.</small></p>
         <button type="button" class="row row--danger" data-action="share-leave"><span class="row__icon">${icon('x')}</span><span class="row__text"><strong>Stop sharing</strong><small>You keep your items and get a copy of theirs</small></span></button>`;
     } else if (c) {
       body = `<p class="acct__line"><strong>Waiting for your partner</strong><br><small>${code ? 'Give them this code. It works once and runs out in 24 hours.' : 'Make a new code to give them. Codes work once and run out in 24 hours.'}</small></p>
@@ -50,11 +50,11 @@ export function initSharing(DM) {
         <button type="button" class="row" data-action="share-invite"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Make a new code</strong><small>The old one stops working</small></span></button>
         <button type="button" class="row" data-action="share-leave"><span class="row__icon">${icon('x')}</span><span class="row__text"><strong>Cancel</strong><small>Stop waiting for a partner</small></span></button>`;
     } else {
-      body = `<p class="acct__line"><small>Share one shopping list with a partner. You each keep your own account, and nothing else is shared.</small></p>
+      body = `<p class="acct__line"><small>Share your shopping list and Household chores, key dates and notes with a partner. Everything already in them is shared when they join. You each keep your own account, and Money, your planner and everything else stay private.</small></p>
         <button type="button" class="row" data-action="share-invite"><span class="row__icon">${icon('share')}</span><span class="row__text"><strong>Invite someone</strong><small>Get a one-time code to give them</small></span></button>
         ${joining ? `<div class="share__join" id="shareJoinForm"><label class="field__label" for="shareCodeInput">Their code</label>
           <div class="share__joinrow"><input class="input" id="shareCodeInput" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="ABCDE-12345" aria-describedby="shareMsg"><button type="button" class="btn btn--primary" data-action="share-join-go">Join</button></div></div>`
-          : `<button type="button" class="row" data-action="share-join-open"><span class="row__icon">${icon('user')}</span><span class="row__text"><strong>I have a code</strong><small>Join someone else’s shared list</small></span></button>`}`;
+          : `<button type="button" class="row" data-action="share-join-open"><span class="row__icon">${icon('user')}</span><span class="row__text"><strong>I have a code</strong><small>Join someone else’s shared lists</small></span></button>`}`;
     }
     const html = `<h3 class="group-title sp-sec">Share with a partner</h3><div class="acct">${body}<p class="share__msg" id="shareMsg" role="status" aria-live="polite">${esc(message)}</p></div>`;
     if (host.dataset.html === html) return;                    // nothing changed: leave the screen (and anything being typed) alone
@@ -79,7 +79,7 @@ export function initSharing(DM) {
     busy = true; message = '';
     const r = await rpc('circle_join', { p_code: v });
     busy = false;
-    if (r.ok) { joining = false; code = ''; UI.toast('You’re now sharing a shopping list'); await refresh(); }
+    if (r.ok) { joining = false; code = ''; UI.toast('You’re now sharing your lists and household'); await refresh(); }
     else { message = r.error === 'unavailable' ? 'Sharing isn’t switched on yet.' : sharingError(r.error); render(); const i = $('#shareCodeInput'); if (i) { i.value = v; i.focus(); } }
   }
   async function leave() {

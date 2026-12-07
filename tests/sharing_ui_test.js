@@ -36,7 +36,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   // the partner joins from their side
   await page.evaluate(async (code) => { const be = window.__be; await be.client(window.__UB).rpc('circle_join', { p_code: code }); await window.DAYMATE.Account && 0; }, shown.trim());
   await page.evaluate(async () => { const { session } = await import('./js/session.js'); await session.sync.sync(); window.location.hash = '#/home'; await new Promise((r) => setTimeout(r, 150)); window.location.hash = '#/more'; });
-  await page.waitForFunction(() => /Sharing your shopping list with Ben/.test((document.querySelector('#shareSection') || {}).innerText || ''));
+  await page.waitForFunction(() => /Sharing with Ben/.test((document.querySelector('#shareSection') || {}).innerText || ''));
   ok('once the partner joins it says who the list is shared with', true);
   ok('the code is no longer shown', !(await page.$('#shareCode')));
 
@@ -51,6 +51,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
 
   // joining: wrong code message, then a good one
   await page.evaluate(async () => { const be = window.__be; window.__code = (await be.client(window.__UB).rpc('circle_create_invite')).data.code; });
+  await page.evaluate(() => { const now = new Date().toISOString(); window.__be.tables.household_info.push({ user_id: window.__UB, id: 'bbbbbbbb-0000-4000-8000-0000000000c1', label: 'Water the plants', value: '{"e":"weekly","u":"2026-12-10"}', category: 'chore', created_at: now, updated_at: now, synced_at: now, deleted_at: null }); });
   await page.click('#shareSection [data-action=share-join-open]');
   await page.fill('#shareCodeInput', 'WRONG');
   await page.press('#shareCodeInput', 'Enter');
@@ -58,8 +59,11 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('a wrong code gives a clear message and keeps what was typed', (await page.inputValue('#shareCodeInput')) === 'WRONG');
   await page.fill('#shareCodeInput', await page.evaluate(() => window.__code));
   await page.press('#shareCodeInput', 'Enter');
-  await page.waitForFunction(() => /Sharing your shopping list with Ben/.test((document.querySelector('#shareSection') || {}).innerText || ''));
+  await page.waitForFunction(() => /Sharing with Ben/.test((document.querySelector('#shareSection') || {}).innerText || ''));
   ok('a good code joins and shows the partner', true);
+  await page.evaluate(async () => { const { session } = await import('./js/session.js'); await session.sync.sync(); window.location.hash = '#/household'; });
+  await page.waitForFunction(() => /Water the plants/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+  ok('the partner\u2019s household chore shows up on the Household screen', /Water the plants/.test(await page.evaluate(() => document.body.innerText)));
   // five wrong tries locks the form message
   const msg = await page.evaluate(async () => { const be = window.__be; const c = be.client('cccccccc-cccc-4ccc-8ccc-cccccccccccc'); be.seedUser('cccccccc-cccc-4ccc-8ccc-cccccccccccc'); let last; for (let i = 0; i < 6; i++) last = (await c.rpc('circle_join', { p_code: 'X' + i })).data.error; return last; });
   ok('guessing is limited after five wrong codes', msg === 'too_many_attempts', msg);
