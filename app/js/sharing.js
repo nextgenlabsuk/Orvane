@@ -41,7 +41,7 @@ export function initSharing(DM) {
     const others = c ? c.members.filter((m) => !m.me) : [];
     let body;
     if (c && others.length) {
-      body = `<p class="acct__line"><strong>Sharing with ${esc(others[0].name || 'your partner')}</strong><br><small>You share the shopping list and Household chores, key dates and notes. You can both add, tick off and remove things.${c.eventsBills ? ' Calendar events and bills are shared one at a time: switch on Share when you add or edit one.' : ''} Money and everything else stay private. A <span class="shared-dot" aria-hidden="true"></span> green dot marks what you share.</small></p>
+      body = `<p class="acct__line"><strong>Sharing with ${esc(others[0].name || 'your partner')}</strong><br><small>You share the shopping list and Household chores, key dates and notes. You can both add, tick off and remove things.${c.eventsBills ? ` Calendar events and bills${c.incomeShare ? ' and pay' : ''} are shared one at a time: switch on Share when you add or edit one.` : ''} Money and everything else stay private. A <span class="shared-dot" aria-hidden="true"></span> green dot marks what you share.</small></p>
         <button type="button" class="row row--danger" data-action="share-leave"><span class="row__icon">${icon('x')}</span><span class="row__text"><strong>Stop sharing</strong><small>You keep your items and get a copy of theirs</small></span></button>`;
     } else if (c) {
       body = `<p class="acct__line"><strong>Waiting for your partner</strong><br><small>${code ? 'Give them this code. It works once and runs out in 24 hours.' : 'Make a new code to give them. Codes work once and run out in 24 hours.'}</small></p>
@@ -86,7 +86,7 @@ export function initSharing(DM) {
     const c = Account.circle; const waiting = c && c.members.length < 2;
     const yes = await confirmDialog(waiting
       ? { title: 'Cancel sharing?', message: 'The code will stop working.', okLabel: 'Cancel sharing' }
-      : { title: 'Stop sharing?', message: 'You’ll keep everything you added, and get a copy of the items your partner added. They keep their own items. Events and bills you shared go back to being private to whoever added them. You’ll no longer see each other’s changes.', okLabel: 'Stop sharing' });
+      : { title: 'Stop sharing?', message: 'You’ll keep everything you added, and get a copy of the items your partner added. They keep their own items. Events, bills and pay you shared go back to being private to whoever added them. You’ll no longer see each other’s changes.', okLabel: 'Stop sharing' });
     if (!yes || busy) return;
     busy = true;
     const r = await rpc('circle_leave');

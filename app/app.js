@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.30.1',
+    version: '0.31.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in

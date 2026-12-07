@@ -16,7 +16,7 @@ insert into public.reminders (user_id, id, title, category, remind_date) values
 insert into public.household_info (user_id, id, label, value, category) values
   (:g, 'c1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', '{"a":65000}', 'amount'),
   (:g, 'c1000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000002', '{"a":3000}', 'amount'),
-  (:g, 'c1000000-0000-4000-8000-000000000003', 'Salary', '{"p":100000}', 'income');
+  (:g, 'c1000000-0000-4000-8000-000000000003', 'Groceries', '{"p":4000}', 'spend');
 
 set role authenticated; select set_config('request.jwt.claim.sub', :g, false);
 select public.circle_create_invite() ->> 'code' as code \gset
@@ -30,7 +30,7 @@ select t_assert(t_rows($q$update public.appointments set circle_id = (select pub
 select t_assert(t_rows($q$update public.reminders set circle_id = (select public.my_circle_id()) where title in ('Rent', 'Call mum')$q$) = 2, 'G shares a bill and a reminder');
 select t_assert((select circle_id is not null from public.household_info where label = 'b1000000-0000-4000-8000-000000000001'), 'the shared bill''s amount follows it into the circle');
 select t_assert((select circle_id is null from public.household_info where label = 'b1000000-0000-4000-8000-000000000002'), 'the private bill''s amount stays private');
-select t_assert(t_fails($q$update public.household_info set circle_id = (select public.my_circle_id()) where category = 'income'$q$), 'income can never be put in a circle');
+select t_assert(t_fails($q$update public.household_info set circle_id = (select public.my_circle_id()) where category = 'spend'$q$), 'spending can never be put in a circle');
 select t_assert(t_rows($q$update public.household_info set circle_id = (select public.my_circle_id()) where label = 'b1000000-0000-4000-8000-000000000002'$q$) = 1
   and (select circle_id is null from public.household_info where label = 'b1000000-0000-4000-8000-000000000002'), 'forcing a private bill''s amount into the circle is undone by the database');
 
@@ -46,7 +46,7 @@ select t_assert(t_fails($q$update public.appointments set circle_id = null where
 select t_assert(t_fails($q$update public.reminders set circle_id = null where title = 'Rent'$q$), 'H cannot un-share G''s bill');
 select t_assert(t_rows($q$delete from public.appointments where title = 'School play'$q$) = 0, 'H cannot hard-delete G''s event');
 select t_assert(t_rows($q$update public.appointments set deleted_at = now() where title = 'School play'$q$) = 1, 'H can remove (soft-delete) the shared event');
-select t_assert(t_fails($q$insert into public.household_info (user_id, id, label, category, value, circle_id) values (auth.uid(), gen_random_uuid(), 'x', 'income', '{"p":1}', (select public.my_circle_id()))$q$), 'H cannot share income either');
+select t_assert(t_fails($q$insert into public.household_info (user_id, id, label, category, value, circle_id) values (auth.uid(), gen_random_uuid(), 'x', 'spend', '{"p":1}', (select public.my_circle_id()))$q$), 'H cannot share spending either');
 -- H sets an amount for a shared bill that G never priced
 select set_config('request.jwt.claim.sub', :g, false);
 reset role; insert into public.reminders (user_id, id, title, category, remind_date, circle_id)
@@ -70,5 +70,5 @@ select t_assert((public.circle_leave() ->> 'ok')::boolean, 'H leaves');
 reset role;
 select t_assert((select count(*) from public.appointments where circle_id is not null) = 0 and (select count(*) from public.reminders where circle_id is not null) = 0 and (select count(*) from public.household_info where circle_id is not null) = 0, 'after leaving nothing is shared any more');
 select t_assert((select count(*) from public.reminders where user_id = :h) = 0, 'no copies of G''s bills were made for H');
-select t_assert((select count(*) from public.household_info where user_id = :g and category in ('income', 'amount')) = 3, 'G''s money rows are all still G''s');
+select t_assert((select count(*) from public.household_info where user_id = :g and category in ('spend', 'amount')) = 3, 'G''s money rows are all still G''s');
 \echo ALL EVENTS AND BILLS DATABASE CHECKS PASSED

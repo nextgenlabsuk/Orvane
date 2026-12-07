@@ -41,7 +41,7 @@ window.makeFakeBackend = () => {
         if (be.failTable === this.t && this.op !== 'select') return { data: null, error: { message: 'simulated server error', code: '500' } };
         const store = tables[this.t] || settings[this.t];
         if (!store) return { data: null, error: { message: 'no such table ' + this.t } };
-        const own = (r) => ((this.t === 'shopping_items' || (this.t === 'household_info' && (['note', 'date', 'chore'].includes(r.category) || (be.eventsBills && r.category === 'amount'))) || (be.eventsBills && (this.t === 'appointments' || this.t === 'reminders'))) && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
+        const own = (r) => ((this.t === 'shopping_items' || (this.t === 'household_info' && (['note', 'date', 'chore'].includes(r.category) || (be.eventsBills && r.category === 'amount') || (be.incomeShare && r.category === 'income'))) || (be.eventsBills && (this.t === 'appointments' || this.t === 'reminders'))) && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
         if (this.op === 'select') {
           let rows = store.filter(own).filter((r) => this.filters.every((f) => f(r)));
           if (this.ord) rows = rows.slice().sort((a, b) => (a[this.ord[0]] < b[this.ord[0]] ? -1 : 1) * (this.ord[1] ? 1 : -1));
@@ -70,6 +70,7 @@ window.makeFakeBackend = () => {
               store.push({ ...row }); continue;
             }
             if (!be.eventsBills && 'circle_id' in row && (this.t === 'appointments' || this.t === 'reminders')) return { data: null, error: { message: 'column circle_id does not exist', code: '42703' } };
+            if (!be.incomeShare && this.t === 'household_info' && row.category === 'income' && row.circle_id) return { data: null, error: { message: 'new row violates row-level security policy', code: '42501' } };
             const ex = store.find((r) => r.user_id === uid && r.id === row.id);
             if (ex) { if (row.updated_at < ex.updated_at) continue; Object.assign(ex, row, { synced_at: stamp() }); }
             else store.push({ ...row, synced_at: stamp() });
@@ -86,7 +87,7 @@ window.makeFakeBackend = () => {
       if (be.noCircles) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + name } };
       const cid = myCircle();
       const names = (c) => circles.members.filter((m) => m.cid === c).map((m) => ({ user_id: m.uid, name: (settings.profiles.find((p) => p.id === m.uid) || {}).display_name || 'Your partner', me: m.uid === uid }));
-      if (name === 'circle_status') return { data: cid ? { events_bills: !!be.eventsBills, circle_id: cid, members: names(cid), invite_expires_at: Object.values(circles.invites).find((i) => i.cid === cid) ? new Date(Date.now() + 36e5).toISOString() : null } : { circle_id: null, members: [], events_bills: !!be.eventsBills }, error: null };
+      if (name === 'circle_status') return { data: cid ? { events_bills: !!be.eventsBills, income_share: !!be.incomeShare, circle_id: cid, members: names(cid), invite_expires_at: Object.values(circles.invites).find((i) => i.cid === cid) ? new Date(Date.now() + 36e5).toISOString() : null } : { circle_id: null, members: [], events_bills: !!be.eventsBills, income_share: !!be.incomeShare }, error: null };
       if (name === 'circle_create_invite') {
         let c = cid; if (!c) { c = 'circle-' + (++circles.seq); circles.members.push({ cid: c, uid }); }
         if (circles.members.filter((m) => m.cid === c).length >= 2) return { data: { ok: false, error: 'circle_full' }, error: null };

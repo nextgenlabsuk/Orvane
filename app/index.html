@@ -611,6 +611,8 @@
           <div class="field"><label class="field__label" for="mnIcAmount">Amount after tax (£)</label><input class="input" id="mnIcAmount" type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="e.g. 1450"></div>
           <div class="field"><label class="field__label" for="mnIcFreq">How often</label><select class="input" id="mnIcFreq"></select></div>
           <div class="field"><label class="field__label" for="mnIcDate">A pay date</label><input class="input" id="mnIcDate" type="date"><p class="fine">Any one date it lands on. Orvane works out the rest.</p></div>
+          <label class="check-row" id="mnIcShareRow" hidden><input type="checkbox" id="mnIcShare"> <span id="mnIcShareText">Share with your partner</span></label>
+          <p class="fine" id="mnIcShareHint" hidden></p>
           <p class="field__error" id="mnIcError" role="alert"></p>
         </div>
         <div class="sheet__actions"><button type="button" class="btn btn--danger" id="mnIcDelete" data-action="mn-income-delete" hidden>Delete</button><button type="submit" class="btn btn--primary" id="mnIcSave">Add</button></div>
