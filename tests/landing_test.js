@@ -33,8 +33,8 @@ const STANDALONE = () => { const mm = window.matchMedia.bind(window); window.mat
     const meta = (sel) => page.getAttribute(sel, 'content');
     ok('meta description set', ((await meta('meta[name=description]')) || '').length > 60);
     ok('social sharing tags (Open Graph + Twitter) present', !!(await meta('meta[property="og:title"]')) && !!(await meta('meta[property="og:image"]')) && (await meta('meta[name="twitter:card"]')) === 'summary_large_image');
-    ok('canonical link points at the public site', /nextgenlabsuk\.github\.io\/daymate-\/$/.test(await page.getAttribute('link[rel=canonical]', 'href')));
-    const og = (await meta('meta[property="og:image"]')).replace(/^https:\/\/nextgenlabsuk\.github\.io\/daymate-\//, '');
+    ok('canonical link points at the public site', /nextgenlabsuk\.github\.io\/orvane\/$/.test(await page.getAttribute('link[rel=canonical]', 'href')));
+    const og = (await meta('meta[property="og:image"]')).replace(/^https:\/\/nextgenlabsuk\.github\.io\/orvane\//, '');
     ok('social preview image exists (1200x630)', fs.existsSync(path.join(ROOT, og)) && fs.readFileSync(path.join(ROOT, og)).readUInt32BE(16) === 1200 && fs.readFileSync(path.join(ROOT, og)).readUInt32BE(20) === 630);
     ok('exactly one h1; sections have headings', (await page.$$('h1')).length === 1 && (await page.$$('main h2')).length >= 6);
     ok('favicon + apple-touch icon declared and present', ['link[rel=icon][type="image/svg+xml"]', 'link[rel=apple-touch-icon]'].every(Boolean) && (await page.$$eval('link[rel~=icon], link[rel=apple-touch-icon]', (l) => l.map((x) => x.getAttribute('href')))).every((h) => fs.existsSync(path.join(ROOT, h))));
