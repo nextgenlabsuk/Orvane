@@ -37,6 +37,7 @@ export function createSync({ client, user, DM }) {
     return r;
   };
   let circleId = null;                  // the sharing circle this person is in (null = not sharing)
+  let incomeShare = false;              // the database can share single pay items (migration 023)
   let eventsBills = false;              // the database can share single events and bills (migration 022)
 
   const cursors = () => { try { return JSON.parse(LS.get(cursorKey) || '{}'); } catch (_) { return {}; } };
@@ -56,10 +57,11 @@ export function createSync({ client, user, DM }) {
     const id = data && data.circle_id ? data.circle_id : null;
     circleId = id;
     eventsBills = !!(data && data.events_bills);
+    incomeShare = !!(data && data.income_share);
     const members = id && Array.isArray(data.members) ? data.members.map((m) => ({ id: m.user_id, name: String(m.name || ''), me: !!m.me })) : [];
     const prev = Account.circle;
-    const next = id ? { id, members, inviteExpiresAt: data.invite_expires_at || '', eventsBills } : null;
-    const same = (a, b) => JSON.stringify(a ? { id: a.id, members: a.members, e: !!a.eventsBills } : null) === JSON.stringify(b ? { id: b.id, members: b.members, e: !!b.eventsBills } : null);
+    const next = id ? { id, members, inviteExpiresAt: data.invite_expires_at || '', eventsBills, incomeShare } : null;
+    const same = (a, b) => JSON.stringify(a ? { id: a.id, members: a.members, e: !!a.eventsBills, i: !!a.incomeShare } : null) === JSON.stringify(b ? { id: b.id, members: b.members, e: !!b.eventsBills, i: !!b.incomeShare } : null);
     if (!same(prev, next)) Account.set({ circle: next });      // (only who is in the circle counts as a change, so a redraw can never feed itself)
     // The other person's items are only kept on this device while we are in the same circle.
     for (const col of SHARED_COLS) {
@@ -75,7 +77,7 @@ export function createSync({ client, user, DM }) {
     if (!circleId) return;
     const lookups = [
       ['reminders', ['appointments', 'reminders'], () => true, null],
-      ['household', ['household_info'], (i) => i.kind === 'amount', 'amount'],
+      ['household', ['household_info'], (i) => i.kind === 'amount' || i.kind === 'income', ['amount', 'income']],
     ];
     for (const [col, tables, pick, category] of lookups) {
       const mine = (Store.state[col] || []).filter((i) => isForeign(i, user.id) && i.circleId === circleId && pick(i));
@@ -84,7 +86,7 @@ export function createSync({ client, user, DM }) {
       for (const tbl of tables) {
         for (let from = 0; ; from += 1000) {
           let q = client.from(tbl).select('id').eq('circle_id', circleId).neq('user_id', user.id).is('deleted_at', null).range(from, from + 999);
-          if (category) q = q.eq('category', category);
+          if (category) q = q.in('category', category);
           const { data, error } = await q;
           if (error) { if (isNetworkError(error)) throw error; return; }
           data.forEach((r) => visible.add(r.id));
@@ -123,14 +125,14 @@ export function createSync({ client, user, DM }) {
     if (!items.length) return;
     const members = (Account.circle && Account.circle.members) || [];
     const name = ((members.find((m) => !m.me) || {}).name) || 'Your partner';
-    const noun = { event: 'an appointment', bill: 'a bill' };
+    const noun = { event: 'an appointment', bill: 'a bill', income: 'some pay' };
     for (const it of items) {
       const dedupeKey = `shared:${it.id}`;
       if (Store.state.notifications.some((n) => n.dedupeKey === dedupeKey)) continue;
       Store.add('notifications', {
-        type: it.kind === 'event' ? 'appointment' : it.kind === 'bill' ? 'bill' : 'reminder',
+        type: it.kind === 'event' ? 'appointment' : it.kind === 'bill' ? 'bill' : it.kind === 'income' ? 'system' : 'reminder',
         title: `${name} shared ${noun[it.kind] || 'a reminder'} with you`.slice(0, 160),
-        body: `${it.title} · ${it.date}${it.time ? ` ${it.time}` : ''}`.slice(0, 300),
+        body: it.kind === 'income' ? it.title.slice(0, 300) : `${it.title} · ${it.date}${it.time ? ` ${it.time}` : ''}`.slice(0, 300),
         sourceType: 'shared', sourceId: it.id, dedupeKey, readAt: '', dismissedAt: '',
       });
     }
@@ -180,7 +182,7 @@ export function createSync({ client, user, DM }) {
       if (deleted) { if (local) ops.push({ col, id: item.id, remove: true }); }
       else {
         ops.push({ col, id: item.id, item });
-        if (col === 'reminders' && !local && isForeign(item, user.id) && Date.now() - t < 3 * 864e5) arrivals.push(item);   // my partner has just shared something with me
+        if ((col === 'reminders' || (col === 'household' && item.kind === 'income')) && !local && isForeign(item, user.id) && Date.now() - t < 3 * 864e5) arrivals.push(item);   // my partner has just shared something with me
       }
       if (dirty) clear(col, item.id);
     }
@@ -287,7 +289,7 @@ export function createSync({ client, user, DM }) {
         }
       }
       for (const part of chunk(items, 100)) {
-        const rows = part.map((it) => toRow(col, it, user.id, { circleId, eventsBills }));
+        const rows = part.map((it) => toRow(col, it, user.id, { circleId, eventsBills, incomeShare }));
         const res = col === 'notifications'
           ? await upsertSafely(tbl, rows, 'user_id,dedupe_key', { ignoreDuplicates: true })
           : await upsertSafely(tbl, rows, 'user_id,id');

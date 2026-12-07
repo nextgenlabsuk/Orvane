@@ -21,9 +21,8 @@ insert into public.household_info (user_id, id, label, value, category) values
 set role authenticated; select set_config('request.jwt.claim.sub', :d, false);
 select t_assert((select count(*) from public.household_info) = 5, 'D sees only their own 5 rows before sharing');
 select public.circle_create_invite() ->> 'code' as code \gset
-select t_assert(t_fails($q$update public.household_info set circle_id = (select public.my_circle_id()) where category = 'income'$q$), 'D cannot put their own income in a circle');
 select t_assert(t_fails($q$update public.household_info set circle_id = (select public.my_circle_id()) where category = 'spend'$q$), 'D cannot put their own spending in a circle');
-select t_assert(t_fails($q$insert into public.household_info (user_id, id, label, category, circle_id) values (auth.uid(), gen_random_uuid(), 'x', 'income', (select public.my_circle_id()))$q$), 'D cannot insert a shared income row');
+select t_assert(t_fails($q$insert into public.household_info (user_id, id, label, category, circle_id) values (auth.uid(), gen_random_uuid(), 'x', 'budget', (select public.my_circle_id()))$q$), 'D cannot insert a shared income row');
 select t_assert(t_rows($q$update public.household_info set circle_id = (select public.my_circle_id()) where category in ('chore','note')$q$) = 2, 'D can share a chore and a note by hand (policy allows the shared kinds)');
 reset role; update public.household_info set circle_id = null where user_id = :d;
 
@@ -40,7 +39,7 @@ select t_assert(not exists (select 1 from public.household_info where label in (
 select t_assert(not exists (select 1 from public.household_info where label = 'secret F'), 'E cannot see an outsider''s rows');
 select t_assert(t_rows($q$update public.household_info set label = 'Bins (Eli ticked)' where label = 'Bins'$q$) = 1, 'E can edit D''s chore');
 select t_assert((select user_id from public.household_info where label = 'Bins (Eli ticked)') = :d::uuid, 'D still owns the edited chore');
-select t_assert(t_fails($q$update public.household_info set category = 'income' where label = 'Wifi'$q$), 'E cannot turn D''s shared note into money');
+select t_assert(t_fails($q$update public.household_info set category = 'spend' where label = 'Wifi'$q$), 'E cannot turn D''s shared note into spending');
 select t_assert(t_fails($q$update public.household_info set circle_id = null where label = 'Wifi'$q$), 'E cannot un-share D''s row');
 select t_assert(t_fails($q$update public.household_info set circle_id = gen_random_uuid() where label = 'Wifi'$q$), 'E cannot move D''s row to another circle');
 select t_assert(t_fails($q$update public.household_info set user_id = auth.uid() where label = 'Wifi'$q$) or (select user_id from public.household_info where label = 'Wifi') = :d::uuid, 'E cannot take ownership of D''s row');

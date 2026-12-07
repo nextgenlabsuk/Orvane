@@ -17,7 +17,7 @@ import { normaliseList as listNormalise } from './shoplists-logic.js';
 import { normalise as routineNormalise } from './routines-logic.js';
 const iso = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
 
-/** Household kinds that can be shared with a partner. The Money kinds (income, budget, spend, amount) share the same table and are never shared. */
+/** Household kinds that are shared with a partner automatically. Pay (income) and bill amounts are shared one item at a time, never automatically; budgets and spending are never shared. */
 export const SHARED_KINDS = ['note', 'date', 'chore'];
 export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'wellbeing', 'memories', 'notifications'];
 
@@ -44,6 +44,7 @@ export function colFor(tbl) {
 
 /** Events and bills are shared one at a time. Only said to the database once it supports it (ctx.eventsBills), and an item that
  *  says it is shared is never silently un-shared just because this device has not heard about the circle yet. */
+const shareOne = (item, supported, ctx) => !supported ? {} : item.circleId ? (item.circleId === ctx.circleId ? { circle_id: ctx.circleId } : {}) : { circle_id: null };
 const shareCol = (item, ctx) => !ctx.eventsBills ? {} : item.circleId ? (item.circleId === ctx.circleId ? { circle_id: ctx.circleId } : {}) : { circle_id: null };
 
 export function toRow(col, item, userId, ctx = {}) {
@@ -68,7 +69,7 @@ export function toRow(col, item, userId, ctx = {}) {
     case 'routines':
       return { ...base, name: item.name, repeat: item.repeat, days: item.days, remind_time: item.time || null, steps: item.steps, log: item.log || {}, paused: !!item.paused, ...stamps };
     case 'household':
-      return { ...base, label: item.title, category: item.kind, value: encode(item), ...(ctx.circleId && SHARED_KINDS.includes(item.kind) ? { circle_id: ctx.circleId } : {}), ...stamps };
+      return { ...base, label: item.title, category: item.kind, value: encode(item), ...(ctx.circleId && SHARED_KINDS.includes(item.kind) ? { circle_id: ctx.circleId } : {}), ...(item.kind === 'income' ? shareOne(item, ctx.incomeShare, ctx) : {}), ...stamps };
     case 'wellbeing':
       return { ...base, day: item.day, kind: item.kind, ref: item.ref || '', value: item.value | 0, text: item.text || '', ...stamps };
     case 'memories':

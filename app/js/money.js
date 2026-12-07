@@ -8,7 +8,7 @@ import { inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel
 import { makeSharedDot } from './shared-dot.js';
 export function initMoney(DM) {
   const sharedDot = makeSharedDot(DM);
-  const { Store, UI, Modal, Entitlements } = DM;
+  const { Store, UI, Modal, Entitlements, Account } = DM;
   const { $, esc, icon, todayStr } = DM.helpers;
   const form = $('#mnForm');
   if (!form) return;
@@ -92,7 +92,7 @@ export function initMoney(DM) {
     return `${monthNav()}
       <div class="card mn-sum"><div class="mn-sum__grid"><div><small>Expected in ${esc(monthTitle(month).split(' ')[0])}</small><strong>${esc(formatPence(total))}</strong></div><div><small>Payments</small><strong>${month_.length}</strong></div></div></div>
       <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-income-new">${icon('plus')} Add pay</button></div>
-      ${inc.length ? `<section class="section"><div class="section__head"><h2>Your pay<span class="hh-count">${inc.length}</span></h2></div><ul class="hh-list">${inc.map((i) => `<li class="mn-row" data-id="${esc(i.id)}"><button type="button" class="mn-row__main" data-action="mn-income-edit" aria-label="Edit ${esc(i.title)}"><span class="mn-row__title">${esc(i.title)}</span><span class="mn-row__meta">${esc(freqLabel(i.freq))} · from ${esc(niceDate(i.date))}</span></button><span class="mn-amt mn-amt--static mn-amt--in">+${esc(formatPence(i.pence))}</span></li>`).join('')}</ul></section>`
+      ${inc.length ? `<section class="section"><div class="section__head"><h2>Your pay<span class="hh-count">${inc.length}</span></h2></div><ul class="hh-list">${inc.map((i) => `<li class="mn-row" data-id="${esc(i.id)}"><button type="button" class="mn-row__main" data-action="mn-income-edit" aria-label="Edit ${esc(i.title)}"><span class="mn-row__title">${esc(i.title)}${sharedDot(i)}</span><span class="mn-row__meta">${esc(freqLabel(i.freq))} · from ${esc(niceDate(i.date))}</span></button><span class="mn-amt mn-amt--static mn-amt--in">+${esc(formatPence(i.pence))}</span></li>`).join('')}</ul></section>`
         : `<div class="empty"><div class="empty__art">${icon('wallet')}</div><h3>No pay added yet</h3><p>Add your wages, benefits or any money that comes in. Orvane works out when it lands each month.</p></div>`}
       ${month_.length ? `<section class="section"><div class="section__head"><h2>Landing in ${esc(monthTitle(month).split(' ')[0])}</h2></div><ul class="hh-list">${month_.map((p) => `<li class="mn-row"><span class="mn-row__main"><span class="mn-row__title">${esc(p.title)}</span><span class="mn-row__meta">${esc(niceDate(p.date))}</span></span><span class="mn-amt mn-amt--static mn-amt--in">+${esc(formatPence(p.pence))}</span></li>`).join('')}</ul></section>` : ''}
       <p class="fine mn-note">A monthly pay on the 31st lands on the last day of shorter months.</p>`;
@@ -188,6 +188,14 @@ export function initMoney(DM) {
     incomeId = id || '';
     $('#mnIcTitle').textContent = cur ? 'Edit pay' : 'Add pay';
     ic.name.value = cur ? cur.title : ''; ic.amount.value = cur ? penceToInput(cur.pence) : ''; ic.freq.value = cur ? cur.freq : 'monthly'; ic.date.value = cur ? cur.date : todayStr();
+    const c = Account.circle, members = (c && c.members) || [], me = members.find((m) => m.me), other = members.find((m) => !m.me);
+    const name = (other && other.name) || 'your partner', foreign = !!(cur && cur.ownerId && me && cur.ownerId !== me.id), can = !!(c && c.incomeShare);
+    $('#mnIcShareRow').hidden = !can; $('#mnIcShareHint').hidden = !can;
+    if (can) {
+      $('#mnIcShare').checked = !!(cur && cur.circleId && cur.circleId === c.id); $('#mnIcShare').disabled = foreign;
+      $('#mnIcShareText').textContent = foreign ? `Shared by ${name}` : `Share with ${name}`;
+      $('#mnIcShareHint').textContent = foreign ? `${name} added this. You can change it.` : `${name} will see this pay and its amount, and can change it. Spending and budgets stay private.`;
+    }
     ic.err.textContent = ''; $('#mnIcDelete').hidden = !cur; $('#mnIcSave').textContent = cur ? 'Save' : 'Add';
     Modal.open('m-income', { focus: '#mnIcName' });
   }
@@ -198,6 +206,9 @@ export function initMoney(DM) {
     if (pence === null || pence < 1) { ic.err.textContent = 'Enter an amount like 1450 or 1450.50.'; ic.amount.focus(); return; }
     if (!ic.date.value) { ic.err.textContent = 'Pick a pay date. For a regular pay, any one date it lands on.'; return; }
     const rec = { kind: 'income', title, text: '', pence, freq: ic.freq.value, date: ic.date.value };
+    const prior = incomeId ? Store.get('household', incomeId) : null, c = Account.circle, shareRow = !$('#mnIcShareRow').hidden;
+    const theirs = !!(prior && prior.ownerId && c && (c.members || []).some((m) => m.me && m.id !== prior.ownerId));
+    if (shareRow && !theirs) rec.circleId = $('#mnIcShare').checked ? c.id : '';
     if (incomeId) Store.update('household', incomeId, rec); else Store.add('household', rec);
     Modal.close('m-income'); incomeId = ''; UI.toast('Pay saved');
   });
