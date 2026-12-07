@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.29.2',
+    version: '0.30.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -412,6 +412,8 @@
           });
         });
       }
+      /* A shared item keeps its circle and its owner across a reload (otherwise a partner's item would look like mine). */
+      const shareBits = (x) => (x && typeof x.circleId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.circleId) ? { circleId: x.circleId, ...(typeof x.ownerId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.ownerId) ? { ownerId: x.ownerId } : {}) } : {});
       if (Array.isArray(raw.reminders)) {
         raw.reminders.forEach((r) => {
           if (!r || typeof r !== 'object') return;
@@ -431,6 +433,7 @@
             done: r.done === true,
             tbl: r.tbl === 'appointments' || r.tbl === 'reminders' ? r.tbl : '',   // which cloud table currently holds it
             createdAt: stamp(r.createdAt), updatedAt: stamp(r.updatedAt),
+            ...shareBits(r),
           });
         });
       }
@@ -449,9 +452,7 @@
           s.wellbeing.push(rec);
         });
       }
-      /* A shared item keeps its circle and its owner across a reload (otherwise a partner's item would look like mine). */
-      const shareBits = (x) => (x && typeof x.circleId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.circleId) ? { circleId: x.circleId, ...(typeof x.ownerId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.ownerId) ? { ownerId: x.ownerId } : {}) } : {});
-      if (Array.isArray(raw.household)) {
+            if (Array.isArray(raw.household)) {
         const every = ['', 'daily', 'weekly', 'fortnightly', 'monthly'];
         raw.household.forEach((h) => {
           if (!h || typeof h !== 'object' || !['note', 'date', 'chore', 'amount', 'budget', 'spend', 'income'].includes(h.kind)) return;
@@ -986,6 +987,26 @@
     if (!it || (!it.phone && !it.parking && !it.organisation && !it.building)) return '';
     const tel = telHref(it.phone);
     return `<div class="appt-actions">${tel ? `<a class="mapbtn" href="${esc(tel)}" aria-label="Call ${esc(it.phone)}">${icon('phone')} Call</a>` : ''}<button type="button" class="mapbtn mapbtn--apple" data-action="appt-open" data-id="${esc(it.id)}" aria-label="Appointment details: ${esc(it.title)}">Details</button></div>`;
+  }
+  /** The "Share with …" switch in the reminder sheet: only when sharing is on and the database supports it (see migration 022). */
+  function circleBits(r) {
+    const c = Account.circle, members = (c && c.members) || [];
+    const me = members.find((m) => m.me), other = members.find((m) => !m.me);
+    return { c, can: !!(c && c.eventsBills), name: (other && other.name) || 'your partner',
+      foreign: !!(r && r.ownerId && me && r.ownerId !== me.id) };
+  }
+  function syncShareField() {
+    const form = $('#reminderForm'), r = form.dataset.id ? Store.get('reminders', form.dataset.id) : null;
+    const { c, can, name, foreign } = circleBits(r);
+    const row = $('#reminderShareRow'), hint = $('#reminderShareHint'), box = $('#reminderShare');
+    row.hidden = !can; hint.hidden = !can;
+    if (!can) return;
+    box.disabled = foreign;
+    $('#reminderShareText').textContent = foreign ? `Shared by ${name}` : `Share with ${name}`;
+    const bill = getRadio(form, 'kind') === 'bill';
+    hint.textContent = foreign ? `${name} added this. You can tick it off and change it.`
+      : `${name} will see it, tick it off and change it.${bill ? ' The amount you give a shared bill is shared too.' : ''}`;
+    form.querySelectorAll('input[name="kind"]').forEach((i) => { i.disabled = foreign; });
   }
   function syncLocationField() {
     const f = $('#locationField'); if (!f) return;
@@ -1595,6 +1616,8 @@
     $('#reminderCategory').value = r ? r.category : 'personal';
     $('#reminderRepeat').value = r ? r.repeat : '';
     $('#reminderImportant').checked = !!(r && r.important);
+    $('#reminderShare').checked = !!(r && r.circleId && Account.circle && r.circleId === Account.circle.id);
+    syncShareField();
     $('#reminderDelete').hidden = !r;
     Modal.open('m-reminder', { focus: r ? null : '#reminderTitle' });
   }
@@ -1613,7 +1636,9 @@
     if (!isValidDate(date)) { showError('reminderDate', 'reminderDateError', 'Pick a valid date.'); ok = false; }
     else if (!isValidTime(time)) { showError('reminderTime', 'reminderDateError', 'Enter a valid time, or leave it blank.'); ok = false; }
     if (!ok) { const bad = $('.is-invalid', form); if (bad) bad.focus(); return; }
-    const kindRaw = getRadio(form, 'kind');
+    const prior = form.dataset.id ? Store.get('reminders', form.dataset.id) : null;
+    const sh = circleBits(prior);
+    const kindRaw = sh.foreign ? prior.kind : getRadio(form, 'kind');
     const kind = REMINDER_KINDS.includes(kindRaw) ? kindRaw : 'reminder';
     const category = CATEGORY_KEYS.includes($('#reminderCategory').value) ? $('#reminderCategory').value : 'personal';
     const repeat = REPEATS.includes($('#reminderRepeat').value) ? $('#reminderRepeat').value : '';
@@ -1622,8 +1647,9 @@
     const ev = kind === 'event';
     const organisation = ev ? cleanText($('#reminderOrg').value, 80) : '', building = ev ? cleanText($('#reminderBuilding').value, 80) : '';
     const phone = ev ? cleanText($('#reminderPhone').value, 30) : '', parking = ev ? cleanText($('#reminderParking').value, 300) : '';
-    if (form.dataset.id) Store.update('reminders', form.dataset.id, { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false });
-    else Store.add('reminders', { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false });
+    const shareNow = sh.can && !sh.foreign && $('#reminderShare').checked;
+    if (form.dataset.id) Store.update('reminders', form.dataset.id, { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false, ...(sh.foreign || !sh.can ? {} : { circleId: shareNow ? sh.c.id : '' }) });
+    else Store.add('reminders', { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false, ...(shareNow ? { circleId: sh.c.id } : {}) });
     Modal.close('m-reminder');
   }
 
@@ -1965,7 +1991,7 @@
 
     $('#taskForm').addEventListener('submit', submitTask);
     $('#reminderForm').addEventListener('submit', submitReminder);
-    $('#reminderForm').addEventListener('change', (e) => { if (e.target && e.target.name === 'kind') syncLocationField(); });
+    $('#reminderForm').addEventListener('change', (e) => { if (e.target && e.target.name === 'kind') { syncLocationField(); syncShareField(); } });
     $('#quickAdd').addEventListener('submit', quickAddTask);
     $('#shoppingForm').addEventListener('submit', addShoppingItem);
 

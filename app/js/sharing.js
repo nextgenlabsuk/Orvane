@@ -41,7 +41,7 @@ export function initSharing(DM) {
     const others = c ? c.members.filter((m) => !m.me) : [];
     let body;
     if (c && others.length) {
-      body = `<p class="acct__line"><strong>Sharing with ${esc(others[0].name || 'your partner')}</strong><br><small>You share the shopping list and Household chores, key dates and notes. You can both add, tick off and remove things. Money, your planner and everything else stay private. A <span class="shared-dot" aria-hidden="true"></span> green dot marks what you share.</small></p>
+      body = `<p class="acct__line"><strong>Sharing with ${esc(others[0].name || 'your partner')}</strong><br><small>You share the shopping list and Household chores, key dates and notes. You can both add, tick off and remove things.${c.eventsBills ? ' Calendar events and bills are shared one at a time: switch on Share when you add or edit one.' : ''} Money and everything else stay private. A <span class="shared-dot" aria-hidden="true"></span> green dot marks what you share.</small></p>
         <button type="button" class="row row--danger" data-action="share-leave"><span class="row__icon">${icon('x')}</span><span class="row__text"><strong>Stop sharing</strong><small>You keep your items and get a copy of theirs</small></span></button>`;
     } else if (c) {
       body = `<p class="acct__line"><strong>Waiting for your partner</strong><br><small>${code ? 'Give them this code. It works once and runs out in 24 hours.' : 'Make a new code to give them. Codes work once and run out in 24 hours.'}</small></p>
@@ -50,7 +50,7 @@ export function initSharing(DM) {
         <button type="button" class="row" data-action="share-invite"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Make a new code</strong><small>The old one stops working</small></span></button>
         <button type="button" class="row" data-action="share-leave"><span class="row__icon">${icon('x')}</span><span class="row__text"><strong>Cancel</strong><small>Stop waiting for a partner</small></span></button>`;
     } else {
-      body = `<p class="acct__line"><small>Share your shopping list and Household chores, key dates and notes with a partner. Everything already in them is shared when they join. You each keep your own account, and Money, your planner and everything else stay private.</small></p>
+      body = `<p class="acct__line"><small>Share your shopping list and Household chores, key dates and notes with a partner. Everything already in them is shared when they join. Calendar events and bills can be shared one at a time. You each keep your own account, and Money and everything else stay private.</small></p>
         <button type="button" class="row" data-action="share-invite"><span class="row__icon">${icon('share')}</span><span class="row__text"><strong>Invite someone</strong><small>Get a one-time code to give them</small></span></button>
         ${joining ? `<div class="share__join" id="shareJoinForm"><label class="field__label" for="shareCodeInput">Their code</label>
           <div class="share__joinrow"><input class="input" id="shareCodeInput" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="ABCDE-12345" aria-describedby="shareMsg"><button type="button" class="btn btn--primary" data-action="share-join-go">Join</button></div></div>`
@@ -86,7 +86,7 @@ export function initSharing(DM) {
     const c = Account.circle; const waiting = c && c.members.length < 2;
     const yes = await confirmDialog(waiting
       ? { title: 'Cancel sharing?', message: 'The code will stop working.', okLabel: 'Cancel sharing' }
-      : { title: 'Stop sharing?', message: 'You’ll keep everything you added, and get a copy of the items your partner added. They keep their own items. You’ll no longer see each other’s changes.', okLabel: 'Stop sharing' });
+      : { title: 'Stop sharing?', message: 'You’ll keep everything you added, and get a copy of the items your partner added. They keep their own items. Events and bills you shared go back to being private to whoever added them. You’ll no longer see each other’s changes.', okLabel: 'Stop sharing' });
     if (!yes || busy) return;
     busy = true;
     const r = await rpc('circle_leave');

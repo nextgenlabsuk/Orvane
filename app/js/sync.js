@@ -29,7 +29,7 @@ export function createSync({ client, user, DM }) {
   let stopped = false, running = null, rerun = false, pushTimer = null, pollTimer = null, retryTimer = null, retryMs = 0;
   let unsub = null;
   const quarantined = [];
-  const SHARED_COLS = ['shopping', 'household'];   // collections whose rows can be shared with my partner
+  const SHARED_COLS = ['shopping', 'household', 'reminders'];   // collections whose rows can be shared with my partner
   /** What I may change on a row my partner owns (never who owns it, which circle it is in, or when it was created). */
   const foreignPatch = (col, it) => {
     const r = toRow(col, it, user.id, {});
@@ -37,6 +37,7 @@ export function createSync({ client, user, DM }) {
     return r;
   };
   let circleId = null;                  // the sharing circle this person is in (null = not sharing)
+  let eventsBills = false;              // the database can share single events and bills (migration 022)
 
   const cursors = () => { try { return JSON.parse(LS.get(cursorKey) || '{}'); } catch (_) { return {}; } };
   const saveCursors = (c) => LS.set(cursorKey, JSON.stringify(c));
@@ -54,10 +55,11 @@ export function createSync({ client, user, DM }) {
     const data = r && !r.error ? r.data : null;
     const id = data && data.circle_id ? data.circle_id : null;
     circleId = id;
+    eventsBills = !!(data && data.events_bills);
     const members = id && Array.isArray(data.members) ? data.members.map((m) => ({ id: m.user_id, name: String(m.name || ''), me: !!m.me })) : [];
     const prev = Account.circle;
-    const next = id ? { id, members, inviteExpiresAt: data.invite_expires_at || '' } : null;
-    const same = (a, b) => JSON.stringify(a ? { id: a.id, members: a.members } : null) === JSON.stringify(b ? { id: b.id, members: b.members } : null);
+    const next = id ? { id, members, inviteExpiresAt: data.invite_expires_at || '', eventsBills } : null;
+    const same = (a, b) => JSON.stringify(a ? { id: a.id, members: a.members, e: !!a.eventsBills } : null) === JSON.stringify(b ? { id: b.id, members: b.members, e: !!b.eventsBills } : null);
     if (!same(prev, next)) Account.set({ circle: next });      // (only who is in the circle counts as a change, so a redraw can never feed itself)
     // The other person's items are only kept on this device while we are in the same circle.
     for (const col of SHARED_COLS) {
@@ -65,6 +67,33 @@ export function createSync({ client, user, DM }) {
       if (stale.length) Store.applyRemote(stale.map((i) => ({ col, id: i.id, remove: true })));
     }
     return id;
+  }
+
+  /** A partner can stop sharing one event or bill. It then simply disappears from what I am allowed to see, so no change ever
+   *  arrives for it: ask which shared rows are still visible and drop the copies that are not. (Only when a lookup succeeds.) */
+  async function dropUnsharedForeign() {
+    if (!circleId) return;
+    const lookups = [
+      ['reminders', ['appointments', 'reminders'], () => true, null],
+      ['household', ['household_info'], (i) => i.kind === 'amount', 'amount'],
+    ];
+    for (const [col, tables, pick, category] of lookups) {
+      const mine = (Store.state[col] || []).filter((i) => isForeign(i, user.id) && i.circleId === circleId && pick(i));
+      if (!mine.length) continue;
+      const visible = new Set();
+      for (const tbl of tables) {
+        for (let from = 0; ; from += 1000) {
+          let q = client.from(tbl).select('id').eq('circle_id', circleId).neq('user_id', user.id).is('deleted_at', null).range(from, from + 999);
+          if (category) q = q.eq('category', category);
+          const { data, error } = await q;
+          if (error) { if (isNetworkError(error)) throw error; return; }
+          data.forEach((r) => visible.add(r.id));
+          if (data.length < 1000) break;
+        }
+      }
+      const gone = mine.filter((i) => !visible.has(i.id));
+      if (gone.length) Store.applyRemote(gone.map((i) => ({ col, id: i.id, remove: true })));
+    }
   }
 
   /* ------------------------------ pull ------------------------------ */
@@ -212,7 +241,7 @@ export function createSync({ client, user, DM }) {
         const item = st[col].find((x) => x.id === id);
         if (!item) { mark(col, [id]); continue; }       // deleted meanwhile; tombstone covers it
         const tbl = tableFor(col, item);
-        if (col === 'reminders' && item.tbl && item.tbl !== tbl) moves.push({ id, from: item.tbl, updatedAt: item.updatedAt });
+        if (col === 'reminders' && item.tbl && item.tbl !== tbl && !isForeign(item, user.id)) moves.push({ id, from: item.tbl, updatedAt: item.updatedAt });
         const key = `${col}|${tbl}`;
         if (!groups.has(key)) groups.set(key, { col, tbl, items: [] });
         groups.get(key).items.push(item);
@@ -235,7 +264,7 @@ export function createSync({ client, user, DM }) {
         }
       }
       for (const part of chunk(items, 100)) {
-        const rows = part.map((it) => toRow(col, it, user.id, { circleId }));
+        const rows = part.map((it) => toRow(col, it, user.id, { circleId, eventsBills }));
         const res = col === 'notifications'
           ? await upsertSafely(tbl, rows, 'user_id,dedupe_key', { ignoreDuplicates: true })
           : await upsertSafely(tbl, rows, 'user_id,id');
@@ -300,6 +329,7 @@ export function createSync({ client, user, DM }) {
       await refreshCircle();
       await push();
       await pull();
+      await dropUnsharedForeign();
       await push();                       // anything the pull marked (e.g. merged read state)
       retryMs = 0;
       setState(quarantined.length ? 'error' : 'synced', quarantined.length ? `${quarantined.length} item(s) couldn't be saved to your account.` : '');

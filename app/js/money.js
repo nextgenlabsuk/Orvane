@@ -5,7 +5,9 @@
    ========================================================================== */
 import { inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInMonth, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, dueLabel, formatPence, monthSummary, monthTitle, parseAmount, penceToInput, shiftMonth, spendInMonth } from './money-logic.js';
 
+import { makeSharedDot } from './shared-dot.js';
 export function initMoney(DM) {
+  const sharedDot = makeSharedDot(DM);
   const { Store, UI, Modal, Entitlements } = DM;
   const { $, esc, icon, todayStr } = DM.helpers;
   const form = $('#mnForm');
@@ -22,7 +24,7 @@ export function initMoney(DM) {
     return `<li class="mn-row mn-row--${st}" data-id="${esc(b.id)}">
       <button type="button" class="check${b.done ? ' is-on' : ''}" role="checkbox" aria-checked="${!!b.done}" data-action="toggle-reminder" aria-label="${b.done ? 'Mark as not paid' : 'Mark as paid'}: ${esc(b.title)}">${icon('check')}</button>
       <button type="button" class="mn-row__main" data-action="edit-reminder" aria-label="Edit ${esc(b.title)}">
-        <span class="mn-row__title">${esc(b.title)}</span>
+        <span class="mn-row__title">${esc(b.title)}${sharedDot(b)}</span>
         <span class="mn-row__meta">${b.done ? `Paid · was due ${esc(niceDate(b.date))}` : `${esc(dueLabel(b.date, today))} · ${esc(niceDate(b.date))}`}</span>
       </button>
       <button type="button" class="mn-amt${a ? '' : ' mn-amt--add'}" data-action="mn-amount" aria-label="${a ? `Amount ${formatPence(a.pence)}, tap to change` : `Add an amount for ${esc(b.title)}`}">${a ? esc(formatPence(a.pence)) : '+ Amount'}</button>

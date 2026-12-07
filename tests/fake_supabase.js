@@ -24,6 +24,9 @@ window.makeFakeBackend = () => {
       select() { if (this.op === 'select') this.op = 'select'; return this; }
       order(c, o) { this.ord = [c, o.ascending !== false]; return this; }
       limit(n) { this.lim = n; return this; }
+      neq(c, v) { this.filters.push((r) => r[c] !== v); return this; }
+      is(c, v) { this.filters.push((r) => (v === null ? r[c] == null : r[c] === v)); return this; }
+      range(a, b) { this.from = a; this.lim = b - a + 1; return this; }
       gt(c, v) { this.filters.push((r) => r[c] > v); return this; }
       eq(c, v) { this.filters.push((r) => r[c] === v); return this; }
       in(c, vs) { this.filters.push((r) => vs.includes(r[c])); return this; }
@@ -38,18 +41,20 @@ window.makeFakeBackend = () => {
         if (be.failTable === this.t && this.op !== 'select') return { data: null, error: { message: 'simulated server error', code: '500' } };
         const store = tables[this.t] || settings[this.t];
         if (!store) return { data: null, error: { message: 'no such table ' + this.t } };
-        const own = (r) => ((this.t === 'shopping_items' || (this.t === 'household_info' && ['note', 'date', 'chore'].includes(r.category))) && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
+        const own = (r) => ((this.t === 'shopping_items' || (this.t === 'household_info' && (['note', 'date', 'chore'].includes(r.category) || (be.eventsBills && r.category === 'amount'))) || (be.eventsBills && (this.t === 'appointments' || this.t === 'reminders'))) && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
         if (this.op === 'select') {
           let rows = store.filter(own).filter((r) => this.filters.every((f) => f(r)));
           if (this.ord) rows = rows.slice().sort((a, b) => (a[this.ord[0]] < b[this.ord[0]] ? -1 : 1) * (this.ord[1] ? 1 : -1));
-          rows = rows.slice(0, this.lim).map((r) => ({ ...r }));
+          rows = rows.slice(this.from || 0, (this.from || 0) + this.lim).map((r) => ({ ...r }));
           return this.single ? { data: rows[0] || null, error: null } : { data: rows, error: null };
         }
+        const derive = () => { if (be.eventsBills) tables.household_info.forEach((h) => { if (h.category === 'amount') { const b = tables.reminders.find((r) => r.id === h.label && r.category === 'bill' && !r.deleted_at); const want = b && b.circle_id && circles.members.some((m) => m.cid === b.circle_id && m.uid === uid) ? b.circle_id : (b && b.circle_id && h.user_id !== uid ? b.circle_id : null); if (h.circle_id !== want) { h.circle_id = want; h.synced_at = stamp(); } } }); };
         if (this.op === 'update') {
           store.filter(own).filter((r) => this.filters.every((f) => f(r))).forEach((r) => {
             if (tables[this.t] && this.patch.updated_at && r.updated_at && this.patch.updated_at < r.updated_at) return;       // stale-write trigger
             Object.assign(r, this.patch); if ('synced_at' in r) r.synced_at = stamp();
           });
+          derive();
           return { data: null, error: null };
         }
         if (this.op === 'delete') {
@@ -64,10 +69,12 @@ window.makeFakeBackend = () => {
               if (store.some((r) => r.user_id === uid && (r.id === row.id || r.dedupe_key === row.dedupe_key))) continue;   // ON CONFLICT DO NOTHING
               store.push({ ...row }); continue;
             }
+            if (!be.eventsBills && 'circle_id' in row && (this.t === 'appointments' || this.t === 'reminders')) return { data: null, error: { message: 'column circle_id does not exist', code: '42703' } };
             const ex = store.find((r) => r.user_id === uid && r.id === row.id);
             if (ex) { if (row.updated_at < ex.updated_at) continue; Object.assign(ex, row, { synced_at: stamp() }); }
             else store.push({ ...row, synced_at: stamp() });
           }
+          derive();
           return { data: null, error: null };
         }
         return { data: null, error: { message: 'unsupported' } };
@@ -79,7 +86,7 @@ window.makeFakeBackend = () => {
       if (be.noCircles) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + name } };
       const cid = myCircle();
       const names = (c) => circles.members.filter((m) => m.cid === c).map((m) => ({ user_id: m.uid, name: (settings.profiles.find((p) => p.id === m.uid) || {}).display_name || 'Your partner', me: m.uid === uid }));
-      if (name === 'circle_status') return { data: cid ? { circle_id: cid, members: names(cid), invite_expires_at: Object.values(circles.invites).find((i) => i.cid === cid) ? new Date(Date.now() + 36e5).toISOString() : null } : { circle_id: null, members: [] }, error: null };
+      if (name === 'circle_status') return { data: cid ? { events_bills: !!be.eventsBills, circle_id: cid, members: names(cid), invite_expires_at: Object.values(circles.invites).find((i) => i.cid === cid) ? new Date(Date.now() + 36e5).toISOString() : null } : { circle_id: null, members: [], events_bills: !!be.eventsBills }, error: null };
       if (name === 'circle_create_invite') {
         let c = cid; if (!c) { c = 'circle-' + (++circles.seq); circles.members.push({ cid: c, uid }); }
         if (circles.members.filter((m) => m.cid === c).length >= 2) return { data: { ok: false, error: 'circle_full' }, error: null };
@@ -104,6 +111,7 @@ window.makeFakeBackend = () => {
           tables[t].filter((r) => r.circle_id === cid && r.user_id !== uid && !r.deleted_at && (t === 'shopping_items' || ['note', 'date', 'chore'].includes(r.category))).forEach((r) => tables[t].push({ ...r, user_id: uid, id: 'copy-' + r.id, circle_id: null, synced_at: stamp() }));
           tables[t].forEach((r) => { if (r.circle_id === cid) { r.circle_id = null; r.synced_at = stamp(); } });
         });
+        ['appointments', 'reminders', 'household_info'].forEach((t) => tables[t].forEach((r) => { if (r.circle_id === cid) { r.circle_id = null; r.synced_at = stamp(); } }));
         circles.members = circles.members.filter((m) => m.cid !== cid); Object.keys(circles.invites).forEach((k) => { if (circles.invites[k].cid === cid) delete circles.invites[k]; });
         return { data: { ok: true }, error: null };
       }
