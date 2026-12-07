@@ -1,4 +1,4 @@
-/* DAYMATE — Part 2 entry point. Waits for the core app, then starts each feature module. */
+/* Orvane — Part 2 entry point. Waits for the core app, then starts each feature module. */
 import { initAuth } from './auth.js';
 import { initMemory } from './memory.js';
 import { initNotifications } from './notifications.js';

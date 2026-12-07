@@ -87,7 +87,7 @@ window.makeFakeBackend = () => {
       if (be.noCircles) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + name } };
       const cid = myCircle();
       const names = (c) => circles.members.filter((m) => m.cid === c).map((m) => ({ user_id: m.uid, name: (settings.profiles.find((p) => p.id === m.uid) || {}).display_name || 'Your partner', me: m.uid === uid }));
-      if (name === 'circle_status') return { data: cid ? { events_bills: !!be.eventsBills, income_share: !!be.incomeShare, circle_id: cid, members: names(cid), invite_expires_at: Object.values(circles.invites).find((i) => i.cid === cid) ? new Date(Date.now() + 36e5).toISOString() : null } : { circle_id: null, members: [], events_bills: !!be.eventsBills, income_share: !!be.incomeShare }, error: null };
+      if (name === 'circle_status') return { data: cid ? { events_bills: !!be.eventsBills, income_share: !!be.incomeShare, partner_premium: !!be.partnerPremium, circle_id: cid, members: names(cid), invite_expires_at: Object.values(circles.invites).find((i) => i.cid === cid) ? new Date(Date.now() + 36e5).toISOString() : null } : { circle_id: null, members: [], events_bills: !!be.eventsBills, income_share: !!be.incomeShare }, error: null };
       if (name === 'circle_create_invite') {
         let c = cid; if (!c) { c = 'circle-' + (++circles.seq); circles.members.push({ cid: c, uid }); }
         if (circles.members.filter((m) => m.cid === c).length >= 2) return { data: { ok: false, error: 'circle_full' }, error: null };

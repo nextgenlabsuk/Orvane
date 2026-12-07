@@ -36,6 +36,10 @@ export function purchaseMode() {
 export function describePlan(account, now = new Date()) {
   const e = account.entitlement;
   const premium = account.getPlan() === 'premium';
+  if (premium && account.sharedPremium && account.sharedPremium()) {     // Premium that comes from my sharing partner
+    const other = ((account.circle && account.circle.members) || []).find((m) => !m.me);
+    return { premium: true, lifetime: false, shared: true, line: `Premium through ${(other && other.name) || 'your partner'}'s plan`, canManage: false };
+  }
   if (!premium) {
     const lapsed = !!e && e.source !== 'lifetime' && !!e.currentPeriodEnd && (e.plan === 'premium' || (e.source === 'revenuecat' && e.status === 'canceled'));   // only if there really was a subscription
     return { premium: false, lifetime: false, line: lapsed ? 'Your Premium has ended — you’re back on the Free plan. Your data is all still here.' : 'You’re on the Free plan', canManage: false };

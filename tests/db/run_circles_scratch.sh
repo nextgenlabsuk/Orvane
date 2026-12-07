@@ -16,7 +16,10 @@ $P -d $DB -c "do \$\$ begin
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   create extension if not exists pgcrypto;" >/dev/null 2>&1
-for f in 001_daymate_part2 010_shopping_category_quantity 018_revoke_unneeded_privileges 020_circles 021_circles_household 022_circles_events_bills 023_circles_income; do $P -d $DB -f supabase/migrations/$f.sql >/dev/null 2>&1 || { echo "migration $f failed"; exit 1; }; done
+$P -d $DB -f supabase/migrations/001_daymate_part2.sql >/dev/null 2>&1 || { echo 'migration 001 failed'; exit 1; }
+# 006 ends with a one-off grant for real accounts that do not exist in a scratch database; everything before that point is what the test needs.
+psql -q -X -d $DB -f supabase/migrations/006_premium.sql >/dev/null 2>&1 || true
+for f in 010_shopping_category_quantity 018_revoke_unneeded_privileges 020_circles 021_circles_household 022_circles_events_bills 023_circles_income 024_circles_premium; do $P -d $DB -f supabase/migrations/$f.sql >/dev/null 2>&1 || { echo "migration $f failed"; exit 1; }; done
 OUT=$($P -d $DB -f tests/db/circles_scratch.sql 2>&1) || { echo "$OUT" | grep -E "ERROR|FAIL" ; echo "DATABASE CHECKS FAILED"; exit 1; }
 echo "$OUT" | grep -c "ok   -" | sed 's/^/checks passed: /'
 echo "$OUT" | grep "ALL CIRCLE"
@@ -29,3 +32,6 @@ echo "$OUT3" | grep "ALL EVENTS"
 OUT4=$($P -d $DB -f tests/db/income_scratch.sql 2>&1) || { echo "$OUT4" | grep -E "ERROR|FAIL" ; echo "INCOME DATABASE CHECKS FAILED"; exit 1; }
 echo "$OUT4" | grep -c "ok   -" | sed 's/^/income checks passed: /'
 echo "$OUT4" | grep "ALL INCOME"
+OUT5=$($P -d $DB -f tests/db/premium_scratch.sql 2>&1) || { echo "$OUT5" | grep -E "ERROR|FAIL" ; echo "PREMIUM DATABASE CHECKS FAILED"; exit 1; }
+echo "$OUT5" | grep -c "ok   -" | sed 's/^/premium checks passed: /'
+echo "$OUT5" | grep "ALL PREMIUM"

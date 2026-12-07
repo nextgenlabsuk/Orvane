@@ -1,4 +1,4 @@
-# DAYMATE
+# Orvane
 
 **Your Life, Better Organised.** — Less forgetting. Less stress. More time for life.
 
@@ -37,7 +37,7 @@ app/                The installed app (start_url and scope are /app/)
   index.html          App shell, log-in gate, sheets and markup
   styles.css          Design system and layout
   app.js              Core: Config · Utils · Store · Entitlements · UI · Renderers · Flows · Router
-  js/                 ES modules (plug in through window.DAYMATE)
+  js/                 ES modules (plug in through window.Orvane)
     config.js           Public settings (Supabase URL + anon key, VAPID key, requireLogin)
     supabase.js · auth.js · sync.js · migration.js · mapping.js · schedule.js
     notifications.js · push.js · memory.js · billing.js · ads.js · assistant.js …

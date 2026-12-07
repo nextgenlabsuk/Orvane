@@ -19,9 +19,6 @@ const ok = (name, cond, detail = '') => results.push([name, !!cond, detail]);
 /** Files that live in app/ on purpose but are not needed offline. Each needs a reason. */
 export const NOT_PRECACHED = {
   'service-worker.js': 'the worker itself is never cached',
-  'assets/brand/daymate-emblem.svg': 'old DAYMATE brand file, kept for the public landing page',
-  'assets/brand/daymate-logo-dark.svg': 'old DAYMATE brand file, kept for the public landing page',
-  'assets/brand/daymate-logo-light.svg': 'old DAYMATE brand file, kept for the public landing page',
   'assets/brand/orvane-emblem.svg': 'brand artwork, not referenced by the app',
   'icons/favicon-16.png': 'extra favicon size, not referenced by the app',
   'icons/favicon-48.png': 'extra favicon size, not referenced by the app',

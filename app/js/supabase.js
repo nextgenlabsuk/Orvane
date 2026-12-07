@@ -41,7 +41,7 @@ export function getClient() {
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,
-          // PKCE puts the code in the query string, so it can't clash with DAYMATE's #/hash routes.
+          // PKCE puts the code in the query string, so it can't clash with Orvane's #/hash routes.
           flowType: 'pkce',
           storageKey: 'daymate:auth',
         },

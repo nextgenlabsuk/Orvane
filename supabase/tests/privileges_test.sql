@@ -1,5 +1,5 @@
 -- ==========================================================================
--- DAYMATE — table privilege tests (migration 018). Scratch Postgres only; run AFTER all migrations.
+-- Orvane — table privilege tests (migration 018). Scratch Postgres only; run AFTER all migrations.
 -- Proves: signed-in users lost TRUNCATE / REFERENCES / TRIGGER, but every normal app operation still works,
 -- the service role (Edge Functions) is unaffected, and entitlements stay read-only for users.
 -- Usage:  psql -v ON_ERROR_STOP=1 -f privileges_test.sql

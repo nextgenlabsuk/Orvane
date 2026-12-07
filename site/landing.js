@@ -1,4 +1,4 @@
-/* DAYMATE landing page: menu, install tabs, gentle reveal. No libraries, no tracking, no cookies. */
+/* Orvane landing page: menu, install tabs, gentle reveal. No libraries, no tracking, no cookies. */
 (function () {
   'use strict';
   var d = document;

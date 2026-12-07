@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.31.0',
+    version: '0.32.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -172,7 +172,7 @@
   const CATEGORY_KEYS = CATEGORIES.map((c) => c.key);
   const REPEATS = ['', 'daily', 'weekly', 'monthly', 'yearly'];
 
-  /** DAYMATE Memory categories (keys match the database check constraint). */
+  /** Orvane Memory categories (keys match the database check constraint). */
   const MEMORY_CATEGORIES = [
     { key: 'personal_preferences', label: 'Personal preferences',  icon: 'user',     hint: 'How you like things done.' },
     { key: 'daily_routines',       label: 'Daily routines',        icon: 'clock',    hint: 'Habits and regular times.' },
@@ -724,13 +724,17 @@
     },
     /** Upgrade adverts show ONLY for a confirmed free plan, never while loading and never for Premium. */
     showUpsell() { return this.planKnown() && this.getPlan() === 'free'; },
-    getPlan() {
+    /** The plan from this person's OWN entitlement only. */
+    ownPlan() {
       const e = this.entitlement;
       if (!this.user || !e) return 'free';
       const live = e.plan === 'premium' && (e.source === 'lifetime'
         || (['active', 'trialing'].includes(e.status) && (!e.currentPeriodEnd || new Date(e.currentPeriodEnd) > new Date())));
       return live ? 'premium' : 'free';
     },
+    /** Premium that comes from my sharing partner's own Premium (the server decides the same way). */
+    sharedPremium() { return !!(this.user && this.circle && this.circle.partnerPremium && this.ownPlan() !== 'premium'); },
+    getPlan() { return this.ownPlan() === 'premium' || this.sharedPremium() ? 'premium' : 'free'; },
     planLabel() { return this.getPlan() === 'premium' ? 'Premium' : 'Free plan'; },
     /** Modules call this when account/sync info changes; it refreshes the UI. */
     set(patch) { Object.assign(this, patch); if (typeof renderAll === 'function' && ui.ready) renderAll(); },
