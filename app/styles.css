@@ -1937,9 +1937,22 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-sum .fine { margin-top: 12px; }
 .mn-actions { margin-top: 16px; display: flex; }
 .mn-actions .btn { flex: 1; }
-.mn-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 14px; min-height: 64px; border-radius: 16px; background: var(--inset); border: 1px solid var(--line); }
+.mn-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px 8px 12px; min-height: 64px; border-radius: 16px; background: var(--inset); border: 1px solid var(--line); }
 .mn-row--overdue { border-color: rgba(255, 107, 134, 0.5); }
 .mn-row--paid { opacity: 0.72; }
+/* Paid toggle on a bill: a labelled chip, so it's clear what the tap does */
+.mn-paid { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: transform .12s var(--ease, ease), background .15s; }
+.mn-paid::after { content: ""; position: absolute; inset: -8px; }
+.mn-paid .icon { width: 14px; height: 14px; stroke-width: 3; }
+.mn-paid:active { transform: scale(0.92); }
+.mn-paid.is-on { color: var(--green-text); background: rgba(79, 214, 160, 0.14); border-color: rgba(79, 214, 160, 0.45); }
+.mn-sec .section__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mn-nudge { margin-bottom: 12px; padding: 16px; }
+.mn-nudge p { margin: 0 0 12px; }
+.mn-pdrow { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--inset); color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.mn-pdrow .icon { width: 18px; height: 18px; flex: none; }
+.mn-pdrow span { flex: 1; min-width: 0; }
+.mn-pdrow em { font-style: normal; font-weight: 650; color: var(--blue-400, #7fb2ff); }
 .mn-row__main { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; cursor: pointer; }
 .mn-row__title { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mn-row__meta { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }

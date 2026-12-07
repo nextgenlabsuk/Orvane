@@ -56,7 +56,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('amount updated in place (still one record)', await page.evaluate(() => { const a = DAYMATE.Store.state.household.filter((h) => h.kind === 'amount'); return a.length === 1 && a[0].pence === 9900; }));
 
   // paid
-  await page.click('.mn-row:has-text("Energy") [data-action="toggle-reminder"]'); await page.waitForTimeout(500);
+  await page.click('.mn-row:has-text("Energy") [data-action="mn-paid"]'); await page.waitForTimeout(500);
   ok('ticking a bill moves it to Paid recently', /Paid recently/.test(await page.textContent('#view-money')) && /Paid so far[\s\S]*£99\.00/.test(await page.textContent('.mn-sum')), await page.textContent('.mn-sum'));
   await page.click('.mn-row:has-text("Energy") [data-action="mn-amount"]'); await page.waitForSelector('#m-money.is-open');
   await page.click('#mnClear'); await page.waitForTimeout(300);

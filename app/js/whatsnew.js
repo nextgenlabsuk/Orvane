@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.34.0', title: 'Paid bills and payday months', lines: ['Bills now have a clear Paid button, and you can mark every overdue bill as paid in one tap.', 'Paid monthly? Set your payday in Money and each month runs payday to payday, like 14 Dec to 13 Jan.'] },
   { v: '0.33.0', title: 'A yearly Premium plan', lines: ['Premium is now £2.99 a month or £24.99 a year, and the yearly plan starts with 7 days free.', 'Bought on the web? Manage subscription now opens a page where you can cancel straight away.', 'Clearer privacy policy and terms.'] },
   { v: '0.32.1', title: 'Back up your data', lines: ['Without an account, Home now reminds you your data is only on this phone, with a one-tap way to sign up.'] },
   { v: '0.32.0', title: 'One Premium for you both', lines: ['If either of you has Premium, you both get it while you are connected.', 'Orvane is now the name everywhere, including the website and legal pages.'] },
