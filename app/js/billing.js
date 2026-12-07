@@ -12,7 +12,21 @@
 import { CONFIG } from './config.js';
 import { session } from './session.js';
 
-export const PRICE_LABEL = '£2.99';
+export const PRICE_LABEL = '£2.99';          // monthly
+export const ANNUAL_PRICE_LABEL = '£24.99';  // yearly (about 30% less than 12 × £2.99)
+export const TRIAL_DAYS = 7;                 // free trial on the yearly plan only (set up in RevenueCat/Stripe)
+/** The two plans the paywall offers. Pure, so it is unit-tested. */
+export const PLANS = {
+  annual: { id: 'annual', label: 'Yearly', price: ANNUAL_PRICE_LABEL, per: 'year', note: `${TRIAL_DAYS}-day free trial · save 30%`, cta: `Start ${TRIAL_DAYS}-day free trial` },
+  monthly: { id: 'monthly', label: 'Monthly', price: PRICE_LABEL, per: 'month', note: 'Cancel any time', cta: `Upgrade — ${PRICE_LABEL}/month` },
+};
+/** Pick the RevenueCat package for a plan from an offering (web or native SDK shape). */
+export function pickPackage(off, plan) {
+  if (!off) return null;
+  const all = off.availablePackages || [];
+  const type = plan === 'annual' ? /annual/i : /monthly/i;
+  return off[plan] || all.find((p) => type.test(String(p.packageType || '')) || type.test(String(p.identifier || p.id || ''))) || null;
+}
 
 const RC = () => CONFIG.revenuecat || {};
 const nativePlugin = () => {
@@ -60,25 +74,30 @@ export function manageUrl(store) {
 }
 
 const BENEFITS = [
-  { icon: 'shield', title: 'No adverts, anywhere', text: 'Premium removes every advert from Orvane.', live: true },
-  { icon: 'sparkles', title: 'Advanced AI assistant', text: 'Ten times the daily messages, and it can see 30 days of your plans instead of 7.', live: true },
-  { icon: 'bell', title: 'Enhanced reminders', text: 'Be reminded more than once — up to four times before something is due.', live: true },
-  { icon: 'sparkles', title: 'Long-term AI memory', text: 'Orvane suggests things worth remembering, for you to approve.', live: false },
-  { icon: 'clock', title: 'Advanced scheduling', text: 'A suggested plan for your day, built around your commitments.', live: false },
-  { icon: 'calendar-check', title: 'Morning briefings', text: 'A daily summary of your day, sent to your phone.', live: false },
+  { key: 'partner', icon: 'heart', title: 'One plan covers you both', text: 'Connect with your partner and they get Premium too, at no extra cost.', live: true },
+  { key: 'budgeting', icon: 'chart', title: 'Budget', text: 'A monthly limit per category, and spending you log in two taps, so you see what is really left.', live: true },
+  { key: 'plan-my-week', icon: 'calendar-check', title: 'Plan my week', text: 'Orvane AI looks over your week, spots clashes and suggests where tasks could go.', live: true },
+  { key: 'ad-free', icon: 'shield', title: 'No adverts, anywhere', text: 'Premium removes every advert from Orvane.', live: true },
+  { key: 'ai-messages', icon: 'sparkles', title: 'A more generous AI assistant', text: '15 messages a day instead of 5, and it can see 30 days of your plans instead of 7.', live: true },
+  { key: 'smart-reminders', icon: 'bell', title: 'Enhanced reminders', text: 'Be reminded more than once — up to four times before something is due.', live: true },
+  { key: 'ai-memory', icon: 'sparkles', title: 'Long-term AI memory', text: 'Orvane suggests things worth remembering, for you to approve.', live: false },
+  { key: 'morning-briefing', icon: 'clock', title: 'Morning briefings', text: 'A daily summary of your day, sent to your phone.', live: false },
 ];
 const COMPARE = [
+  ['Covers your partner', '—', 'Yes'],
+  ['Budget', '—', 'Yes'],
+  ['Plan my week', '—', 'Yes'],
   ['Adverts', 'Yes', 'None'],
   ['AI messages per day', '5', '15'],
   ['AI sees your plans', '7 days', '30 days'],
   ['Reminder times', 'One', 'Up to four'],
-  ['Tasks, planner, reminders', 'Included', 'Included'],
+  ['Tasks, planner, shopping, household', 'Included', 'Included'],
 ];
 
 export function initBilling(DM) {
   const { Account, UI, Modal, helpers } = DM;
   const { esc, icon } = helpers;
-  const st = { busy: false, note: '', sdk: null, sdkUser: '', offering: null };
+  const st = { busy: false, note: '', sdk: null, sdkUser: '', offering: null, plan: 'annual' };
 
   /* ---------------- server round-trips ---------------- */
   async function pullPlan() {
@@ -148,13 +167,13 @@ export function initBilling(DM) {
         const p = await webSdk();
         const offerings = await p.getOfferings();
         const off = (RC().offeringId && offerings.all && offerings.all[RC().offeringId]) || offerings.current;
-        const pkg = off && off.availablePackages && (off.monthly || off.availablePackages[0]);
+        const pkg = pickPackage(off, st.plan);
         if (!pkg) throw new Error('no_package');
         await p.purchase({ rcPackage: pkg });
       } else {
         const P = await nativeSdk();
         const { current } = await P.getOfferings();
-        const pkg = current && current.availablePackages && (current.monthly || current.availablePackages[0]);
+        const pkg = pickPackage(current, st.plan);
         if (!pkg) throw new Error('no_package');
         await P.purchasePackage({ aPackage: pkg });
       }
@@ -165,7 +184,7 @@ export function initBilling(DM) {
       else say('Your purchase went through but hasn’t been confirmed yet. It will show here shortly — or tap Restore purchases.');
     } catch (err) {
       const cancelled = err && (err.errorCode === 1 || err.userCancelled === true || /cancel/i.test(String(err.message || '')));
-      const why = err && err.message === 'no_package' ? 'No web subscription is set up in RevenueCat yet (the offering has no web product).'
+      const why = err && err.message === 'no_package' ? `The ${st.plan === 'annual' ? 'yearly' : 'monthly'} plan isn’t set up in RevenueCat yet. Try the other plan.`
         : err && err.message === 'sdk_load' ? 'The payment library couldn’t load. Check your connection and try again.'
           : '';
       const code = err && (err.errorCode != null ? `code ${err.errorCode}` : '') + (err && err.underlyingErrorMessage ? ` ${String(err.underlyingErrorMessage).slice(0, 80)}` : '');
@@ -188,11 +207,20 @@ export function initBilling(DM) {
     finally { st.busy = false; render(); }
   }
 
-  function manage() {
+  async function manage() {
     const url = manageUrl(Account.entitlement && Account.entitlement.store);
-    if (url) window.open(url, '_blank', 'noopener');
-    else say('Manage or cancel from the email receipt we sent you, or contact support from the privacy page.');
+    if (url) return void window.open(url, '_blank', 'noopener');
+    // Web purchases: RevenueCat gives each customer a page to cancel or change their plan.
+    const fallback = `You can cancel from the email receipt for your purchase, or email ${CONFIG.contactEmail || 'support'} and we’ll do it for you.`;
+    if (purchaseMode() !== 'web' || !session.user) return say(fallback);
+    try {
+      const p = await webSdk();
+      const info = await p.getCustomerInfo();
+      if (info && info.managementURL) window.open(info.managementURL, '_blank', 'noopener');
+      else say(fallback);
+    } catch (_) { say(fallback); }
   }
+  function choosePlan(el) { const v = el && el.dataset && el.dataset.plan; if (PLANS[v] && !st.busy) { st.plan = v; st.note = ''; render(); } }
 
   /* ---------------- the Premium screen ---------------- */
   function render() {
@@ -208,15 +236,15 @@ export function initBilling(DM) {
       <div class="phero">
         <span class="phero__badge">${icon('sparkles')}</span>
         <h2 id="premiumTitle">Orvane Premium</h2>
-        ${info.premium ? '' : `<p class="pprice"><strong>${PRICE_LABEL}</strong> <span>/ month</span></p>`}
-        <p class="phero__lead">${info.premium ? 'Thank you for supporting Orvane. Everything below is switched on for you.' : 'Everything free stays free. Premium removes the adverts and gives Orvane a smarter, more generous assistant.'}</p>
+        ${info.premium ? '' : `<p class="pprice"><strong>${PRICE_LABEL}</strong> <span>/ month · or ${ANNUAL_PRICE_LABEL} / year</span></p>`}
+        <p class="phero__lead">${info.premium ? 'Thank you for supporting Orvane. Everything below is switched on for you.' : 'One plan covers you and your partner. Everything free stays free.'}</p>
         <p class="plan-pill"><span class="plan-pill__dot"></span>${esc(info.line)}</p>
       </div>
       <p class="padfree">${icon('shield')}<span><strong>Premium is completely ad-free.</strong> Free accounts see a small number of adverts.</span></p>
 
       <h3 class="psub">What you get</h3>
       <ul class="pfeats" id="premiumFeatures">
-        ${BENEFITS.map((b) => `<li class="pfeat" data-feature="${b.title === 'No adverts, anywhere' ? 'ad-free' : b.title === 'Advanced AI assistant' ? 'ai-assistant' : b.title === 'Enhanced reminders' ? 'smart-reminders' : b.title === 'Long-term AI memory' ? 'ai-memory' : b.title === 'Advanced scheduling' ? 'smart-scheduling' : 'morning-briefing'}">
+        ${BENEFITS.map((b) => `<li class="pfeat" data-feature="${b.key}">
           <span class="pfeat__icon">${icon(b.icon)}</span>
           <span class="pfeat__text"><strong>${esc(b.title)}</strong><small>${esc(b.text)}</small></span>
           ${b.live ? `<span class="pfeat__tag pfeat__tag--live">${info.premium ? 'On' : 'Included'}</span>` : '<span class="pfeat__tag">Coming soon</span>'}
@@ -232,7 +260,8 @@ export function initBilling(DM) {
       <p class="fine">Your tasks, reminders, memories and chats always stay yours. If Premium ends you go back to Free and keep all your saved data.</p>
       <div class="pterms">
         <h3 class="psub">Subscription terms</h3>
-        <p class="fine">${PRICE_LABEL} per month, charged to your Apple ID, Google Play account or card at confirmation. The subscription renews automatically each month unless you cancel at least 24 hours before the end of the current period. Cancel any time in your store’s subscription settings — you keep Premium until the period ends and aren’t charged again. Subscriptions are linked to your Orvane account, so sign in to restore them on a new device.</p>
+        <p class="fine">Monthly: ${PRICE_LABEL} a month. Yearly: ${TRIAL_DAYS} days free, then ${ANNUAL_PRICE_LABEL} a year; cancel before the trial ends and you pay nothing. Payment is charged to your Apple ID, Google Play account or card when you confirm (for the yearly plan, when the trial ends). Your subscription renews automatically at the same length unless you cancel at least 24 hours before the end of the current period. Cancel any time — you keep Premium until the period ends and aren’t charged again. Bought on the web? You can ask for a full refund within 14 days of your first payment, or of a yearly renewal. Subscriptions are linked to your Orvane account, so sign in to restore them on a new device.</p>
+        ${mode === 'web' ? '<p class="fine">Web checkout is for customers in the UK. Prices include any tax due.</p>' : ''}
         <p class="fine"><a href="../privacy.html">Privacy policy</a> · <a href="../terms.html">Terms of use</a></p>
       </div>`;
     scroll.scrollTop = top;
@@ -243,7 +272,14 @@ export function initBilling(DM) {
     else if (info.premium) main = `<button type="button" class="btn btn--gold" data-action="manage-subscription">Manage subscription</button>`;
     else if (!signedIn) main = `<button type="button" class="btn btn--gold" data-action="premium-signin">Sign in to upgrade</button>`;
     else if (mode === 'off') main = `<button type="button" class="btn btn--gold" disabled>Subscriptions open soon</button><p class="pnote">Purchases aren’t switched on in this version yet. Nothing will be charged.</p>`;
-    else main = `<button type="button" class="btn btn--gold" data-action="upgrade-premium" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Please wait…' : `Upgrade — ${PRICE_LABEL}/month`}</button>`;
+    else {
+      const plan = PLANS[st.plan] || PLANS.annual;
+      const pick = Object.values(PLANS).map((p) => `<button type="button" class="pplan${p.id === plan.id ? ' is-on' : ''}" role="radio" aria-checked="${p.id === plan.id}" data-action="choose-plan" data-plan="${p.id}" ${st.busy ? 'disabled' : ''}>
+          <span class="pplan__name">${esc(p.label)}</span><span class="pplan__price"><strong>${esc(p.price)}</strong> / ${p.per}</span><small>${esc(p.note)}</small></button>`).join('');
+      main = `<div class="pplans" role="radiogroup" aria-label="Choose a plan">${pick}</div>
+        <button type="button" class="btn btn--gold" data-action="upgrade-premium" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Please wait…' : esc(plan.cta)}</button>
+        ${plan.id === 'annual' ? `<p class="pnote pnote--fine">Free for ${TRIAL_DAYS} days, then ${ANNUAL_PRICE_LABEL} a year. Cancel before then and you won’t be charged.</p>` : ''}`;
+    }
     actions.innerHTML = `${note}${main}
       ${info.premium ? '' : `<button type="button" class="btn btn--ghost" data-action="restore-purchases" ${st.busy ? 'disabled' : ''}>Restore purchases</button>`}
       <button type="button" class="btn btn--ghost" data-action="close-modal">${info.premium ? 'Close' : 'Continue with Free'}</button>`;
@@ -254,6 +290,7 @@ export function initBilling(DM) {
     'upgrade-premium': upgrade,
     'restore-purchases': restore,
     'manage-subscription': manage,
+    'choose-plan': choosePlan,
     'premium-signin': goSignIn,
   });
   // After sign-in or a plan change, keep the screen current.
