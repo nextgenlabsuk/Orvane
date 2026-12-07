@@ -76,7 +76,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('A sees B\'s chore and the tick; never B\'s money', R.aSees.includes('chore:Hoover the stairs') && R.aSeesChoreDone === '2026-12-06' && R.aNoBenMoney, JSON.stringify([R.aSees, R.aSeesChoreDone]));
   ok('B removing A\'s note soft-deletes A\'s row (still A\'s)', JSON.stringify(R.noteRemoved) === JSON.stringify([[true, true]]), JSON.stringify(R.noteRemoved));
   ok('leaving: B keeps copies of the chores and their own money, loses the link', R.leave === true && R.bLeft.includes('chore:Take the bins out') && R.bLeft.includes('chore:Hoover the stairs') && R.bMoneyKept, JSON.stringify(R.bLeft));
-  ok('leaving: A keeps their own, no partner items left', R.aForeign === 0 && R.aLeft.includes('chore:Take the bins out') && R.aLeft.includes('chore:Hoover the stairs') === true, JSON.stringify([R.aLeft, R.aForeign]));
+  ok('leaving: A keeps their own, no partner items left', R.aForeign === 0 && R.aLeft.includes('chore:Take the bins out') && !R.aLeft.includes('chore:Hoover the stairs'), JSON.stringify([R.aLeft, R.aForeign]));
   ok('money rows were never shared at any point', R.moneyUntouched);
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close(); server.close(); process.exit(results.every(Boolean) ? 0 : 1);

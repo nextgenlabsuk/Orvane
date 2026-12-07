@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.29.1',
+    version: '0.29.2',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -449,6 +449,8 @@
           s.wellbeing.push(rec);
         });
       }
+      /* A shared item keeps its circle and its owner across a reload (otherwise a partner's item would look like mine). */
+      const shareBits = (x) => (x && typeof x.circleId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.circleId) ? { circleId: x.circleId, ...(typeof x.ownerId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.ownerId) ? { ownerId: x.ownerId } : {}) } : {});
       if (Array.isArray(raw.household)) {
         const every = ['', 'daily', 'weekly', 'fortnightly', 'monthly'];
         raw.household.forEach((h) => {
@@ -467,6 +469,7 @@
             rec.every = every.includes(h.every) ? h.every : '';
             rec.due = isValidDate(h.due) ? h.due : ''; rec.lastDone = isValidDate(h.lastDone) ? h.lastDone : ''; rec.done = h.done === true && !rec.every;
           }
+          Object.assign(rec, shareBits(h));
           s.household.push(rec);
         });
       }
@@ -476,7 +479,7 @@
           const name = cleanText(i.name, 80);
           if (!name) return;
           const category = SHOP_CAT_KEYS.includes(i.category) ? i.category : 'other';
-          s.shopping.push({ id: id(i.id), name, quantity: cleanText(i.quantity, 30), category, checked: i.checked === true, createdAt: stamp(i.createdAt), updatedAt: stamp(i.updatedAt) });
+          s.shopping.push({ id: id(i.id), name, quantity: cleanText(i.quantity, 30), category, checked: i.checked === true, createdAt: stamp(i.createdAt), updatedAt: stamp(i.updatedAt), ...shareBits(i) });
         });
       }
       if (Array.isArray(raw.shoplists)) {
