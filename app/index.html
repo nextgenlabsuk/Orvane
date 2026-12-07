@@ -191,6 +191,14 @@
           <div class="home-grid">
             <div class="col">
 
+              <!-- Signed out: your data is only on this phone -->
+              <button type="button" class="promo promo--save" id="homeSaveNudge" hidden data-action="open-auth" data-mode="signup">
+                <span class="promo__icon"><svg class="icon"><use href="#i-lock"/></svg></span>
+                <span class="promo__text"><strong>Your data is only on this phone</strong><small>Create a free account to back it up and use Orvane on any device.</small></span>
+                <svg class="icon promo__chev"><use href="#i-chevron"/></svg>
+              </button>
+              <button type="button" class="link-btn" id="homeSaveNudgeLater" hidden data-action="save-nudge-later">Remind me in a couple of days</button>
+
               <!-- Daily overview -->
               <section class="card overview" aria-label="Daily overview">
                 <div class="overview__top">

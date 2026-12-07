@@ -1,0 +1,30 @@
+// "Your data is only on this phone" card for signed-out users.   Run: node tests/save_nudge_test.js
+const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path');
+const ROOT = path.resolve(__dirname, '..', 'app');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
+const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : ' ' + d}`); };
+(async () => {
+  await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage(); const errors = [];
+  await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication/, (r) => r.abort());
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base); await page.waitForFunction(() => window.DAYMATE);
+  const vis = () => page.evaluate(() => { const c = document.getElementById('homeSaveNudge'), l = document.getElementById('homeSaveNudgeLater'); return [!c.hidden, !l.hidden].join(); });
+  await page.evaluate(() => { const { Store } = DAYMATE; Store.setSettings({ onboarded: true }); DAYMATE.Account.authResolved = true; DAYMATE.Account.user = null; try { localStorage.removeItem('daymate:saveNudgeSnooze'); } catch (_) {} });
+  await page.waitForTimeout(300);
+  ok('no data: card hidden', (await vis()) === 'false,false');
+  await page.evaluate(() => { DAYMATE.Store.add('shopping', { name: 'Milk', category: 'other', quantity: '', checked: false }); });
+  await page.waitForTimeout(400);
+  ok('signed out with data: card and later link shown', (await vis()) === 'true,true', await vis());
+  await page.evaluate(() => document.querySelector('[data-action="save-nudge-later"]').click()); await page.waitForTimeout(200);
+  ok('remind me later hides it', (await vis()) === 'false,false');
+  await page.evaluate(() => localStorage.setItem('daymate:saveNudgeSnooze', String(Date.now() - 3 * 24 * 3600 * 1000)));
+  await page.reload(); await page.waitForFunction(() => window.DAYMATE); await page.waitForTimeout(600);
+  await page.evaluate(() => { DAYMATE.Account.authResolved = true; });
+  await page.waitForTimeout(300);
+  ok('snooze older than two days: shown again', (await vis()) === 'true,true', await vis());
+  ok('no page errors', errors.length === 0, errors.join(' | '));
+  await browser.close(); server.close(); process.exit(results.every(Boolean) ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(1); });

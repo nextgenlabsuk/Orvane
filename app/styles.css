@@ -541,6 +541,11 @@ body.is-avatar-busy .acct-photo { opacity: 0.6; pointer-events: none; }
 .promo__text strong { display: block; font-size: 15.5px; }
 .promo__text small { display: block; margin-top: 1px; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 .promo__chev { color: var(--faint); width: 20px; height: 20px; }
+.promo--save { margin-top: 0; margin-bottom: 14px; border-color: rgba(var(--blue-rgb), 0.4); background: linear-gradient(120deg, rgba(var(--blue-rgb), 0.16), rgba(var(--blue-rgb), 0.05)); }
+.promo--save:hover { border-color: rgba(var(--blue-rgb), 0.65); }
+.promo--save .promo__icon { color: #fff; background: linear-gradient(145deg, var(--blue), rgba(var(--blue-rgb), 0.7)); box-shadow: 0 10px 22px -8px rgba(var(--blue-rgb), 0.8); }
+#homeSaveNudgeLater { display: block; margin: -6px 0 14px 4px; font-size: 12.5px; color: var(--muted); background: none; border: 0; padding: 2px 0; text-decoration: underline; }
+#homeSaveNudgeLater[hidden] { display: none; }
 
 /* 10. PREVIEW SCREENS ---------------------------------------------------- */
 .hero {

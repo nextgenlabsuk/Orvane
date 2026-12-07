@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.32.0',
+    version: '0.32.1',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -1045,6 +1045,26 @@
     renderPlanChrome();
   }
 
+  /** Signed out with data on this phone: keep telling them it is not backed up. "Remind me later" hides it for two days. */
+  const SAVE_SNOOZE_KEY = 'daymate:saveNudgeSnooze';
+  const SAVE_SNOOZE_MS = 2 * 24 * 3600 * 1000;
+  function localItemCount() {
+    let n = 0;
+    for (const col of ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'wellbeing', 'memories']) {
+      const list = Store.state[col]; if (Array.isArray(list)) n += list.filter((x) => x && !x.deletedAt).length;
+    }
+    return n;
+  }
+  function renderSaveNudge() {
+    const card = $('#homeSaveNudge'), later = $('#homeSaveNudgeLater');
+    if (!card || !later) return;
+    let snoozed = false;
+    try { snoozed = Date.now() - Number(localStorage.getItem(SAVE_SNOOZE_KEY) || 0) < SAVE_SNOOZE_MS; } catch (_) { /* ignore */ }
+    const show = Account.authResolved && !Account.user && localItemCount() > 0;
+    card.hidden = !(show && !snoozed);
+    later.hidden = card.hidden;
+  }
+
   /** Plan chip + Home promo. Adverts only for a CONFIRMED free plan; Premium gets a status line and no upgrade prompt. */
   function renderPlanChrome() {
     const known = Account.planKnown();
@@ -1286,6 +1306,7 @@
     renderTasks();
     renderUpcoming();
     renderSummary();
+    renderSaveNudge();
   }
 
   /* ---- Preview screens ---- */
@@ -1745,7 +1766,7 @@
       title: 'Erase all data?',
       message: Account.user
         ? 'This permanently removes every task, reminder, shopping item, household note, date and chore, wellbeing entry, memory and notification from this device AND from your Orvane account. It can’t be undone.'
-        : 'This permanently removes every task, reminder, shopping item, household note, date, chore, wellbeing entry and memory stored on this device. It can’t be undone.',
+        : 'This permanently removes every task, reminder, shopping item, household note, date, chore, wellbeing entry and memory stored on this device. You’re not signed in, so nothing is backed up and it can’t be undone.',
       okLabel: 'Erase everything',
     });
     if (!yes) return;
@@ -1964,6 +1985,7 @@
 
     'install-nudge-go':    () => { hideInstallNudge(true); actions['install-app'](); },
     'install-nudge-close': () => hideInstallNudge(true),
+    'save-nudge-later': () => { try { localStorage.setItem(SAVE_SNOOZE_KEY, String(Date.now())); } catch (_) { /* ignore */ } renderSaveNudge(); },
 
     'close-modal':     (el) => { const m = el.closest('.modal'); if (m) Modal.close(m.id); },
   };

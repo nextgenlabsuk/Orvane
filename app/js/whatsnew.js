@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.32.1', title: 'Back up your data', lines: ['Without an account, Home now reminds you your data is only on this phone, with a one-tap way to sign up.'] },
   { v: '0.32.0', title: 'One Premium for you both', lines: ['If either of you has Premium, you both get it while you are connected.', 'Orvane is now the name everywhere, including the website and legal pages.'] },
   { v: '0.31.0', title: 'Share your pay', lines: ['Share a pay item, like wages or benefits, with your partner. Switch on Share when you add or edit it.', 'Spending and budgets stay private.'] },
   { v: '0.30.1', title: 'Told when something is shared', lines: ['When your partner shares an event or bill with you, you now get an alert in your inbox.'] },
