@@ -1,6 +1,6 @@
-# DAYMATE Part 2 — setup guide
+# Orvane Part 2 — setup guide
 
-DAYMATE still works with **no setup at all** (local-only, exactly like Part 1). Follow this to switch on accounts, cloud sync and phone notifications. Allow about 30 minutes.
+Orvane still works with **no setup at all** (local-only, exactly like Part 1). Follow this to switch on accounts, cloud sync and phone notifications. Allow about 30 minutes.
 
 ## What is public and what is secret
 
@@ -71,7 +71,7 @@ Push this folder's contents to your repo root (as in Part 1). **Bump `VERSION` i
 2. Tap **Send a test notification**. A real push is sent by the server; it should arrive within seconds.
 3. Create a reminder for 2–3 minutes from now, **close the app**, and wait. It should arrive on schedule.
 
-**iPhone / iPad:** web push only works for a Home Screen app. Open the site in Safari → Share → **Add to Home Screen** → open DAYMATE *from the Home Screen icon* → turn notifications on there. (Requires iOS/iPadOS 16.4 or later.)
+**iPhone / iPad:** web push only works for a Home Screen app. Open the site in Safari → Share → **Add to Home Screen** → open Orvane *from the Home Screen icon* → turn notifications on there. (Requires iOS/iPadOS 16.4 or later.)
 **Android / desktop:** Chrome or Edge. If you tapped "Block" earlier, re-allow notifications for the site in browser settings.
 
 ## Testing Premium (no payments yet)
@@ -154,5 +154,5 @@ Refuses to touch a lifetime account. Sign up a second account with another email
 ### 4. Ads
 1. Create a Google AdSense account, add the site, get approved, then create 3 ad units (Home / Planner / More).
 2. Put the publisher id (`ca-pub-…`) and the ad-unit ids into `app/js/config.js` → `ads`.
-3. UK/EEA: Google requires a certified consent platform for personalised ads. DAYMATE only requests non-personalised ads after an explicit "Allow ads", but before launch consider enabling Google's free *Funding Choices* (Privacy & messaging in AdSense).
+3. UK/EEA: Google requires a certified consent platform for personalised ads. Orvane only requests non-personalised ads after an explicit "Allow ads", but before launch consider enabling Google's free *Funding Choices* (Privacy & messaging in AdSense).
 4. Native apps will use AdMob (not built yet).

@@ -1,4 +1,4 @@
-/* DAYMATE — appointment details: small pure helpers (no DOM). Unit-tested in tests/appt_logic_test.mjs. */
+/* Orvane — appointment details: small pure helpers (no DOM). Unit-tested in tests/appt_logic_test.mjs. */
 const PC = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i;
 
 /** The UK postcode inside an address ("LS10 2AP"), or "". */

@@ -60,8 +60,8 @@ export function createSync({ client, user, DM }) {
     incomeShare = !!(data && data.income_share);
     const members = id && Array.isArray(data.members) ? data.members.map((m) => ({ id: m.user_id, name: String(m.name || ''), me: !!m.me })) : [];
     const prev = Account.circle;
-    const next = id ? { id, members, inviteExpiresAt: data.invite_expires_at || '', eventsBills, incomeShare } : null;
-    const same = (a, b) => JSON.stringify(a ? { id: a.id, members: a.members, e: !!a.eventsBills, i: !!a.incomeShare } : null) === JSON.stringify(b ? { id: b.id, members: b.members, e: !!b.eventsBills, i: !!b.incomeShare } : null);
+    const next = id ? { id, members, inviteExpiresAt: data.invite_expires_at || '', eventsBills, incomeShare, partnerPremium: !!data.partner_premium } : null;
+    const same = (a, b) => JSON.stringify(a ? { id: a.id, members: a.members, e: !!a.eventsBills, i: !!a.incomeShare, p: !!a.partnerPremium } : null) === JSON.stringify(b ? { id: b.id, members: b.members, e: !!b.eventsBills, i: !!b.incomeShare, p: !!b.partnerPremium } : null);
     if (!same(prev, next)) Account.set({ circle: next });      // (only who is in the circle counts as a change, so a redraw can never feed itself)
     // The other person's items are only kept on this device while we are in the same circle.
     for (const col of SHARED_COLS) {

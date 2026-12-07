@@ -283,7 +283,7 @@ export function initAuth(DM) {
 
   /* ----------------------------- log-in gate ----------------------------- */
   // The app is closed until someone is signed in. A person who was signed in before (a hint on this device) goes straight in,
-  // so DAYMATE still opens offline. The gate is only a front door: your data is protected by your account, not by this screen.
+  // so Orvane still opens offline. The gate is only a front door: your data is protected by your account, not by this screen.
   const gateEl = $('#authGate');
   const gateOn = () => CONFIG.requireLogin !== false && Account.configured;
   const gate = { phase: 'checking', opened: false };

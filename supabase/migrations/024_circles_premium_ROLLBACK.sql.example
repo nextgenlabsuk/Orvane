@@ -1,0 +1,41 @@
+-- Reverses 024_circles_premium.sql: Premium is again decided by each person's own entitlement only.
+create or replace function public.is_premium(p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.entitlements e
+    where e.user_id = p_user
+      and e.plan = 'premium'
+      and (
+        e.source = 'lifetime'
+        or (e.status in ('active', 'trialing') and (e.current_period_end is null or e.current_period_end > now()))
+      )
+  );
+$$;
+drop function if exists public.dm_has_own_premium(uuid);
+create or replace function public.circle_status()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare cid uuid := public.my_circle_id();
+begin
+  if auth.uid() is null or cid is null then return jsonb_build_object('circle_id', null, 'members', '[]'::jsonb, 'events_bills', true, 'income_share', true); end if;
+  return jsonb_build_object(
+    'circle_id', cid,
+    'events_bills', true,
+    'income_share', true,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', coalesce(nullif(p.display_name, ''), 'Your partner'), 'me', m.user_id = auth.uid()) order by m.joined_at)
+      from public.circle_members m left join public.profiles p on p.id = m.user_id
+      where m.circle_id = cid), '[]'::jsonb),
+    'invite_expires_at', (select max(i.expires_at) from public.circle_invites i where i.circle_id = cid and i.expires_at > now())
+  );
+end;
+$$;

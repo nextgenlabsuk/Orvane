@@ -1,5 +1,5 @@
 -- ==========================================================================
--- DAYMATE — database tests (RLS, entitlements, sync rules, scheduling)
+-- Orvane — database tests (RLS, entitlements, sync rules, scheduling)
 -- Runs against a scratch Postgres with Supabase-style roles (anon,
 -- authenticated, service_role) and an auth.users table. NOT for production.
 -- Usage:  psql -v ON_ERROR_STOP=1 -f rls_and_scheduling_test.sql
