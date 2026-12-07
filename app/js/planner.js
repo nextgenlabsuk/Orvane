@@ -9,11 +9,13 @@
    • Drag (press-and-hold on touch) a row onto a day to reschedule it.
    ========================================================================== */
 import { addDays, nextOccurrence, onOrAfter, occursOn } from './recur.js';
+import { makeSharedDot } from './shared-dot.js';
 
 const MODES = ['day', 'week', 'month'];
 const HORIZON_DAYS = 800;       // how far ahead repeating items are shown
 
 export function initPlanner(DM) {
+  const sharedDot = makeSharedDot(DM);
   const { Store, UI, helpers, CATEGORIES, PRIORITY_LABEL, PRIORITY_RANK } = DM;
   const { $, $$, esc, icon, plural, todayStr, nowHM, parseDate, toDateStr, emptyState, safeLS, locHtml } = helpers;
   const catOf = (k) => CATEGORIES.find((c) => c.key === k) || CATEGORIES[0];
@@ -80,13 +82,15 @@ export function initPlanner(DM) {
     const dupe = Store.state[col].find((x) => x.id !== item.id && x.title === item.title && x.date === date && x.repeat === item.repeat && !(x.completed || x.done));
     if (dupe) return;
     const copy = { ...item };
-    ['id', 'createdAt', 'updatedAt', 'tbl'].forEach((k) => delete copy[k]);
+    ['id', 'createdAt', 'updatedAt', 'tbl', 'ownerId'].forEach((k) => delete copy[k]);   // (the next one is mine, and stays shared if it was)
     Object.assign(copy, { date, ...(col === 'tasks' ? { completed: false, completedOn: '', completedAt: '' } : { done: false }) });
     Store.add(col, copy);
   }
+  /** Something my partner owns (it rolls forward on their phone, not mine). */
+  const isTheirs = (r) => { const me = ((DM.Account.circle && DM.Account.circle.members) || []).find((m) => m.me); return !!(r.ownerId && me && r.ownerId !== me.id); };
   function rollEvents() {
     const today = todayStr();
-    Store.state.reminders.filter((r) => r.kind === 'event' && r.repeat && r.date < today).forEach((r) => {
+    Store.state.reminders.filter((r) => r.kind === 'event' && r.repeat && r.date < today && !isTheirs(r)).forEach((r) => {
       const next = onOrAfter(r.date, r.repeat, today);
       if (next !== r.date) Store.update('reminders', r.id, { date: next, done: false });
     });
@@ -114,7 +118,7 @@ export function initPlanner(DM) {
           ? `<button type="button" class="check" role="checkbox" aria-checked="${r.done}" data-action="planner-toggle" aria-label="${r.done ? 'Mark as not done' : 'Mark as done'}: ${esc(it.title)}">${icon('check')}</button>`
           : `<span class="pl-mark">${r.type === 'event' ? icon('calendar') : icon('repeat')}</span>`}
         <button type="button" class="pl-body" data-action="${edit}" aria-label="Edit: ${esc(it.title)}">
-          <strong>${it.important ? '<span class="pl-star" aria-label="Important">★</span> ' : ''}${esc(it.title)}</strong>
+          <strong>${it.important ? '<span class="pl-star" aria-label="Important">★</span> ' : ''}${esc(it.title)}${r.type === 'task' ? '' : sharedDot(it)}</strong>
           <span class="pl-meta">
             ${isNext ? '<span class="pl-chip pl-chip--next">Next up</span>' : ''}${over ? '<span class="pl-chip pl-chip--over">Overdue</span>' : ''}${pri}
             <span class="pl-chip pl-chip--cat">${esc(cat.label)}</span>

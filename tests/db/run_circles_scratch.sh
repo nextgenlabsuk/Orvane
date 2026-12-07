@@ -16,10 +16,13 @@ $P -d $DB -c "do \$\$ begin
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   create extension if not exists pgcrypto;" >/dev/null 2>&1
-for f in 001_daymate_part2 010_shopping_category_quantity 018_revoke_unneeded_privileges 020_circles 021_circles_household; do $P -d $DB -f supabase/migrations/$f.sql >/dev/null 2>&1 || { echo "migration $f failed"; exit 1; }; done
+for f in 001_daymate_part2 010_shopping_category_quantity 018_revoke_unneeded_privileges 020_circles 021_circles_household 022_circles_events_bills; do $P -d $DB -f supabase/migrations/$f.sql >/dev/null 2>&1 || { echo "migration $f failed"; exit 1; }; done
 OUT=$($P -d $DB -f tests/db/circles_scratch.sql 2>&1) || { echo "$OUT" | grep -E "ERROR|FAIL" ; echo "DATABASE CHECKS FAILED"; exit 1; }
 echo "$OUT" | grep -c "ok   -" | sed 's/^/checks passed: /'
 echo "$OUT" | grep "ALL CIRCLE"
 OUT2=$($P -d $DB -f tests/db/household_scratch.sql 2>&1) || { echo "$OUT2" | grep -E "ERROR|FAIL" ; echo "HOUSEHOLD DATABASE CHECKS FAILED"; exit 1; }
 echo "$OUT2" | grep -c "ok   -" | sed 's/^/household checks passed: /'
 echo "$OUT2" | grep "ALL HOUSEHOLD"
+OUT3=$($P -d $DB -f tests/db/events_bills_scratch.sql 2>&1) || { echo "$OUT3" | grep -E "ERROR|FAIL" ; echo "EVENTS AND BILLS DATABASE CHECKS FAILED"; exit 1; }
+echo "$OUT3" | grep -c "ok   -" | sed 's/^/events and bills checks passed: /'
+echo "$OUT3" | grep "ALL EVENTS"

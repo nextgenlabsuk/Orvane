@@ -1,0 +1,61 @@
+-- Reverses 022_circles_events_bills.sql. Run only if sharing events and bills has to be switched off.
+-- Effect: events and bills go back to being visible to their owner only; bill amounts stay private. Nothing is deleted except the circle_id markers.
+drop trigger if exists dm_bill_amounts_follow on public.reminders;
+drop trigger if exists dm_amount_follow_bill on public.household_info;
+drop function if exists public.dm_bill_amounts_follow();
+drop function if exists public.dm_amount_follow_bill();
+
+drop policy if exists household_info_select on public.household_info;
+drop policy if exists household_info_insert on public.household_info;
+drop policy if exists household_info_update on public.household_info;
+create policy household_info_select on public.household_info for select to authenticated
+  using (user_id = auth.uid() or (circle_id is not null and category in ('note', 'date', 'chore') and circle_id = (select public.my_circle_id())));
+create policy household_info_insert on public.household_info for insert to authenticated
+  with check (user_id = auth.uid() and (circle_id is null or (category in ('note', 'date', 'chore') and circle_id = (select public.my_circle_id()))));
+create policy household_info_update on public.household_info for update to authenticated
+  using (user_id = auth.uid() or (circle_id is not null and category in ('note', 'date', 'chore') and circle_id = (select public.my_circle_id())))
+  with check (
+    (user_id = auth.uid() and (circle_id is null or (category in ('note', 'date', 'chore') and circle_id = (select public.my_circle_id()))))
+    or (circle_id is not null and category in ('note', 'date', 'chore') and circle_id = (select public.my_circle_id()))
+  );
+update public.household_info set circle_id = null where category = 'amount';
+
+do $$
+declare t text;
+begin
+  foreach t in array array['appointments', 'reminders']
+  loop
+    execute format('drop policy if exists %I on public.%I', t || '_select', t);
+    execute format('drop policy if exists %I on public.%I', t || '_insert', t);
+    execute format('drop policy if exists %I on public.%I', t || '_update', t);
+    execute format('create policy %I on public.%I for select to authenticated using (user_id = auth.uid())', t || '_select', t);
+    execute format('create policy %I on public.%I for insert to authenticated with check (user_id = auth.uid())', t || '_insert', t);
+    execute format('create policy %I on public.%I for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', t || '_update', t);
+  end loop;
+end $$;
+drop function if exists public.dm_bill_shared(text, uuid);
+drop index if exists public.appointments_circle_idx;
+drop index if exists public.reminders_circle_idx;
+alter table public.appointments drop column if exists circle_id;
+alter table public.reminders drop column if exists circle_id;
+
+create or replace function public.circle_status()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare cid uuid := public.my_circle_id();
+begin
+  if auth.uid() is null or cid is null then return jsonb_build_object('circle_id', null, 'members', '[]'::jsonb); end if;
+  return jsonb_build_object(
+    'circle_id', cid,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', coalesce(nullif(p.display_name, ''), 'Your partner'), 'me', m.user_id = auth.uid()) order by m.joined_at)
+      from public.circle_members m left join public.profiles p on p.id = m.user_id
+      where m.circle_id = cid), '[]'::jsonb),
+    'invite_expires_at', (select max(i.expires_at) from public.circle_invites i where i.circle_id = cid and i.expires_at > now())
+  );
+end;
+$$;

@@ -42,6 +42,10 @@ export function colFor(tbl) {
   return c;
 }
 
+/** Events and bills are shared one at a time. Only said to the database once it supports it (ctx.eventsBills), and an item that
+ *  says it is shared is never silently un-shared just because this device has not heard about the circle yet. */
+const shareCol = (item, ctx) => !ctx.eventsBills ? {} : item.circleId ? (item.circleId === ctx.circleId ? { circle_id: ctx.circleId } : {}) : { circle_id: null };
+
 export function toRow(col, item, userId, ctx = {}) {
   const base = { user_id: userId, id: item.id };
   const stamps = { created_at: item.createdAt, updated_at: item.updatedAt, deleted_at: null };
@@ -52,11 +56,11 @@ export function toRow(col, item, userId, ctx = {}) {
     case 'reminders':
       if (item.kind === 'event') {
         return { ...base, title: item.title, appt_date: item.date, appt_time: orNull(item.time), note: item.note || '', location: orNull(item.location), organisation: orNull(item.organisation), building: orNull(item.building), phone: orNull(item.phone), parking: orNull(item.parking), done: !!item.done,
-          category: item.category || 'personal', repeat_rule: item.repeat || '', important: !!item.important, ...stamps };
+          category: item.category || 'personal', repeat_rule: item.repeat || '', important: !!item.important, ...shareCol(item, ctx), ...stamps };
       }
       return { ...base, title: item.title, category: item.kind === 'bill' ? 'bill' : 'general',
         remind_date: item.date, remind_time: orNull(item.time), note: item.note || '', location: orNull(item.location), done: !!item.done,
-        category_tag: item.category || 'personal', repeat_rule: item.repeat || '', important: !!item.important, ...stamps };
+        category_tag: item.category || 'personal', repeat_rule: item.repeat || '', important: !!item.important, ...shareCol(item, ctx), ...stamps };
     case 'shopping':
       return { ...base, name: item.name, category: item.category || 'other', quantity: item.quantity || '', checked: !!item.checked, ...(ctx.circleId ? { circle_id: ctx.circleId } : {}), ...stamps };
     case 'shoplists':
@@ -86,11 +90,11 @@ export function fromRow(tbl, row) {
         completed: !!row.completed, completedOn: row.completed_on || '', completedAt: row.completed_at ? iso(row.completed_at) : '' };
     case 'appointments':
       return { ...common, title: row.title, kind: 'event', date: row.appt_date, time: hm(row.appt_time), note: row.note || '', location: row.location || '', organisation: row.organisation || '', building: row.building || '', phone: row.phone || '', parking: row.parking || '', done: !!row.done, tbl: 'appointments',
-        category: row.category || 'personal', repeat: row.repeat_rule || '', important: !!row.important };
+        category: row.category || 'personal', repeat: row.repeat_rule || '', important: !!row.important, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}) };
     case 'reminders':
       return { ...common, title: row.title, kind: row.category === 'bill' ? 'bill' : 'reminder', date: row.remind_date, time: hm(row.remind_time),
         note: row.note || '', location: row.location || '', done: !!row.done, tbl: 'reminders',
-        category: row.category_tag || (row.category === 'bill' ? 'bills' : 'personal'), repeat: row.repeat_rule || '', important: !!row.important };
+        category: row.category_tag || (row.category === 'bill' ? 'bills' : 'personal'), repeat: row.repeat_rule || '', important: !!row.important, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}) };
     case 'shopping_items':
       return { ...common, name: row.name, category: row.category || 'other', quantity: row.quantity || '', checked: !!row.checked, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}) };
     case 'shopping_lists': {

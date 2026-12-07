@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.30.0', title: 'Share events and bills', lines: ['Share a calendar event or a bill with your partner. Switch on Share when you add or edit it.', 'They can tick it off, and the amount you give a shared bill is shared too.'] },
   { v: '0.29.2', title: 'Shared things stay shared', lines: ['After closing and reopening the app, shared items still show whose they are.'] },
   { v: '0.29.1', title: 'A dot for shared things, and ticking appointments', lines: ['A small dot now marks shopping items, chores, dates and notes you share with your partner.', 'Green is something you added. Blue is something they added.', 'Appointments now have a tick, so past ones no longer sit there overdue.'] },
   { v: '0.29.0', title: 'Import a calendar', lines: ['Bring events in from Google, Apple or Outlook calendar with an .ics file.', 'Find it in Settings under Privacy & Data. You see a preview before anything is added.'] },
