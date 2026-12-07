@@ -59,6 +59,8 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
     R.bSees = seen();
     R.bOwner = Store.state.reminders.every((i) => i.ownerId === UA && i.circleId === cid);
     R.bAmount = Store.state.household.filter((i) => i.kind === 'amount').map((i) => i.pence).join();
+    await session.sync.sync();
+    R.bAlerts = Store.state.notifications.filter((n) => n.dedupeKey.startsWith('shared:')).map((n) => n.title + ' | ' + n.body.split(' · ')[0]).sort().join(';');
     R.bCopies = be.tables.appointments.concat(be.tables.reminders).filter((r) => r.user_id === UB).length;
 
     // 5. B ticks the Rent: it changes A's row in place; B changes the amount: A's row changes too
@@ -84,6 +86,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
     await signIn(UA, 'A1'); await session.sync.sync();
     R.aSeesTick = Store.state.reminders.find((i) => i.title === 'Rent').done === true;
     R.aSeesAmount = Store.state.household.find((i) => i.kind === 'amount' && i.title === rent.id).pence;
+    R.aAlerts = Store.state.notifications.filter((n) => n.dedupeKey.startsWith('shared:')).map((n) => n.body.split(' · ')[0]).join(';');
     R.aSeesNextWater = Store.state.reminders.some((i) => i.title === 'Water' && i.ownerId === UB);
     Store.update('reminders', rent.id, { circleId: '' }); await session.sync.sync();
     R.rentUnshared = mine('reminders', 'Rent').map((r) => !r.circle_id).join() + '|' + amountRows(rent.id).map((r) => !r.circle_id).join();
@@ -106,11 +109,13 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('A shares one event and two bills by choice', R.sharedRows === 'Rent,School play,Water', R.sharedRows);
   ok('the shared bill\'s amount follows it; the private bill\'s stays private', R.rentAmountShared === 'true' && R.phoneAmountPrivate === 'true', JSON.stringify([R.rentAmountShared, R.phoneAmountPrivate]));
   ok('B sees only the shared ones, marked as A\'s, plus the Rent amount', R.bSees === 'Rent,School play,Water' && R.bOwner && R.bAmount === '65000', JSON.stringify([R.bSees, R.bOwner, R.bAmount]));
+  ok('B gets one alert for each thing A shared, naming A, once only', R.bAlerts === 'Your partner shared a bill with you | Rent;Your partner shared a bill with you | Water;Your partner shared an appointment with you | School play', R.bAlerts);
   ok('nothing is duplicated under B', R.bCopies === 0 && R.stillNoCopies, String(R.bCopies));
   ok('B ticking the bill changes A\'s row in place', R.rentDone === 'true,true', R.rentDone);
   ok('B changing the amount changes A\'s amount row', R.amountEdited.startsWith('true,') && R.amountEdited.includes('66000'), R.amountEdited);
   ok('B ticking the repeating bill makes the next one B\'s own, still shared', R.nextWater === 'true,false' && R.waterOldStillA, JSON.stringify([R.nextWater, R.waterOldStillA]));
   ok('B removing the shared event soft-deletes A\'s row (still A\'s)', R.playRemoved === 'true,true', R.playRemoved);
+  ok('A is told about the Water bill B made, and about nothing of A\'s own', R.aAlerts === 'Water', R.aAlerts);
   ok('A sees B\'s tick, amount and next Water bill', R.aSeesTick && R.aSeesAmount === 66000 && R.aSeesNextWater, JSON.stringify([R.aSeesTick, R.aSeesAmount, R.aSeesNextWater]));
   ok('A stopping sharing a bill makes its amount private too', R.rentUnshared === 'true|true', R.rentUnshared);
   ok('...and it disappears from B\'s phone', R.bLostRent);
