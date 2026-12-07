@@ -57,6 +57,7 @@ export function initSettingsHub(DM) {
     ['privacy', 'Usage analytics', 'analytics privacy tracking consent'],
     ['privacy', 'Permissions', 'permissions location notifications camera privacy policy'],
     ['data', 'Download a backup', 'backup export download data save'],
+    ['data', 'Import a calendar', 'import calendar ics ical events google apple outlook file'],
     ['data', 'Erase all data', 'erase delete reset clear data'],
     ['data', 'Sync status', 'sync status cloud account offline'],
     ['help', 'Check for updates', 'update version check latest install'],
@@ -168,6 +169,7 @@ export function initSettingsHub(DM) {
       return `<p class="sync-line" role="status"><i class="sync-dot sync-dot--${esc(Account.user ? Account.syncState : 'local')}"></i>${esc(info.syncLine)}</p>
       <div class="rows">
         ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Saves your tasks, reminders, memories and list as a file', chev: false })}
+        ${row({ action: 'ics-import', icon: 'calendar', title: 'Import a calendar', sub: 'Add events from an .ics file (Google, Apple, Outlook)', chev: false })}
         ${row({ action: 'open-settings', icon: 'user', title: 'Account data', sub: 'Account, sign-out and erase options' })}
         ${row({ action: 'reset-data', icon: 'trash', title: 'Erase all data', sub: 'Removes everything on this device and in your account', danger: true, chev: false })}
       </div><p class="fine">Erasing always asks you to confirm first.</p>`;
