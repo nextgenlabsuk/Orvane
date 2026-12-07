@@ -72,6 +72,15 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await page.selectOption('#mnPdDay', '1'); await page.click('#mnPdForm button[type=submit]'); await page.waitForTimeout(400);
   ok('back to the calendar month', await page.evaluate(() => DAYMATE.Store.state.settings.personalisation.payDay === 1) && !/ – /.test(await page.textContent('.mn-month strong')));
   ok('nudge stays away after a choice', !(await page.$('[data-action="mn-payday-use"]')));
+  // pay added with NEXT month's date still counts in the money month running now
+  await page.evaluate(() => { const S = DAYMATE.Store; S.state.household.filter((h) => h.kind === 'income').forEach((h) => S.remove('household', h.id)); });
+  const next = await day(7), nd = Number(next.slice(8, 10));
+  if (nd > 1 && nd <= 28) {
+    await page.evaluate((d) => DAYMATE.Store.add('household', { kind: 'income', title: 'Wages', text: '', pence: 150000, freq: 'monthly', date: d }), next);
+    await page.evaluate((d) => { const p = DAYMATE.Store.state.settings.personalisation; DAYMATE.Store.setSettings({ personalisation: { ...p, payDay: d } }); }, nd);
+    await go('#/money'); await page.click('[data-action="mn-tab"][data-tab="overview"]'); await page.waitForTimeout(400);
+    ok('opens on the money month running now, and last payday\'s wage counts', /\+£1,500\.00/.test(await page.textContent('.mn-ov')) && /1 payment expected/.test(await page.textContent('.mn-ov')), (await page.textContent('.mn-month strong')) + ' ' + (await page.textContent('.mn-ov')));
+  }
   ok('no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok('no page errors', errors.length === 0, errors.join('|'));
   await browser.close(); server.close();

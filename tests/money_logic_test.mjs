@@ -139,4 +139,16 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   ok('budget counts spending between paydays', M.budgetSummary(items, [], new Map(), '2026-12', 14).totalSpent === 5000 && M.budgetSummary(items, [], new Map(), '2027-01', 14).totalSpent === 700);
   ok('income in range', M.incomeInRange(inc, '2026-12-14', '2027-01-13').length === 1 && M.incomeInRange(inc, '2026-12-15', '2027-01-13').length === 0);
 }
+
+// ---- pay added before its date still counts the payment just before it was added ----
+{ const M = await import('../app/js/money-logic.js');
+  const w = { kind: 'income', id: 'w', title: 'Wages', pence: 150000, freq: 'monthly', date: '2026-12-14', createdAt: '2026-12-07T20:00:00.000Z' };
+  ok('monthly: added 7 Dec as "14 Dec" also counts 14 Nov', M.payStart(w) === '2026-11-14' && eq(M.incomeDatesInMonth(w, '2026-11'), ['2026-11-14']) && eq(M.incomeDatesInMonth(w, '2026-10'), []));
+  ok('so the money month 14 Nov – 13 Dec has the wage', M.monthOverview([w], [], new Map(), '2026-11', false, 14).incomeTotal === 150000);
+  ok('added on or after its date: unchanged', M.payStart({ ...w, createdAt: '2026-12-20T09:00:00Z' }) === '2026-12-14' && M.payStart({ ...w, createdAt: '' }) === '2026-12-14');
+  ok('one-off pay never counts back', M.payStart({ ...w, freq: 'once' }) === '2026-12-14');
+  const ca = { kind: 'income', id: 'c', title: 'Carers', pence: 8315, freq: 'weekly', date: '2026-12-11', createdAt: '2026-12-07T20:00:00Z' };
+  ok('weekly: counts back to the Friday before it was added', M.payStart(ca) === '2026-12-04' && eq(M.incomeDatesInMonth(ca, '2026-12'), ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25']) && eq(M.incomeDatesInMonth(ca, '2026-11'), []));
+  ok('monthly on the 31st added mid-Feb counts 31 Jan', M.payStart({ ...w, date: '2027-03-31', createdAt: '2027-02-15T00:00:00Z' }) === '2027-01-31');
+}
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

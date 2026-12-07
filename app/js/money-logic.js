@@ -152,20 +152,33 @@ export const INCOME_FREQS = [['monthly', 'Every month'], ['fourweekly', 'Every 4
 export const freqLabel = (f) => (INCOME_FREQS.find(([k]) => k === f) || INCOME_FREQS[0])[1];
 const dim = (y, m) => new Date(y, m, 0).getDate();
 const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return { y, m, d }; };
-/** The dates in month ym (YYYY-MM) on which this income lands. A monthly pay on the 31st lands on the last day of shorter months. Nothing before the first pay date. */
+/** Where a pay starts counting. Normally its pay date, but a regular pay added before that date (e.g. added on 7 Dec as "14 Dec")
+ *  also counts the payment that landed just before it was added (14 Nov), so the money month you are in now isn't empty. */
+export function payStart(inc) {
+  const added = String((inc && inc.createdAt) || '').slice(0, 10);
+  if (!inc || !inc.date || inc.freq === 'once' || !/^\d{4}-\d{2}-\d{2}$/.test(added) || added >= inc.date) return inc ? inc.date : '';
+  if (inc.freq === 'monthly') {
+    const day = parse(inc.date).d, at = (ym) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(Math.min(day, dim(y, m)))}`; };
+    const c = at(added.slice(0, 7));
+    return c <= added ? c : at(shiftMonth(added.slice(0, 7), -1));
+  }
+  const step = inc.freq === 'weekly' ? 7 : inc.freq === 'fortnightly' ? 14 : 28;
+  return addDays(inc.date, -Math.ceil(daysBetween(added, inc.date) / step) * step);
+}
+/** The dates in month ym (YYYY-MM) on which this income lands. A monthly pay on the 31st lands on the last day of shorter months. Nothing before it starts counting (see payStart). */
 export function incomeDatesInMonth(inc, ym) {
   if (!inc || !inc.date) return [];
-  const [y, m] = ym.split('-').map(Number), a = parse(inc.date), last = dim(y, m);
+  const [y, m] = ym.split('-').map(Number), a = parse(inc.date), last = dim(y, m), start = payStart(inc);
   const first = `${ym}-01`, end = `${ym}-${pad(last)}`;
   if (inc.freq === 'once') return inc.date.slice(0, 7) === ym ? [inc.date] : [];
   if (inc.freq === 'monthly') {
     const d = `${ym}-${pad(Math.min(a.d, last))}`;
-    return d >= inc.date ? [d] : [];
+    return d >= start ? [d] : [];
   }
   const step = inc.freq === 'weekly' ? 7 : inc.freq === 'fortnightly' ? 14 : 28, out = [];
-  let d = inc.date;
+  let d = start;
   if (d < first) { const gap = daysBetween(d, first); d = addDays(d, Math.ceil(gap / step) * step); }
-  for (; d <= end; d = addDays(d, step)) if (d >= first && d >= inc.date) out.push(d);
+  for (; d <= end; d = addDays(d, step)) if (d >= first) out.push(d);
   return out;
 }
 /** Every pay that lands in the month, with its date, for the list. */
