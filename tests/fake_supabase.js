@@ -38,7 +38,7 @@ window.makeFakeBackend = () => {
         if (be.failTable === this.t && this.op !== 'select') return { data: null, error: { message: 'simulated server error', code: '500' } };
         const store = tables[this.t] || settings[this.t];
         if (!store) return { data: null, error: { message: 'no such table ' + this.t } };
-        const own = (r) => (this.t === 'shopping_items' && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
+        const own = (r) => ((this.t === 'shopping_items' || (this.t === 'household_info' && ['note', 'date', 'chore'].includes(r.category))) && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
         if (this.op === 'select') {
           let rows = store.filter(own).filter((r) => this.filters.every((f) => f(r)));
           if (this.ord) rows = rows.slice().sort((a, b) => (a[this.ord[0]] < b[this.ord[0]] ? -1 : 1) * (this.ord[1] ? 1 : -1));
@@ -95,13 +95,15 @@ window.makeFakeBackend = () => {
         if (!inv) { circles.tries[uid]++; return { data: { ok: false, error: 'invalid_code' }, error: null }; }
         if (circles.members.filter((m) => m.cid === inv.cid).length >= 2) return { data: { ok: false, error: 'circle_full' }, error: null };
         circles.members.push({ cid: inv.cid, uid }); delete circles.invites[key];
-        tables.shopping_items.forEach((r) => { if (!r.deleted_at && circles.members.some((m) => m.cid === inv.cid && m.uid === r.user_id)) { r.circle_id = inv.cid; r.synced_at = stamp(); } });
+        ['shopping_items', 'household_info'].forEach((t) => tables[t].forEach((r) => { if (!r.deleted_at && (t === 'shopping_items' || ['note', 'date', 'chore'].includes(r.category)) && circles.members.some((m) => m.cid === inv.cid && m.uid === r.user_id)) { r.circle_id = inv.cid; r.synced_at = stamp(); } }));
         return { data: { ok: true }, error: null };
       }
       if (name === 'circle_leave') {
         if (!cid) return { data: { ok: true }, error: null };
-        tables.shopping_items.filter((r) => r.circle_id === cid && r.user_id !== uid && !r.deleted_at).forEach((r) => tables.shopping_items.push({ ...r, user_id: uid, id: 'copy-' + r.id, circle_id: null, synced_at: stamp() }));
-        tables.shopping_items.forEach((r) => { if (r.circle_id === cid) { r.circle_id = null; r.synced_at = stamp(); } });
+        ['shopping_items', 'household_info'].forEach((t) => {
+          tables[t].filter((r) => r.circle_id === cid && r.user_id !== uid && !r.deleted_at && (t === 'shopping_items' || ['note', 'date', 'chore'].includes(r.category))).forEach((r) => tables[t].push({ ...r, user_id: uid, id: 'copy-' + r.id, circle_id: null, synced_at: stamp() }));
+          tables[t].forEach((r) => { if (r.circle_id === cid) { r.circle_id = null; r.synced_at = stamp(); } });
+        });
         circles.members = circles.members.filter((m) => m.cid !== cid); Object.keys(circles.invites).forEach((k) => { if (circles.invites[k].cid === cid) delete circles.invites[k]; });
         return { data: { ok: true }, error: null };
       }

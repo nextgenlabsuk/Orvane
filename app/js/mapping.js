@@ -17,6 +17,8 @@ import { normaliseList as listNormalise } from './shoplists-logic.js';
 import { normalise as routineNormalise } from './routines-logic.js';
 const iso = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
 
+/** Household kinds that can be shared with a partner. The Money kinds (income, budget, spend, amount) share the same table and are never shared. */
+export const SHARED_KINDS = ['note', 'date', 'chore'];
 export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'wellbeing', 'memories', 'notifications'];
 
 export function tableFor(col, item) {
@@ -62,7 +64,7 @@ export function toRow(col, item, userId, ctx = {}) {
     case 'routines':
       return { ...base, name: item.name, repeat: item.repeat, days: item.days, remind_time: item.time || null, steps: item.steps, log: item.log || {}, paused: !!item.paused, ...stamps };
     case 'household':
-      return { ...base, label: item.title, category: item.kind, value: encode(item), ...stamps };
+      return { ...base, label: item.title, category: item.kind, value: encode(item), ...(ctx.circleId && SHARED_KINDS.includes(item.kind) ? { circle_id: ctx.circleId } : {}), ...stamps };
     case 'wellbeing':
       return { ...base, day: item.day, kind: item.kind, ref: item.ref || '', value: item.value | 0, text: item.text || '', ...stamps };
     case 'memories':
@@ -103,7 +105,7 @@ export function fromRow(tbl, row) {
     case 'household_info': {
       const kind = KINDS.includes(row.category) ? row.category : 'note';
       const rec = normalise({ kind, title: row.label, ...decode(kind, row.value || '') }) || { kind: 'note', title: String(row.label || '').slice(0, 80) || 'Note', text: String(row.value || '').slice(0, 500) };
-      return { ...common, ...rec };
+      return { ...common, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}), ...rec };
     }
     case 'wellbeing_entries': {
       const day = typeof row.day === 'string' ? row.day.slice(0, 10) : '';
@@ -119,7 +121,7 @@ export function fromRow(tbl, row) {
   }
 }
 
-/** A shopping item that belongs to the other person in my circle (I may tick, edit and remove it, but it is not mine). */
+/** A shopping or household item that belongs to the other person in my circle (I may tick, edit and remove it, but it is not mine). */
 export const isForeign = (item, userId) => !!(item && item.ownerId && userId && item.ownerId !== userId);
 
 /** Timestamp used to decide "which copy is newer". Notifications have no updatedAt. */

@@ -1,0 +1,60 @@
+-- Reverses 021_circles_household.sql (sharing goes back to the shopping list only; 020 stays in place).
+-- Effect: household items go back to being visible to their owner only. Items copied to someone when they left a circle stay.
+drop policy if exists household_info_select on public.household_info;
+drop policy if exists household_info_insert on public.household_info;
+drop policy if exists household_info_update on public.household_info;
+create policy household_info_select on public.household_info for select to authenticated using (user_id = auth.uid());
+create policy household_info_insert on public.household_info for insert to authenticated with check (user_id = auth.uid());
+create policy household_info_update on public.household_info for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop index if exists public.household_info_circle_idx;
+alter table public.household_info drop column if exists circle_id;
+
+-- Put the shopping-only versions of the two functions back (as in 020_circles.sql).
+create or replace function public.circle_join(p_code text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); norm text; cid uuid;
+begin
+  if uid is null then return jsonb_build_object('ok', false, 'error', 'not_signed_in'); end if;
+  delete from public.circle_join_attempts where at < now() - interval '1 day';
+  if (select count(*) from public.circle_join_attempts where user_id = uid and at > now() - interval '1 hour') >= 5 then
+    return jsonb_build_object('ok', false, 'error', 'too_many_attempts');
+  end if;
+  if exists (select 1 from public.circle_members where user_id = uid) then
+    return jsonb_build_object('ok', false, 'error', 'already_in_circle');
+  end if;
+  norm := upper(regexp_replace(coalesce(p_code, ''), '[^0-9A-Za-z]', '', 'g'));
+  select circle_id into cid from public.circle_invites where code_hash = sha256(convert_to(norm, 'utf8')) and expires_at > now();
+  if cid is null then
+    insert into public.circle_join_attempts (user_id) values (uid);
+    return jsonb_build_object('ok', false, 'error', 'invalid_code');
+  end if;
+  perform pg_advisory_xact_lock(hashtext(cid::text));
+  if (select count(*) from public.circle_members where circle_id = cid) >= 2 then
+    return jsonb_build_object('ok', false, 'error', 'circle_full');
+  end if;
+  insert into public.circle_members (circle_id, user_id) values (cid, uid);
+  delete from public.circle_invites where circle_id = cid;
+  update public.shopping_items set circle_id = cid
+   where deleted_at is null and circle_id is distinct from cid
+     and user_id in (select user_id from public.circle_members where circle_id = cid);
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+create or replace function public.circle_leave()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); cid uuid;
+begin
+  if uid is null then return jsonb_build_object('ok', false, 'error', 'not_signed_in'); end if;
+  select circle_id into cid from public.circle_members where user_id = uid;
+  if cid is null then return jsonb_build_object('ok', true); end if;
+  perform pg_advisory_xact_lock(hashtext(cid::text));
+  insert into public.shopping_items (user_id, id, list_name, name, category, quantity, checked, created_at, updated_at)
+    select uid, gen_random_uuid(), s.list_name, s.name, s.category, s.quantity, s.checked, s.created_at, now()
+      from public.shopping_items s where s.circle_id = cid and s.user_id <> uid and s.deleted_at is null;
+  delete from public.circles where id = cid;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+revoke all on function public.circle_join(text), public.circle_leave() from public, anon;
+grant execute on function public.circle_join(text), public.circle_leave() to authenticated;
