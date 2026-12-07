@@ -139,3 +139,6 @@ $$;
 
 revoke all on function public.dm_bill_shared(text, uuid), public.dm_amount_follow_bill(), public.dm_bill_amounts_follow(), public.circle_status() from public, anon;
 grant execute on function public.dm_bill_shared(text, uuid), public.circle_status() to authenticated;
+
+-- The two trigger functions are only ever run by their triggers; nobody signed in needs to be able to call them.
+revoke execute on function public.dm_amount_follow_bill(), public.dm_bill_amounts_follow() from authenticated;
