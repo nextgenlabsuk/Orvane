@@ -27,9 +27,9 @@ const STANDALONE = () => { const mm = window.matchMedia.bind(window); window.mat
   // ---------- 1. the page itself ----------
   { const { ctx, page, external, errors } = await open();
     ok('landing page is served at the site root and stays there', new URL(page.url()).pathname === '/');
-    ok('title and headline', /DAYMATE/.test(await page.title()) && /Your day\.\s*Organised\./.test(await page.textContent('h1')));
+    ok('title and headline', /Orvane/.test(await page.title()) && /Your day\.\s*Organised\./.test(await page.textContent('h1')));
     ok('hero supporting text is the agreed wording', (await page.textContent('.hero .lead')).includes('Take control of everyday life with one simple place for your plans, reminders, shopping, household and wellbeing.'));
-    ok('hero buttons: Get started free and Explore DAYMATE', (await page.textContent('.hero__btns')).includes('Get started free') && (await page.textContent('.hero__btns')).includes('Explore DAYMATE'));
+    ok('hero buttons: Get started free and Explore Orvane', (await page.textContent('.hero__btns')).includes('Get started free') && (await page.textContent('.hero__btns')).includes('Explore Orvane'));
     const meta = (sel) => page.getAttribute(sel, 'content');
     ok('meta description set', ((await meta('meta[name=description]')) || '').length > 60);
     ok('social sharing tags (Open Graph + Twitter) present', !!(await meta('meta[property="og:title"]')) && !!(await meta('meta[property="og:image"]')) && (await meta('meta[name="twitter:card"]')) === 'summary_large_image');
@@ -52,7 +52,7 @@ const STANDALONE = () => { const mm = window.matchMedia.bind(window); window.mat
     const billing = fs.readFileSync(path.join(ROOT, 'app/js/billing.js'), 'utf8'); const label = (billing.match(/PRICE_LABEL\s*=\s*'([^']+)'/) || [])[1] || '';
     ok('pricing matches the price the app itself charges', label.includes('2.99'), label);
     ok('Premium button opens the existing purchase flow via the app', (await page.getAttribute('.plan--pro .btn', 'href')) === 'app/?upgrade=1');
-    ok('FAQ has the seven required questions', ['What is DAYMATE', 'Is DAYMATE free', 'What is included in Premium', 'Can I install it on my phone', 'Does it work offline', 'How do subscriptions work', 'How do I cancel Premium'].every((q) => new RegExp(q).test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'))));
+    ok('FAQ has the seven required questions', ['What is Orvane', 'Is Orvane free', 'What is included in Premium', 'Can I install it on my phone', 'Does it work offline', 'How do subscriptions work', 'How do I cancel Premium'].every((q) => new RegExp(q).test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'))));
     await page.click('.faq details:first-child summary'); ok('FAQ opens', await page.$eval('.faq details:first-child', (d) => d.open));
     const foot = (await page.textContent('.foot')).replace(/\s+/g, ' ');
     ok('footer: Privacy, Terms, Contact, Login, Get Started', ['Privacy policy', 'Terms and conditions', 'Contact', 'Log in', 'Get started'].every((t) => foot.includes(t)));
@@ -82,7 +82,7 @@ const STANDALONE = () => { const mm = window.matchMedia.bind(window); window.mat
     await ctx.close(); }
   for (const scheme of ['light', 'dark']) { const { ctx, page } = await open({ viewport: { width: 1280, height: 800 }, colorScheme: scheme });
     const logo = await page.$eval('.nav__logo img', (i) => i.currentSrc.split('/').pop());
-    ok(`desktop ${scheme}: correct logo variant for the background`, logo === (scheme === 'dark' ? 'daymate-logo-dark.svg' : 'daymate-logo-light.svg'), logo);
+    ok(`desktop ${scheme}: correct logo variant for the background`, logo === (scheme === 'dark' ? 'orvane-logo-dark.svg' : 'orvane-logo-light.svg'), logo);
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     ok(`desktop ${scheme}: ${scheme} page background`, scheme === 'dark' ? bg === 'rgb(10, 18, 48)' : bg === 'rgb(245, 247, 251)', bg);
     ok(`desktop ${scheme}: nav links visible, menu button hidden`, await page.isVisible('.nav__links') && !(await page.isVisible('#navMenu')));

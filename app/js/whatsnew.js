@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.29.0', title: 'Import a calendar', lines: ['Bring events in from Google, Apple or Outlook calendar with an .ics file.', 'Find it in Settings under Privacy & Data. You see a preview before anything is added.'] },
   { v: '0.28.0', title: 'Share your household too', lines: ['Household chores, key dates and notes are now shared with your partner, like the shopping list.', 'Money, your planner and everything else stay private.'] },
   { v: '0.27.1', title: 'Sharing is on the Settings screen', lines: ['Share with a partner now sits near the top of Settings instead of inside the profile sheet.'] },
   { v: '0.27.0', title: 'Share your shopping list', lines: ['Invite a partner with a one-time code and share one shopping list. You both add, tick off and remove items.', 'Find it in Settings under Share with a partner. Your other lists and notes stay private.'] },
