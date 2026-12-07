@@ -40,6 +40,12 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   d = await dots('.hh-row, .hh-note');
   ok('household: shared chore, date and note each have a dot', d.length === 3 && d.filter((x) => x === 'Added by Ben').length === 1 && d.filter((x) => x === 'Shared with Ben').length === 2, JSON.stringify(d));
   ok('household: a private chore has no dot', (await page.$$eval('.hh-row', (els) => els.filter((e) => /Private chore/.test(e.innerText) && e.querySelector('.shared-dot')).length)) === 0);
+  // a shared item must still know it is shared (and whose it is) after the app is closed and opened again
+  await page.waitForTimeout(600);
+  await page.reload(); await page.waitForFunction(() => window.DAYMATE && DAYMATE.Store.state.shopping.length);
+  const after = await page.evaluate(() => ({ s: DAYMATE.Store.state.shopping.map((i) => [i.name, i.circleId || '', i.ownerId || '']), h: DAYMATE.Store.state.household.map((i) => [i.title, i.circleId || '', i.ownerId || '']) }));
+  ok('after a reload shopping keeps who owns each shared item', JSON.stringify(after.s.find((x) => x[0] === 'Bread')) === JSON.stringify(['Bread', 'c1', 'p']) && JSON.stringify(after.s.find((x) => x[0] === 'Private tea')) === JSON.stringify(['Private tea', '', '']), JSON.stringify(after.s));
+  ok('after a reload household keeps who owns each shared item', JSON.stringify(after.h.find((x) => x[0] === 'Bins')) === JSON.stringify(['Bins', 'c1', 'p']) && JSON.stringify(after.h.find((x) => x[0] === 'Sam birthday')) === JSON.stringify(['Sam birthday', 'c1', 'me']), JSON.stringify(after.h));
   await page.evaluate(() => DAYMATE.Account.set({ circle: null }));
   await page.waitForFunction(() => !document.querySelector('#view-household .shared-dot'), null, { timeout: 5000 }).catch(() => {});
   ok('after stopping sharing no dots remain on screen', (await page.$$('#view-household .shared-dot')).length === 0);
