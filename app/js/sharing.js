@@ -41,7 +41,7 @@ export function initSharing(DM) {
     const others = c ? c.members.filter((m) => !m.me) : [];
     let body;
     if (c && others.length) {
-      body = `<p class="acct__line"><strong>Sharing with ${esc(others[0].name || 'your partner')}</strong><br><small>You share the shopping list and Household chores, key dates and notes. You can both add, tick off and remove things. Money, your planner and everything else stay private.</small></p>
+      body = `<p class="acct__line"><strong>Sharing with ${esc(others[0].name || 'your partner')}</strong><br><small>You share the shopping list and Household chores, key dates and notes. You can both add, tick off and remove things. Money, your planner and everything else stay private. A <span class="shared-dot" aria-hidden="true"></span> green dot marks what you share.</small></p>
         <button type="button" class="row row--danger" data-action="share-leave"><span class="row__icon">${icon('x')}</span><span class="row__text"><strong>Stop sharing</strong><small>You keep your items and get a copy of theirs</small></span></button>`;
     } else if (c) {
       body = `<p class="acct__line"><strong>Waiting for your partner</strong><br><small>${code ? 'Give them this code. It works once and runs out in 24 hours.' : 'Make a new code to give them. Codes work once and run out in 24 hours.'}</small></p>
