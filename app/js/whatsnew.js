@@ -1,7 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
-  { v: '0.37.0', title: 'A brighter Hivora', lines: ['Deep navy and electric blue, and every theme is more colourful. Miss the old look? Pick Jade.', 'Themes come in groups with a live preview. Warm and Bold themes are part of Premium.', 'New backgrounds (Honeycomb, Night sky and, for December, Winter) and starter layouts for Home.'] },
+  { v: '0.37.0', title: 'A brighter Hivora', lines: ['Deep navy and electric blue, and every theme is more colourful. Miss the old look? Pick Jade.', 'Themes come in groups with a live preview. Warm and Bold themes are part of Premium.', 'A new honeycomb icon, plus new backgrounds (Honeycomb, Night sky, Winter) and starter layouts for Home.'] },
   { v: '0.36.0', title: 'Orvane is now Hivora', lines: ['Same app, new name: Hivora, made by Haycock Labs.', 'Your data, settings and themes are just as you left them.'] },
   { v: '0.35.1', title: 'Clearer widget sizes', lines: ['Resizing a widget now only offers sizes that look different on your screen.', 'If a widget has just one size on your phone, there’s no Resize option for it.'] },
   { v: '0.35.0', title: 'Arrange every page your way', lines: ['Press and hold any widget on Home to resize, move or hide it.', 'Put small widgets side by side, make list widgets tall, and drag widgets where you want them.', 'Planner, Money, Wellbeing and Household can be rearranged the same way.'] },

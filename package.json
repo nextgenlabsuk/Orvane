@@ -6,7 +6,8 @@
     "test": "node tests/run-all.mjs",
     "test:logic": "node tests/run-all.mjs --logic-only",
     "guard": "node --experimental-strip-types tests/release_guard_test.mjs",
-    "shots": "node scripts/screenshots.js"
+    "shots": "node scripts/screenshots.js",
+    "brand": "node scripts/make-brand.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"
