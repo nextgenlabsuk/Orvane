@@ -18,10 +18,11 @@ const day = (o) => { const d = new Date(); d.setDate(d.getDate() + o); return ym
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
 // ---- the fake database ----
-const db = { pairings: {}, devices: {}, calls: [], mode: 'ok',
+const db = { pairings: {}, devices: {}, calls: [], mode: 'ok', premium: true, ver: 1,
   chores: [{ user_id: 'u1', id: 'h1', label: 'Hoover downstairs', category: 'chore', value: JSON.stringify({ e: 'weekly', u: day(0), l: '', x: 0, t: '' }), circle_id: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
     { user_id: 'u2', id: 'h2', label: 'Water the plants', category: 'chore', value: JSON.stringify({ e: '', u: day(0), l: '', x: 0, t: '' }), circle_id: 'c1', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
-  shopping: [{ user_id: 'u1', id: 's1', name: 'Milk', quantity: '', checked: false, created_at: '2026-01-01T00:00:01Z', updated_at: '2026-01-01T00:00:00Z' }],
+  shopping: [{ user_id: 'u1', id: 's1', name: 'Milk', quantity: '', checked: false, created_at: '2026-01-01T00:00:01Z', updated_at: '2026-01-01T00:00:00Z' },
+    { user_id: 'u2', id: 's9', name: 'Bananas', quantity: '', checked: true, circle_id: 'c1', created_at: '2026-01-01T00:00:02Z', updated_at: '2026-01-01T00:00:00Z' }],
   appointments: [], reminders: [] };
 function fn(name, a) {
   db.calls.push({ name, a });
@@ -35,16 +36,26 @@ function fn(name, a) {
       db.pairings[h] = { code, exp: Date.now() + 600000 }; return { ok: true, paired: false, code, expires_at: new Date(Date.now() + 600000).toISOString() };
     }
     case 'display_pair_status': return { ok: true, state: dev ? 'paired' : db.pairings[h] ? 'waiting' : 'expired' };
+    case 'display_version':
+      if (!dev) return { ok: false, error: 'not_paired' };
+      if (!db.premium) return { ok: false, error: 'not_premium' };
+      return { ok: true, v: 'v' + db.ver };
+    case 'display_set_shopping': {
+      if (!dev) return { ok: false, error: 'not_paired' };
+      const it = db.shopping.find((x) => x.user_id === a.p_owner && x.id === a.p_id); if (!it) return { ok: false, error: 'not_found' };
+      it.checked = a.p_checked; db.ver++; return { ok: true };
+    }
     case 'display_data':
       if (!dev) return { ok: false, error: 'not_paired' };
+      if (!db.premium) return { ok: false, error: 'not_premium', device: { id: 'd1', name: dev.name, night_start: 1320, night_end: 360 } };
       return { ok: true, device: { id: 'd1', name: dev.name, night_start: 1320, night_end: 360 }, chores: db.chores, appointments: db.appointments, reminders: db.reminders, shopping: db.shopping, home: null };
     case 'display_set_chore': {
       if (!dev) return { ok: false, error: 'not_paired' };
       const c = db.chores.find((x) => x.user_id === a.p_owner && x.id === a.p_id); if (!c) return { ok: false, error: 'not_found' };
-      c.value = a.p_value; return { ok: true };
+      c.value = a.p_value; db.ver++; return { ok: true };
     }
-    case 'display_add_shopping': if (!dev) return { ok: false, error: 'not_paired' }; db.shopping.push({ user_id: 'u1', id: 's' + (db.shopping.length + 1), name: a.p_name, quantity: '', checked: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); return { ok: true };
-    case 'display_add_event': if (!dev) return { ok: false, error: 'not_paired' }; db.appointments.push({ user_id: 'u1', id: 'a' + (db.appointments.length + 1), title: a.p_title, appt_date: a.p_date, appt_time: a.p_time ? a.p_time + ':00' : null, repeat_rule: '', done: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }); return { ok: true };
+    case 'display_add_shopping': if (!dev) return { ok: false, error: 'not_paired' }; db.ver++; db.shopping.push({ user_id: 'u1', id: 's' + (db.shopping.length + 1), name: a.p_name, quantity: '', checked: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); return { ok: true };
+    case 'display_add_event': if (!dev) return { ok: false, error: 'not_paired' }; db.ver++; db.appointments.push({ user_id: 'u1', id: 'a' + (db.appointments.length + 1), title: a.p_title, appt_date: a.p_date, appt_time: a.p_time ? a.p_time + ':00' : null, repeat_rule: '', done: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }); return { ok: true };
   }
   return null;
 }
@@ -65,8 +76,10 @@ const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth 
   await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/app/display/`;
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await routeDb(ctx);
+  await ctx.addInitScript(() => { window.__kdPollMs = 500; window.__wake = 0;
+    try { Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { window.__wake++; return { addEventListener() {} }; } } }); } catch (_) { /* fine */ } });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(base + '?theme=night');
+  await page.goto(base + '?theme=night&day');
   await page.waitForSelector('#kdPairCode', { timeout: 8000 }).catch(() => {});
   const code = ((await page.textContent('#kdPairCode').catch(() => '')) || '').replace(/\s/g, '');
   ok('not paired, not signed in: pairing screen with a 6-digit code', /^\d{6}$/.test(code), code);
@@ -84,6 +97,21 @@ const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth 
   await page.waitForFunction(() => /Live/.test(document.getElementById('kdStatus').textContent), null, { timeout: 5000 }).catch(() => {});
   ok('…shows real chores, incl. the partner’s shared one, and Live', /Hoover downstairs/.test(await page.innerText('.kd-card--chores')) && /Water the plants/.test(await page.innerText('.kd-card--chores')) && /Live/.test(await page.innerText('#kdStatus')));
   ok('…with the display’s name in the footer', (await page.textContent('#kdPlace')).trim() === 'Kitchen');
+  ok('keeps the screen awake (Screen Wake Lock asked for)', (await page.evaluate(() => window.__wake)) >= 1);
+  // the whole shopping list: tap = got it / need it again
+  ok('shopping: the whole list, need first, then "Got"', /Milk/.test(await page.innerText('.kd-shop:not(.kd-shop--got)')) && /Bananas/.test(await page.innerText('.kd-shop--got')));
+  await page.click('[data-shop="s1"]'); await page.waitForTimeout(400);
+  let sh = db.calls.filter((c) => c.name === 'display_set_shopping').pop();
+  ok('tap Milk → saved as got (my item)', sh && sh.a.p_owner === 'u1' && sh.a.p_id === 's1' && sh.a.p_checked === true && (await page.getAttribute('[data-shop="s1"]', 'aria-pressed')) === 'true');
+  await page.click('[data-shop="s9"]'); await page.waitForTimeout(400);
+  sh = db.calls.filter((c) => c.name === 'display_set_shopping').pop();
+  ok('tap partner’s Bananas → needed again, saved on their row', sh && sh.a.p_owner === 'u2' && sh.a.p_id === 's9' && sh.a.p_checked === false);
+  // a change on a phone shows up within seconds
+  db.shopping.push({ user_id: 'u1', id: 's7', name: 'Yoghurt', quantity: '', checked: false, created_at: '2026-01-02T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' }); db.ver++;
+  await page.waitForFunction(() => /Yoghurt/.test(document.querySelector('.kd-card--shop').innerText), null, { timeout: 4000 }).catch(() => {});
+  ok('added on a phone → appears by itself within seconds (quick change check)', /Yoghurt/.test(await page.innerText('.kd-card--shop')));
+  const before0 = db.calls.filter((c) => c.name === 'display_data').length; await page.waitForTimeout(1600);
+  ok('…and when nothing changes it only asks the small question, not for everything', db.calls.filter((c) => c.name === 'display_data').length === before0 && db.calls.filter((c) => c.name === 'display_version').length > 3);
   // tick
   await page.click('[data-chore="h2"]'); await page.waitForTimeout(400);
   const tick = db.calls.filter((c) => c.name === 'display_set_chore').pop();
@@ -119,8 +147,31 @@ const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth 
   await page.evaluate(() => window.dispatchEvent(new Event('online'))); await page.waitForTimeout(1200);
   const token2 = await page.evaluate(() => localStorage.getItem('hivora:display-token'));
   ok('removed on the phone → back to the pairing screen with a new secret, your things gone', (await page.isVisible('#kdPair')) && /^\d{3} \d{3}$/.test(((await page.textContent('#kdPairCode').catch(() => '')) || '').trim()) && token2 && token2 !== token && !/Hoover/.test(await page.innerText('#kdGrid')));
+  // offline: reload with the internet down → the last copy, labelled
+  approve(((await page.textContent('#kdPairCode').catch(() => '')) || '').replace(/\s/g, ''), 'Kitchen');
+  await page.waitForFunction(() => /Hoover/.test(document.querySelector('.kd-card--chores').innerText), null, { timeout: 6000 }).catch(() => {});
+  db.mode = 'offline'; await page.reload(); await page.waitForTimeout(900);
+  ok('offline after a reload: shows the last copy with when it’s from', /Hoover/.test(await page.innerText('.kd-card--chores')) && /Yoghurt/.test(await page.innerText('.kd-card--shop')) && /Showing|Can’t reach/.test(await page.innerText('#kdStatus')), await page.innerText('#kdStatus'));
+  db.mode = 'ok'; await page.waitForFunction(() => /Live/.test(document.getElementById('kdStatus').textContent), null, { timeout: 5000 }).catch(() => {});
+  ok('…and goes back to Live when the internet is back', /Live/.test(await page.innerText('#kdStatus')));
+  // Premium ends → paused screen, nothing of yours shown; comes back by itself
+  db.premium = false; await page.waitForSelector('#kdPair:not([hidden])', { timeout: 5000 }).catch(() => {});
+  ok('no Premium: “Kitchen is paused”, your things hidden, the copy on the device removed', /Kitchen is paused/.test(await page.innerText('#kdPair')) && !/Hoover/.test(await page.innerText('#kdGrid')) && !(await page.evaluate(() => localStorage.getItem('hivora:display-cache'))));
+  db.premium = true; await page.waitForFunction(() => document.getElementById('kdPair').hidden, null, { timeout: 5000 }).catch(() => {});
+  ok('…Premium back: your day comes back by itself', (await page.evaluate(() => document.getElementById('kdPair').hidden)) && /Hoover/.test(await page.innerText('.kd-card--chores')));
   ok('no page errors', !errors.length, errors.join(' | '));
   await ctx.close();
+
+  { // night clock: 11pm (default night hours 10pm–6am)
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await routeDb(c); const p = await c.newPage();
+    await p.goto(base + '?sample&at=23:10'); await p.waitForTimeout(500);
+    ok('11:10pm: dim night clock over everything', (await p.isVisible('#kdNight')) && /11:10/.test(await p.innerText('#kdNight')) && /Tap to see everything/.test(await p.innerText('#kdNight')));
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/night-clock.png` });
+    await p.click('#kdNight'); await p.waitForTimeout(200);
+    ok('…tap: everything for 2 minutes', !(await p.isVisible('#kdNight')) && (await p.isVisible('.kd-card--chores')));
+    await p.goto(base + '?sample&at=15:00'); await p.waitForTimeout(400);
+    ok('3pm: no night clock', !(await p.isVisible('#kdNight')));
+    await c.close(); }
 
   // sizes: pairing screen and add box fit on a tablet, portrait tablet, laptop and TV, in both looks
   for (const [w, h] of [[1024, 768], [768, 1024], [1366, 768], [1920, 1080]]) for (const theme of ['day', 'night']) {

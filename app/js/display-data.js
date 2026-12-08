@@ -45,7 +45,7 @@ function shape(rows, now) {
   const today = ymd(now);
   const household = (rows.chores || []).map((row) => ({ ...fromRow('household_info', row), ownerId: row.user_id }));
   const reminders = [...(rows.appointments || []).map((row) => fromRow('appointments', row)), ...(rows.reminders || []).filter((r) => r.category !== 'bill').map((row) => fromRow('reminders', row))];
-  const shopping = (rows.shopping || []).map((row) => fromRow('shopping_items', row));
+  const shopping = (rows.shopping || []).map((row) => ({ ...fromRow('shopping_items', row), ownerId: row.user_id }));
   const p = rows.home;
   return {
     live: true,
@@ -65,10 +65,14 @@ function shape(rows, now) {
 export async function loadAll(conn, now = new Date()) {
   if (conn.kind === 'token') {
     const r = await rpc('display_data', { p_token: conn.token });
+    if (r && !r.ok && r.error === 'not_premium') { const e = new Error('not_premium'); e.device = r.device || null; throw e; }
     if (!r || !r.ok) throw new Error(r && r.error === 'not_paired' ? 'not_paired' : 'offline');
     return shape(r, now);
   }
   const { client, user } = conn;
+  // Kitchen Display is Premium (a Premium partner covers both). Older databases without the check just carry on.
+  try { const p = await client.rpc('is_premium', { p_user: user.id }); if (p && !p.error && p.data === false) throw new Error('not_premium'); }
+  catch (e) { if (e && e.message === 'not_premium') throw e; }
   const [hh, appts, rems, shop, prefs] = await Promise.all([
     live(client.from('household_info').select('*').eq('category', 'chore')),
     live(client.from('appointments').select('*')),
@@ -99,6 +103,30 @@ export async function setChoreDone(conn, chore, done, today, prev) {
   if (error) throw error;
   if (!data || !data.length) throw new Error('not-saved');   // no row changed: someone changed it first, or it was removed
   return next;
+}
+
+/** Has anything on the display changed since `last`? (a paired display asks every few seconds; cheap) → { v, changed }.
+    Throws like loadAll. Account mode has no fingerprint: always "changed" (it refreshes on a slower timer instead). */
+export async function checkVersion(conn, last) {
+  if (conn.kind !== 'token') return { v: '', changed: true };
+  const r = await rpc('display_version', { p_token: conn.token });
+  if (r && !r.ok && (r.error === 'not_paired' || r.error === 'not_premium')) throw new Error(r.error);
+  if (!r || !r.ok) throw new Error('offline');
+  return { v: r.v, changed: r.v !== last };
+}
+
+/** Tap a shopping item: got it / need it again. */
+export async function setShoppingGot(conn, item, got) {
+  if (conn.kind === 'token') {
+    const r = await rpc('display_set_shopping', { p_token: conn.token, p_owner: item.ownerId, p_id: item.id, p_checked: !!got });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'not-saved');
+    return;
+  }
+  const { client, user } = conn;
+  const owner = item.ownerId || user.id;
+  const { data, error } = await client.from('shopping_items').update({ checked: !!got, updated_at: new Date().toISOString() }).eq('user_id', owner).eq('id', item.id).select('id');
+  if (error) throw error;
+  if (!data || !data.length) throw new Error('not-saved');
 }
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));

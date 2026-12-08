@@ -68,7 +68,7 @@ function installFake() {
     ok('live: bin card from the "bins" chore due tomorrow', /Put the bins out/.test(await page.innerText('.kd-bin')));
     const up = await page.$$eval('.kd-up li', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
     ok('live: coming up = all-day today, tonight, tomorrow; the bill is left out', up.length === 3 && /Call Mum/.test(up[0]) && /Late film/.test(up[1]) && /Tomorrow 5:00pm Parents/.test(up[2]) && !up.some((x) => /Council tax/.test(x)), up.join(' / '));
-    ok('live: shopping list (Milk to get, Bread got), "1 to get"', /Milk/.test(await page.innerText('.kd-shop')) && (await page.$$('.kd-shop li.is-got')).length === 1 && /1 to get/.test(await page.innerText('.kd-card--shop h2')));
+    ok('live: shopping list (Milk to get, Bread got), "1 to get"', /Milk/.test(await page.innerText('.kd-shop')) && (await page.$$('.kd-shop .kd-item.is-got')).length === 1 && /1 to get/.test(await page.innerText('.kd-card--shop h2')));
     ok('live: sample weather is not shown', !(await page.$('.kd-weather')));
     // tick a repeating chore of mine
     await page.click('[data-chore="h1"]'); await page.waitForTimeout(300);

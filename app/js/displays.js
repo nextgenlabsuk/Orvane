@@ -11,6 +11,7 @@ import { session } from './session.js';
 const ERRORS = {
   invalid_code: 'That code isn’t right, or it has changed. Check the display for the current code.',
   too_many_attempts: 'Too many wrong codes. Please wait an hour and try again.',
+  premium_required: 'The kitchen display is part of Hivora Premium. A Premium partner covers you too.',
   too_many_displays: 'You can pair up to 5 displays. Remove one in Settings › Paired displays first.',
   not_signed_in: 'Please sign in first.',
   unavailable: 'Kitchen display pairing isn’t switched on yet. It’s coming soon.',
@@ -28,6 +29,19 @@ export function seenLabel(iso, now = Date.now()) {
   if (mins < 48 * 60) return `Last seen ${Math.round(mins / 60)} h ago`;
   return `Last seen ${Math.round(mins / 1440)} days ago`;
 }
+/** Step-by-step set-up for the common screens (shown on the phone). */
+export function setupGuideHtml(address, esc = (s) => s) {
+  const a = `<strong>${esc(address)}</strong>`;
+  return `<details class="kd-guide"><summary>How to set up a tablet, laptop or TV</summary>
+    <h4>Android tablet (best: Fully Kiosk Browser)</h4>
+    <ol><li>Install <strong>Fully Kiosk Browser</strong> from the Play Store.</li><li>In its settings, set the Start URL to ${a}.</li><li>Turn on <strong>Keep screen on</strong>, then <strong>Kiosk mode</strong> so it can’t be closed.</li><li>Pair it with the code it shows.</li></ol>
+    <h4>iPad</h4>
+    <ol><li>Open ${a} in Safari, tap Share › <strong>Add to Home Screen</strong>, and open it from there.</li><li>Pair it with the code it shows.</li><li>Settings › Display &amp; Brightness › Auto-Lock › <strong>Never</strong> (or keep it plugged in).</li><li>To lock it to Hivora: Settings › Accessibility › <strong>Guided Access</strong> on, then triple-click the top (or Home) button in Hivora.</li></ol>
+    <h4>Laptop, desktop or TV</h4>
+    <ol><li>Open ${a} in Chrome or Edge and pair it.</li><li>Click <strong>Go full screen</strong> (or press F11), or install it from the address bar to open it like an app.</li></ol>
+    <p class="fine">The screen stays on while the display is open, and dims to a night clock at the night hours you set here.</p></details>`;
+}
+
 /** The address people open on the display (shown without https://). */
 export const displayAddress = (here = location.href) => new URL('../display/', new URL('.', here)).href.replace(/^https?:\/\//, '');
 
@@ -52,15 +66,22 @@ export function initDisplays(DM) {
 
   /* ---------- Household card ---------- */
   function cardHtml() {
-    const head = `<div class="hh-kd__top"><span class="hh-kd__ico">${icon('device')}</span><div><h2>Kitchen display</h2><p>Your day on a kitchen tablet, laptop or TV: chores, shopping and what’s coming up.</p></div></div>`;
+    const head0 = `<div class="hh-kd__top"><span class="hh-kd__ico">${icon('device')}</span><div><h2>Kitchen display</h2><p>Your day on a kitchen tablet, laptop or TV: chores, shopping and what’s coming up.</p></div></div>`;
+    const head = head0;
     if (!Account.user) return `${head}<button type="button" class="btn btn--primary btn--sm" data-action="open-auth" data-mode="signin">Sign in to set one up</button>`;
     const list = st.list || [];
+    if (Account.planKnown() && Account.getPlan() !== 'premium') {
+      return `${head}<p class="hh-kd__prem">${icon('lock')}The kitchen display is part of Hivora Premium. A Premium partner covers you too.</p>
+        <div class="hh-kd__row"><button type="button" class="btn btn--primary btn--sm" data-action="open-premium" data-feature="kitchen-display">See Premium</button>${list.length ? '<a class="btn btn--ghost btn--sm" href="#/more/displays">Manage displays</a>' : ''}</div>
+        ${list.length ? `<p class="fine">${list.length === 1 ? 'Your display is' : 'Your displays are'} paused until Premium is on again. Nothing has been deleted.</p>` : ''}`;
+    }
     const status = st.unavailable ? 'Coming soon' : st.list === null ? 'Checking…' : list.length ? `${list.length} paired · ${list.map((d) => d.name).join(', ')}` : 'Not set up yet';
     const form = st.open ? `<div class="hh-kd__form" id="hhKdForm">
         <p class="fine">On the tablet, laptop or TV, open <strong>${esc(displayAddress())}</strong>. It shows a 6-digit code. Scan its QR code with this phone, or type the code here.</p>
         <label class="field"><span class="field__label">Code on the display</span><input class="input hh-kd__code" id="hhKdCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" value="${esc(st.code)}"></label>
         <label class="field"><span class="field__label">Name it</span><input class="input" id="hhKdName" maxlength="40" value="${esc(st.name)}"></label>
         <p class="fine">It will show your chores, shopping list and calendar (no Money, notes or settings), and can tick chores and add shopping and events. Remove it any time in Settings.</p>
+        ${setupGuideHtml(displayAddress(), esc)}
         <div class="hh-kd__btns"><button type="button" class="btn btn--primary" data-action="kd-approve"${st.busy ? ' disabled' : ''}>${st.busy ? 'Pairing…' : 'Pair display'}</button><button type="button" class="btn btn--ghost" data-action="kd-cancel">Cancel</button></div>
       </div>` : '';
     return `${head}<div class="hh-kd__row"><span class="hh-kd__status" id="hhKdStatus">${esc(status)}</span>
@@ -90,7 +111,8 @@ export function initDisplays(DM) {
       </div>`).join('');
     return `${rows || '<p class="fine">No displays yet.</p>'}
       <div class="rows"><a class="row" href="#/household"><span class="row__icon">${icon('plus')}</span><span class="row__text"><strong>Set up a display</strong><small>From the Kitchen display card on Household</small></span>${icon('chevron', 'row__chev')}</a></div>
-      <p class="fine">Night clock: the display dims to a simple clock between these times (coming with the next update).</p>`;
+      <p class="fine">Night clock: between these times the display shows a dim clock (tap it to see everything for 2 minutes).</p>
+      ${setupGuideHtml(displayAddress(), esc)}`;
   }
   function drawPage() { const host = $('#displaysPage'); if (!host) return; const html = pageHtml(); if (host.dataset.html === html) return; if (host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; host.dataset.html = html; host.innerHTML = html; }
 

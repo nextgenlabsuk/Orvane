@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.41.0',
+    version: '0.42.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -90,6 +90,7 @@
     'ai-memory':          { tier: 'premium', icon: 'sparkles',       title: 'AI-powered memory retrieval',  text: 'Ask Hivora what it knows and get the right memory back. Not available yet.' },
     'ad-free':            { tier: 'premium', icon: 'shield',         title: 'Ad-free experience',           text: 'Enjoy Hivora without any adverts.' },
     'themes-all':         { tier: 'premium', icon: 'image',          title: 'Every theme',                  text: 'The Warm and Bold themes, and your own photo behind Home.' },
+    'kitchen-display':    { tier: 'premium', icon: 'device',         title: 'Kitchen display',              text: 'Your day on a kitchen tablet, laptop or TV: chores, shopping and what’s coming up.' },
   };
 
   /** Content for the preview screens (Planner / Money / Household). */

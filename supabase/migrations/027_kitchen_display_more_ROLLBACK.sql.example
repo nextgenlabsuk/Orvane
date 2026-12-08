@@ -1,0 +1,3 @@
+-- Undo migration 027: removes the two new functions, then run supabase/migrations/026_kitchen_displays.sql again
+-- (it is safe to re-run) to put back the 026 versions of the functions without the Premium check.
+drop function if exists public.display_set_shopping(text, uuid, uuid, boolean), public.display_version(text);

@@ -63,4 +63,11 @@ ok(L.selectUpcoming([{ id: 'w', kind: 'event', title: 'Gym', date: '2026-12-11',
 const sh = L.selectShopping([{ id: 's1', name: 'Milk', checked: true, createdAt: '1' }, { id: 's2', name: 'Bread', checked: false, createdAt: '2' }, { id: 's3', name: 'Eggs', quantity: '12', checked: false, createdAt: '3' }, { id: 's4', name: '' }]);
 ok(sh.map((x) => x.name).join() === 'Bread,Eggs (12),Milk' && sh[2].got && !sh[0].got, 'shopping: still to get first, with quantity; empty names dropped');
 ok(L.ymd(new Date(2026, 0, 5)) === '2026-01-05', 'ymd');
+// 0.42.0
+ok(L.upWhen({ day: '', time: '09:15' }) === '9:15' && L.upWhen({ day: 'Thu', time: '14:00' }) === 'Thu 2:00pm', 'coming up: times');
+ok(L.upWhen({ day: '', time: '' }) === 'All day' && L.upWhen({ day: 'Fri', time: '' }) === 'Fri', 'coming up: all day today says "All day"; other days just the day');
+ok(L.isNight(at(22, 0)) && L.isNight(at(3, 0)) && !L.isNight(at(6, 0)) && !L.isNight(at(21, 59)), 'night clock 22:00–06:00 by default');
+ok(L.isNight(at(13, 0), 12 * 60, 14 * 60) && !L.isNight(at(15, 0), 12 * 60, 14 * 60), 'night hours that don’t cross midnight');
+ok(!L.isNight(at(23, 0), 600, 600), 'same start and end = off');
+ok(JSON.stringify(L.selectShopping([{ id: 'a', name: 'Milk', checked: false, ownerId: 'u2', createdAt: '1' }])) === '[{"id":"a","ownerId":"u2","name":"Milk","got":false}]', 'shopping items keep their owner (for tapping a partner’s item)');
 console.log(`display_logic: ${pass} passed, ${fail} failed`); if (fail) process.exit(1);

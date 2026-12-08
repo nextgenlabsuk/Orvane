@@ -14,21 +14,24 @@
   --radius: 1.65rem;
   --hero: linear-gradient(135deg, #1252e6 0%, #3f3fee 55%, #6a2ee6 100%);
 }
+/* 0.42.0: calmer looks. Night is charcoal with blue only as an accent; Day is soft paper. */
 html[data-kd="night"] {
   color-scheme: dark;
-  --bg: linear-gradient(180deg, #0d1d5c 0%, #060a2a 100%); --bg-solid: #060a2a;
-  --card: #111c58; --card-line: rgba(180, 198, 255, 0.16); --shadow: 0 1rem 2.6rem -1.4rem rgba(0, 0, 0, 0.7);
-  --text: #ffffff; --muted: #c3cdee; --accent: #9cbcff; --chip: #1b2a75; --line: rgba(180, 198, 255, 0.14);
-  --done: #7ee2b3; --done-bg: rgba(126, 226, 179, 0.14); --done-ink: #04261a; --tick: #9cbcff;
-  --gold: #ffd98a; --gold-ink: #3a2400; --live: #2fd38a;
+  --bg: radial-gradient(120% 80% at 0% 0%, #171b26 0%, #0c0e14 60%, #090a0f 100%); --bg-solid: #0c0e14;
+  --card: #151821; --card-line: rgba(255, 255, 255, 0.07); --shadow: 0 1rem 2.4rem -1.6rem rgba(0, 0, 0, 0.8);
+  --text: #f2f4f8; --muted: #a2a9b8; --accent: #8fb3ff; --chip: #1e222d; --line: rgba(255, 255, 255, 0.07);
+  --done: #6fd6a5; --done-bg: rgba(111, 214, 165, 0.1); --done-ink: #06261a; --tick: #6f7686;
+  --gold: #f6cf7a; --gold-ink: #2e1d00; --live: #34c98a;
+  --hero: linear-gradient(135deg, #1d2333 0%, #232a3d 100%); --hero-ink: #ffffff; --hero-label: #f6cf7a; --hero-shadow: none;
 }
 html[data-kd="day"] {
   color-scheme: light;
-  --bg: linear-gradient(160deg, #eef3ff 0%, #dde7ff 100%); --bg-solid: #eaf1ff;
-  --card: #ffffff; --card-line: rgba(10, 21, 64, 0.08); --shadow: 0 0.8rem 2.2rem -1.4rem rgba(10, 21, 64, 0.35);
-  --text: #0a1540; --muted: #46537c; --accent: #1f52e0; --chip: #e8eeff; --line: rgba(10, 21, 64, 0.1);
-  --done: #0b6e4c; --done-bg: #e3f5ec; --done-ink: #ffffff; --tick: #1f52e0;
+  --bg: linear-gradient(160deg, #f6f5f1 0%, #eceef3 100%); --bg-solid: #f3f3f0;
+  --card: #ffffff; --card-line: rgba(20, 24, 40, 0.07); --shadow: 0 0.8rem 2rem -1.5rem rgba(20, 24, 40, 0.3);
+  --text: #141826; --muted: #555c6e; --accent: #2456d6; --chip: #f0f1f5; --line: rgba(20, 24, 40, 0.08);
+  --done: #0b6e4c; --done-bg: #e6f4ec; --done-ink: #ffffff; --tick: #8a90a0;
   --gold: #ffe3a3; --gold-ink: #5a3a00; --live: #12965f;
+  --hero: linear-gradient(135deg, #1e2a4a 0%, #2b3560 100%); --hero-ink: #ffffff; --hero-label: #ffd98a; --hero-shadow: 0 1rem 2rem -1.4rem rgba(20, 24, 40, 0.6);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -52,7 +55,7 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
 .kd-bin small { display: block; font-size: 1.35rem; font-weight: 600; }
 
 /* the three columns */
-.kd-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: var(--gap); }
+.kd-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.05fr 1fr 1fr; gap: var(--gap); }
 .kd-col { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
 .kd-card { display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; overflow: hidden; padding: 1.05rem 1.5rem 1.2rem; border-radius: var(--radius); background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--shadow); }
 .kd-card h2 { margin: 0; display: flex; align-items: center; gap: 0.75rem; font-size: 1.58rem; font-weight: 700; }
@@ -63,15 +66,14 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
 .kd-more, .kd-empty { margin: 0; font-size: 1.3rem; font-weight: 600; color: var(--muted); }
 
 /* meals: the focus meal is the big tile */
-.kd-col--meals .kd-card { flex: 1; }
 .kd-meals { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .kd-meal { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; padding: 0.9rem 1.35rem; border-radius: 1.35rem; background: var(--chip); min-height: 0; }
 .kd-meal__when { font-size: 1.13rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .kd-meal__dish { font-size: 1.65rem; }
 .kd-meal__note { font-size: 1.2rem; color: var(--muted); }
 .kd-meal.is-empty .kd-meal__dish { font-weight: 600; color: var(--muted); }
-.kd-meal.is-focus { flex: 1.7; justify-content: flex-end; gap: 0.45rem; padding: 1.5rem 1.65rem; color: #ffffff; background: var(--hero); box-shadow: 0 1.2rem 2.2rem -1.2rem rgba(47, 107, 255, 0.9); }
-.kd-meal.is-focus .kd-meal__when { color: #ffd98a; }
+.kd-meal.is-focus { flex: 1.7; justify-content: flex-end; gap: 0.45rem; padding: 1.5rem 1.65rem; color: var(--hero-ink, #fff); background: var(--hero); box-shadow: var(--hero-shadow, none); }
+.kd-meal.is-focus .kd-meal__when { color: var(--hero-label, #ffd98a); }
 .kd-meal.is-focus .kd-meal__dish { font-family: var(--display); font-weight: 500; font-size: 2.85rem; line-height: 1.1; color: #ffffff; }
 .kd-meal.is-focus .kd-meal__note { font-size: 1.43rem; font-weight: 600; color: #e3eaff; }
 
@@ -125,10 +127,10 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
   body { overflow: auto; }
   .kd { height: auto; min-height: 100vh; }
   .kd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kd-col--meals { grid-column: 1 / -1; }
+  .kd-col--shop { grid-column: 1 / -1; }
+  .kd-scroll { max-height: none; overflow: visible; }
   .kd-meals { flex-direction: row; }
   .kd-meal { min-height: 8rem; }
-  .kd-col--meals .kd-card { flex: none; }
 }
 @media (max-width: 560px) {
   .kd-grid { grid-template-columns: minmax(0, 1fr); }
@@ -180,3 +182,41 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
 .kd-sheet__msg { margin: 0; min-height: 1.6em; font-size: 1.35rem; font-weight: 600; color: var(--done); }
 .kd-sheet__msg.is-err { color: #ff9f43; }
 .kd-sheet__foot { display: flex; justify-content: flex-end; }
+
+/* ---------- 0.42.0: layout, full shopping list, night clock ---------- */
+.kd-col--a > .kd-card--up { flex: 1; }
+.kd-col--b > .kd-card--chores { flex: 1; }
+.kd-col--b > .kd-card--kids { flex: none; }
+.kd-col--shop > .kd-card--shop { flex: 1; }
+.kd-col--a .kd-card--meals { flex: none; }
+.kd-meals--soon { flex: none; }
+.kd-meal.is-soon { flex: none; min-height: 0; padding: 1.1rem 1.4rem; justify-content: center; }
+.kd-meal.is-soon .kd-meal__dish { font-family: var(--font); font-size: 1.5rem; font-weight: 600; opacity: 0.9; }
+.kd-card--kids .kd-empty { font-size: 1.2rem; }
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) { .kd-col > .kd-card:last-child { flex: 1; } .kd-col.kd-col--b > .kd-card.kd-card--kids { flex: none; } }
+
+.kd-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -0.6rem; padding: 0 0.6rem; scrollbar-width: thin; }
+.kd-sub { margin: 0.9rem 0 0.3rem; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.kd-shop { display: flex; flex-direction: column; gap: 0.1rem; }
+.kd-item { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: max(44px, 3.4rem); padding: 0.3rem 0.65rem; border: 0; border-radius: 1.1rem; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.kd-item:active { background: var(--chip); }
+.kd-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.kd-box { display: grid; place-items: center; flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 0.2rem solid var(--tick); }
+.kd-box__ic { width: 1.5rem; height: 1.5rem; stroke-width: 3; }
+.kd-item__t { flex: 1; min-width: 0; font-size: 1.5rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kd-item.is-got .kd-box { border: 0; background: var(--done); color: var(--done-ink); }
+.kd-item.is-got .kd-item__t { color: var(--muted); text-decoration: line-through; font-weight: 500; }
+.kd-shop--got .kd-item { min-height: max(44px, 3rem); }
+
+.kd-night { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: #000; color: #8d93a1; cursor: pointer; text-align: center; padding: 2rem; }
+.kd-night[hidden] { display: none; }
+.kd-night__clock { display: flex; align-items: baseline; gap: 1rem; font-family: var(--display); font-variant-numeric: tabular-nums; }
+.kd-night__clock span { font-size: 16rem; line-height: 0.9; font-weight: 500; letter-spacing: -0.04em; color: #8f95a2; }
+.kd-night__clock small { font-size: 4rem; }
+.kd-night__date { margin: 0; font-size: 2.4rem; font-weight: 600; }
+.kd-night__next { margin: 0.5rem 0 0; font-size: 1.8rem; color: #6d7382; }
+.kd-night__hint { position: absolute; bottom: 2rem; margin: 0; font-size: 1.2rem; color: #4a4f5a; }
+html.kd-is-night { --bg-solid: #000; }
+.kd-meals.kd-meals--soon { flex-direction: column; }
+.kd-meal.is-soon { min-width: 0; }
+.kd-meal.is-soon .kd-meal__dish { overflow-wrap: anywhere; }

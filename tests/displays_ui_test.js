@@ -9,21 +9,21 @@ const server = http.createServer((req, res) => { let p = decodeURIComponent(req.
 const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : ' ' + d}`); };
 const SHOTS = process.env.SHOTS;
 
-async function signedIn(browser, base, { noDisplays = false, hash = '#/household' } = {}) {
+async function signedIn(browser, base, { noDisplays = false, hash = '#/household', plan = 'premium' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage(); const errors = [];
   await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication/, (r) => r.abort());
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE); await page.addScriptTag({ path: path.join(__dirname, 'fake_supabase.js') });
-  await page.evaluate(async ({ noDisplays, hash }) => {
+  await page.evaluate(async ({ noDisplays, hash, plan }) => {
     const DM = window.DAYMATE; const { Store, storage, Account } = DM; const { createSync } = await import('./js/sync.js'); const { session } = await import('./js/session.js');
     const be = window.makeFakeBackend(); window.__be = be; be.noDisplays = noDisplays; const UA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-    be.seedUser(UA); be.displayCodes = { 123456: true, 654321: true };
+    be.seedUser(UA, plan); be.displayCodes = { 123456: true, 654321: true };
     await Store.useAdapter(storage.localAdapter(storage.userCacheKey(UA) + ':ui')); Store.setTracking(true);
     session.client = be.client(UA); session.user = { id: UA }; Account.user = { id: UA, email: 'amy@example.com' };
     session.sync = createSync({ client: session.client, user: { id: UA }, DM }); await session.sync.sync();
     Store.setSettings({ onboarded: true, name: 'Amy' }); DM.Modal.close('m-welcome');
     window.location.hash = '#/home'; await new Promise((r) => setTimeout(r, 50)); window.location.hash = hash;
-  }, { noDisplays, hash });
+  }, { noDisplays, hash, plan });
   return { ctx, page, errors };
 }
 const txt = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {}).innerText || '', sel);
@@ -48,6 +48,9 @@ const txt = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {}
   await page.click('#hhDisplay [data-action="kd-setup"]');
   ok('Set up display: tells you the address to open and asks for the code', /nextgenlabsuk|localhost/.test(await txt(page, '#hhKdForm')) && /display\//.test(await txt(page, '#hhKdForm')) && (await page.evaluate(() => document.activeElement.id)) === 'hhKdCode');
   ok('…and says what the display will and won’t see', /no Money, notes or settings/.test(await txt(page, '#hhKdForm')));
+  await page.click('#hhKdForm .kd-guide summary');
+  ok('…with a setup guide for Fully Kiosk, iPad Guided Access and laptops/TVs', /Fully Kiosk/.test(await txt(page, '#hhKdForm .kd-guide')) && /Guided Access/.test(await txt(page, '#hhKdForm .kd-guide')) && /F11/.test(await txt(page, '#hhKdForm .kd-guide')));
+  await page.click('#hhKdForm .kd-guide summary');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/phone-setup.png`, fullPage: false });
   await page.fill('#hhKdCode', '12'); await page.click('[data-action="kd-approve"]');
   ok('a short code is caught on the phone', /6-digit code/.test(await txt(page, '#hhKdMsg')) && !(await page.evaluate(() => window.__be.calls.includes('rpc:display_pair_approve'))));
@@ -85,6 +88,14 @@ const txt = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {}
   ok('no page errors', !errors.length, errors.join(' | '));
   await ctx.close();
 
+  { // Free plan: the card explains it's Premium (a Premium partner covers you), no setup form
+    const { ctx: cf, page: pf, errors: ef } = await signedIn(browser, base, { plan: 'free' });
+    await pf.waitForFunction(() => /part of Hivora Premium/.test((document.querySelector('#hhDisplay') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+    ok('Free plan: Kitchen display card says it’s Premium (partner covers you too), with See Premium', /part of Hivora Premium/.test(await txt(pf, '#hhDisplay')) && !!(await pf.$('#hhDisplay [data-action="open-premium"][data-feature="kitchen-display"]')) && !(await pf.$('#hhDisplay [data-action="kd-setup"]')));
+    await pf.evaluate(() => { window.location.hash = '#/pair/123456'; }); await pf.waitForTimeout(300);
+    ok('Free plan: the QR link doesn’t open a form that would fail', !(await pf.$('#hhKdForm')) && /part of Hivora Premium/.test(await txt(pf, '#hhDisplay')));
+    ok('no page errors (free)', !ef.length, ef.join(' | '));
+    await cf.close(); }
   { // the database hasn't got displays yet
     const { ctx: c2, page: p2, errors: e2 } = await signedIn(browser, base, { noDisplays: true });
     await p2.waitForFunction(() => /Coming soon/.test((document.querySelector('#hhKdStatus') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
