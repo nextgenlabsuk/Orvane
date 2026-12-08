@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Web Push (browser side)
+   Hivora — Web Push (browser side)
 
    Permission is ONLY ever requested from enable(), which is only called from a
    deliberate tap on "Turn on phone notifications". Nothing runs on page load
@@ -69,7 +69,7 @@ export async function disable(DM) {
       if (session.client) await session.client.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
       await sub.unsubscribe();
     }
-  } catch (err) { console.warn('[DAYMATE] Could not fully remove this device:', err); }
+  } catch (err) { console.warn('[Hivora] Could not fully remove this device:', err); }
   DM.Store.setSettings({ notify: { ...DM.Store.state.settings.notify, push: false } });
 }
 
@@ -93,7 +93,7 @@ export async function resyncIfOptedIn(DM) {
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(CONFIG.vapidPublicKey) });
     await register(sub);
     DM.storage.safeLS.set(`daymate:pushEndpoint:${session.user.id}`, sub.endpoint);
-  } catch (err) { console.warn('[DAYMATE] Push re-registration skipped:', err && err.message); }
+  } catch (err) { console.warn('[Hivora] Push re-registration skipped:', err && err.message); }
 }
 
 /** Asks the server to push a real notification to this account's devices (true end-to-end check). */

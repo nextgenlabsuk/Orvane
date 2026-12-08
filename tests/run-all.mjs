@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One command that runs the whole Orvane test suite.   npm test      (or: node tests/run-all.mjs)
+// One command that runs the whole Hivora test suite.   npm test      (or: node tests/run-all.mjs)
 //
 //   node tests/run-all.mjs                     every test
 //   node tests/run-all.mjs --only planner,sync run tests whose file name contains any of these words

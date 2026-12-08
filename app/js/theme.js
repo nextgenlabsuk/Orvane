@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — appearance (Auto / Light / Dark)
+   Hivora — appearance (Auto / Light / Dark)
    The choice lives on this device only (localStorage). An inline script in index.html applies it
    before the first paint so there's no flash; this module keeps it in step with the phone's setting
    and the Settings control.

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — household logic (pure: no DOM, no network; unit-tested in tests/household_logic_test.mjs)
+   Hivora — household logic (pure: no DOM, no network; unit-tested in tests/household_logic_test.mjs)
    Three kinds of record share the existing `household_info` table (category = kind):
      note   label = title, value = the note text
      date   label = title, value = JSON {d: date, r: repeat, t: note}

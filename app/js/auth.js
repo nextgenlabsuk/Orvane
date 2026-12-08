@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Orvane — accounts (Supabase Auth)
+   Hivora — accounts (Supabase Auth)
    Sign up · sign in · sign out · password reset · session handling · account UI.
-   Signed-out use is fully supported: with no account, Orvane behaves as in Part 1.
+   Signed-out use is fully supported: with no account, Hivora behaves as in Part 1.
    ========================================================================== */
 import { configProblem, isConfigured, getClient, redirectUrl } from './supabase.js';
 import { session } from './session.js';
@@ -27,8 +27,8 @@ export function initAuth(DM) {
 
   /* ----------------------------- UI: sign-in sheet ----------------------------- */
   const MODES = {
-    signin:  { heading: 'Welcome back',        lead: 'Sign in to see your Orvane on every device.', submit: 'Sign in',            name: false, email: true,  pass: true,  forgot: true,  switchText: 'New here? Create an account', switchTo: 'signup' },
-    signup:  { heading: 'Create your account', lead: 'Back up your tasks, reminders and memories, and use Orvane anywhere.', submit: 'Create account', name: true, email: true, pass: true, forgot: false, switchText: 'Already have an account? Sign in', switchTo: 'signin' },
+    signin:  { heading: 'Welcome back',        lead: 'Sign in to see your Hivora on every device.', submit: 'Sign in',            name: false, email: true,  pass: true,  forgot: true,  switchText: 'New here? Create an account', switchTo: 'signup' },
+    signup:  { heading: 'Create your account', lead: 'Back up your tasks, reminders and memories, and use Hivora anywhere.', submit: 'Create account', name: true, email: true, pass: true, forgot: false, switchText: 'Already have an account? Sign in', switchTo: 'signin' },
     reset:   { heading: 'Reset your password', lead: 'Enter your email and we’ll send you a link to choose a new password.', submit: 'Send reset link', name: false, email: true, pass: false, forgot: false, switchText: 'Back to sign in', switchTo: 'signin' },
     newpass: { heading: 'Choose a new password', lead: `At least ${MIN_PASSWORD} characters, with letters and numbers.`, submit: 'Save new password', name: false, email: false, pass: true, forgot: false, switchText: '', switchTo: '' },
   };
@@ -70,7 +70,7 @@ export function initAuth(DM) {
     $('#authSubmit').hidden = !!problem;
     if (problem) {
       const msgs = {
-        'not-set': 'Accounts aren’t switched on in this copy of Orvane yet. Add your Supabase project URL and public (anon) key to js/config.js. SETUP.md walks through it.',
+        'not-set': 'Accounts aren’t switched on in this copy of Hivora yet. Add your Supabase project URL and public (anon) key to js/config.js. SETUP.md walks through it.',
         'bad-url': 'The Supabase URL in js/config.js doesn’t look right. It should look like https://your-project.supabase.co.',
         'no-key': 'js/config.js has a Supabase URL but no public (anon) key.',
         'private-key': 'js/config.js contains a PRIVATE Supabase key. Remove it immediately and use the public anon key instead. Private keys must never be in the app.',
@@ -128,7 +128,7 @@ export function initAuth(DM) {
     if (/already registered|already been registered/i.test(msg)) return 'An account with that email already exists. Try signing in instead.';
     if (/rate limit|too many/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.';
     if (/password/i.test(msg) && /(weak|short|least|characters|each|contain)/i.test(msg)) return `Your password needs at least ${MIN_PASSWORD} characters, with both letters and numbers.`;
-    if (/failed to fetch|network|load failed/i.test(msg) || !navigator.onLine) return 'Couldn’t reach Orvane. Check your connection and try again.';
+    if (/failed to fetch|network|load failed/i.test(msg) || !navigator.onLine) return 'Couldn’t reach Hivora. Check your connection and try again.';
     return 'Something went wrong. Please try again.';
   }
 
@@ -177,7 +177,7 @@ export function initAuth(DM) {
   }
 
   async function deleteAccount() {
-    const yes = await confirmDialog({ title: 'Delete your account?', message: 'This permanently deletes your Orvane account and everything saved in it: tasks, reminders, shopping, household notes, dates and chores, wellbeing entries, memories and notifications. It can’t be undone.', okLabel: 'Delete everything' });
+    const yes = await confirmDialog({ title: 'Delete your account?', message: 'This permanently deletes your Hivora account and everything saved in it: tasks, reminders, shopping, household notes, dates and chores, wellbeing entries, memories and notifications. It can’t be undone.', okLabel: 'Delete everything' });
     if (!yes) return;
     try {
       const { error } = await session.client.functions.invoke('delete-account', { body: {} });
@@ -198,7 +198,7 @@ export function initAuth(DM) {
       Modal.close('m-settings');
       UI.toast('Your account has been deleted.');
     } catch (err) {
-      console.warn('[DAYMATE] Account deletion failed:', err);
+      console.warn('[Hivora] Account deletion failed:', err);
       UI.toast('Couldn’t delete your account. Please try again.');
     }
   }
@@ -246,7 +246,7 @@ export function initAuth(DM) {
       host.innerHTML = `
         <span class="field__label">Account</span>
         <div class="acct">
-          <p class="acct__line"><strong>Not signed in</strong><br><small>Your data is stored on this device only. Sign in to back it up and use Orvane on other devices.</small></p>
+          <p class="acct__line"><strong>Not signed in</strong><br><small>Your data is stored on this device only. Sign in to back it up and use Hivora on other devices.</small></p>
           <button type="button" class="btn btn--primary" data-action="open-auth" data-mode="signin">Sign in or create account</button>
         </div>`;
       return;
@@ -283,7 +283,7 @@ export function initAuth(DM) {
 
   /* ----------------------------- log-in gate ----------------------------- */
   // The app is closed until someone is signed in. A person who was signed in before (a hint on this device) goes straight in,
-  // so Orvane still opens offline. The gate is only a front door: your data is protected by your account, not by this screen.
+  // so Hivora still opens offline. The gate is only a front door: your data is protected by your account, not by this screen.
   const gateEl = $('#authGate');
   const gateOn = () => CONFIG.requireLogin !== false && Account.configured;
   const gate = { phase: 'checking', opened: false };
@@ -310,7 +310,7 @@ export function initAuth(DM) {
     if (!up) { gate.opened = false; return; }
     $('#gateActions').hidden = phase !== 'login';
     $('#gateRetry').hidden = phase !== 'offline';
-    $('#gateStatus').textContent = phase === 'checking' ? 'Loading…' : phase === 'offline' ? 'Couldn’t reach Orvane. Check your connection. You need to be online to log in.' : '';
+    $('#gateStatus').textContent = phase === 'checking' ? 'Loading…' : phase === 'offline' ? 'Couldn’t reach Hivora. Check your connection. You need to be online to log in.' : '';
     $('#gateLead').hidden = phase === 'offline';
     if (phase === 'login' && !gate.opened && !Modal.isOpen('m-auth') && !Modal.isOpen('m-migrate')) { gate.opened = true; openAuth(takeMode()); }
   }

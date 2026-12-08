@@ -30,7 +30,7 @@ ok('a multi-day all-day event says when it ends', /Runs until 2027-01-01/.test(q
 q = plan(cal(E('UID:d', 'SUMMARY:Old thing', 'DTSTART:20260101T090000Z')), { includePast: true });
 ok('past events come in when asked', q.items.length === 1 && q.past === 0);
 q = plan(cal(E('UID:a', 'SUMMARY:Parents evening', 'DTSTART:20261209T170000Z'), E('UID:a2', 'SUMMARY:parents evening', 'DTSTART:20261209T170000Z')), { existing: [{ title: 'Parents Evening', date: '2026-12-09', time: '17:00' }] });
-ok('events already in Orvane are not added again (any capitals)', q.items.length === 0 && q.duplicates === 2, JSON.stringify([q.items.length, q.duplicates]));
+ok('events already in Hivora are not added again (any capitals)', q.items.length === 0 && q.duplicates === 2, JSON.stringify([q.items.length, q.duplicates]));
 q = plan(cal(E('SUMMARY:Cancelled', 'STATUS:CANCELLED', 'DTSTART:20261209T170000Z')));
 ok('cancelled events are skipped', q.items.length === 0 && q.cancelled === 1);
 q = plan(cal(E('SUMMARY:' + 'x'.repeat(300), 'DESCRIPTION:' + 'y'.repeat(500), 'LOCATION:' + 'z'.repeat(500), 'DTSTART:20261209T170000Z')));

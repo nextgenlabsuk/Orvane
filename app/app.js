@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — app.js (Part 2)
+   Hivora — app.js (Part 2)
    --------------------------------------------------------------------------
    One file, organised into clearly separated modules so it can be split into
    ES modules later (js/store.js, js/entitlements.js …) with no logic changes.
@@ -42,9 +42,9 @@
      1. CONFIG
      ====================================================================== */
   const APP = {
-    name: 'Orvane',
+    name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.35.1',
+    version: '0.36.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -60,7 +60,7 @@
     household: { title: 'Household', sub: 'Keep your home running smoothly' },
     more:      { title: 'Settings',  sub: 'Account, preferences and what’s next' },
     notifications: { title: 'Notifications', sub: 'Reminders, alerts and history' },
-    memory:        { title: 'Memory',        sub: 'Things Orvane should remember' },
+    memory:        { title: 'Memory',        sub: 'Things Hivora should remember' },
     assistant:     { title: 'Assistant',     sub: 'Ask, plan and organise in your own words' },
   };
 
@@ -86,9 +86,9 @@
     'household-advanced': { tier: 'premium', icon: 'sofa',           title: 'Advanced household management', text: 'Shared homes, chore rotas and maintenance schedules.' },
     'smart-scheduling':   { tier: 'premium', icon: 'clock',          title: 'Intelligent daily scheduling', text: 'A suggested plan for your day, built around your commitments.' },
     'morning-briefing':   { tier: 'premium', icon: 'bell',           title: 'Personalised morning briefings', text: 'A daily push summary of your tasks, appointments and bills.' },
-    'memory-advanced':    { tier: 'premium', icon: 'sparkles',       title: 'Advanced memory features',     text: 'Smarter organisation and review of everything Orvane remembers.' },
-    'ai-memory':          { tier: 'premium', icon: 'sparkles',       title: 'AI-powered memory retrieval',  text: 'Ask Orvane what it knows and get the right memory back. Not available yet.' },
-    'ad-free':            { tier: 'premium', icon: 'shield',         title: 'Ad-free experience',           text: 'Enjoy Orvane without any adverts.' },
+    'memory-advanced':    { tier: 'premium', icon: 'sparkles',       title: 'Advanced memory features',     text: 'Smarter organisation and review of everything Hivora remembers.' },
+    'ai-memory':          { tier: 'premium', icon: 'sparkles',       title: 'AI-powered memory retrieval',  text: 'Ask Hivora what it knows and get the right memory back. Not available yet.' },
+    'ad-free':            { tier: 'premium', icon: 'shield',         title: 'Ad-free experience',           text: 'Enjoy Hivora without any adverts.' },
   };
 
   /** Content for the preview screens (Planner / Money / Household). */
@@ -172,7 +172,7 @@
   const CATEGORY_KEYS = CATEGORIES.map((c) => c.key);
   const REPEATS = ['', 'daily', 'weekly', 'monthly', 'yearly'];
 
-  /** Orvane Memory categories (keys match the database check constraint). */
+  /** Hivora Memory categories (keys match the database check constraint). */
   const MEMORY_CATEGORIES = [
     { key: 'personal_preferences', label: 'Personal preferences',  icon: 'user',     hint: 'How you like things done.' },
     { key: 'daily_routines',       label: 'Daily routines',        icon: 'clock',    hint: 'Habits and regular times.' },
@@ -316,7 +316,7 @@
         const raw = window.localStorage.getItem(key);
         return raw ? JSON.parse(raw) : null;
       } catch (err) {
-        console.warn('[DAYMATE] Could not read saved data:', err);
+        console.warn('[Hivora] Could not read saved data:', err);
         return null;
       }
     },
@@ -566,7 +566,7 @@
       if (!adapter) return;
       try { await adapter.save(state); saveFailedNotified = false; }
       catch (err) {
-        console.warn('[DAYMATE] Save failed:', err);
+        console.warn('[Hivora] Save failed:', err);
         if (!saveFailedNotified) {
           saveFailedNotified = true;
           UI.toast('Couldn’t save to this browser. Changes may be lost when you close the app.', { duration: 6000 });
@@ -932,8 +932,8 @@
   /** Extension points used by js/*.js modules (see window.DAYMATE at the end of boot). */
   const extraRoutes = {};
   const hooks = { render: [], settingsOpen: [], complete: [] };
-  const fireComplete = (col, item) => hooks.complete.forEach((fn) => { try { fn(col, item); } catch (err) { console.warn('[DAYMATE] hook failed:', err); } });
-  const runHooks = (list) => list.forEach((fn) => { try { fn(); } catch (err) { console.warn('[DAYMATE] hook failed:', err); } });
+  const fireComplete = (col, item) => hooks.complete.forEach((fn) => { try { fn(col, item); } catch (err) { console.warn('[Hivora] hook failed:', err); } });
+  const runHooks = (list) => list.forEach((fn) => { try { fn(); } catch (err) { console.warn('[Hivora] hook failed:', err); } });
 
   function compareTasks(a, b, today) {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
@@ -1090,7 +1090,7 @@
     const navPlan = $('#navPlan');
     if (navPlan) navPlan.textContent = known ? Account.planLabel() : '';
     const navPlanSub = $('#navPlanSub');
-    if (navPlanSub) navPlanSub.textContent = premium ? 'Thank you for supporting Orvane' : 'No ads · smarter AI · £2.99/month';
+    if (navPlanSub) navPlanSub.textContent = premium ? 'Thank you for supporting Hivora' : 'No ads · smarter AI · £2.99/month';
     const planField = $('#settingsPlanField');
     if (planField) planField.hidden = !upsell;
     const promo = $('#homePromo');
@@ -1406,7 +1406,7 @@
         ${cfg.extra === 'week' ? weekStrip() : ''}
         ${cfg.extra === 'budget' ? budgetMock() : ''}
         ${groups}
-        <p class="closing">Orvane is being built in stages — new features appear here as they’re ready.</p>
+        <p class="closing">Hivora is being built in stages — new features appear here as they’re ready.</p>
       </div>`;
   }
 
@@ -1420,7 +1420,7 @@
 
   /** The settings hub (js/settings.js) draws More; if it ever fails, the original More screen below is used instead. */
   function tryMoreRenderer() {
-    try { return moreRenderer($('#view-more')) !== false; } catch (err) { console.error('[DAYMATE] Settings hub failed, using the basic More screen:', err); return false; }
+    try { return moreRenderer($('#view-more')) !== false; } catch (err) { console.error('[Hivora] Settings hub failed, using the basic More screen:', err); return false; }
   }
   function moreInfo() {
     return { syncLine: syncLine(), unread: Store.state.notifications.filter((n) => !n.readAt && !n.dismissedAt).length, standalone: isStandalone(), updateReady: !!updater.waiting, roadmap: ROADMAP, planLabel: Account.planLabel(), plan: Account.getPlan() };
@@ -1441,17 +1441,17 @@
 
         ${Account.user ? '' : `<button type="button" class="row row--solo" data-action="open-auth" data-mode="signin">
           <span class="row__icon">${icon('lock')}</span>
-          <span class="row__text"><strong>Sign in or create an account</strong><small>Keep your data safe and use Orvane on every device</small></span>
+          <span class="row__text"><strong>Sign in or create an account</strong><small>Keep your data safe and use Hivora on every device</small></span>
           ${icon('chevron', 'row__chev')}
         </button>`}
 
         ${Account.showUpsell() ? `<button type="button" class="promo" data-action="open-premium">
           <span class="promo__icon">${icon('sparkles')}</span>
-          <span class="promo__text"><strong>Orvane Premium</strong><small>£2.99/month · No ads, smarter AI</small></span>
+          <span class="promo__text"><strong>Hivora Premium</strong><small>£2.99/month · No ads, smarter AI</small></span>
           ${icon('chevron', 'promo__chev')}
         </button>` : ''}
 
-        <h3 class="group-title">Your Orvane</h3>
+        <h3 class="group-title">Your Hivora</h3>
         <div class="rows">
           <a class="row" href="#/money">
             <span class="row__icon">${icon('wallet')}</span>
@@ -1465,7 +1465,7 @@
           </a>
           <a class="row" href="#/assistant">
             <span class="row__icon">${icon('sparkles')}</span>
-            <span class="row__text"><strong>Ask Orvane</strong><small>${Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant'}</small></span>
+            <span class="row__text"><strong>Ask Hivora</strong><small>${Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant'}</small></span>
             ${icon('chevron', 'row__chev')}
           </a>
           <a class="row" href="#/memory">
@@ -1484,7 +1484,7 @@
         <div class="rows">
           ${isStandalone() ? '' : `<button type="button" class="row" data-action="install-app">
             <span class="row__icon">${icon('device')}</span>
-            <span class="row__text"><strong>Install Orvane</strong><small>Add it to your Home Screen like an app</small></span>
+            <span class="row__text"><strong>Install Hivora</strong><small>Add it to your Home Screen like an app</small></span>
             ${icon('chevron', 'row__chev')}
           </button>`}
           <button type="button" class="row" data-action="check-updates">
@@ -1505,7 +1505,7 @@
         <h3 class="group-title">What’s coming next</h3>
         <ul class="features">${ROADMAP.map(featureRow).join('')}</ul>
 
-        <p class="about"><strong>Orvane</strong><br>${esc(APP.tagline)}<br>Version ${esc(APP.version)} · Part ${APP.stage}<br>${esc(Account.user ? 'Your data is saved to your account and cached on this device.' : 'Your data is stored on this device only.')}</p>
+        <p class="about"><strong>Hivora</strong><br>${esc(APP.tagline)}<br>Version ${esc(APP.version)} · Part ${APP.stage}<br>${esc(Account.user ? 'Your data is saved to your account and cached on this device.' : 'Your data is stored on this device only.')}</p>
       </div>`;
   }
 
@@ -1707,7 +1707,7 @@
     const left = items.filter((i) => !i.checked).length;
     $('#shoppingCount').textContent = !items.length ? 'Nothing on your list yet' : left === 0 ? 'Everything’s ticked off' : `${left} to buy`;
     $('#shoppingClear').hidden = !items.some((i) => i.checked);
-    if (shopUI && items.length) { try { $('#shoppingList').innerHTML = shopUI.list(items); return; } catch (err) { console.error('[DAYMATE] Shopping list view failed, using the plain list:', err); } }
+    if (shopUI && items.length) { try { $('#shoppingList').innerHTML = shopUI.list(items); return; } catch (err) { console.error('[Hivora] Shopping list view failed, using the plain list:', err); } }
     $('#shoppingList').innerHTML = items.length ? items.map((i) => {
       const isNew = !ui.seen.has(`s-${i.id}`);
       ui.seen.add(`s-${i.id}`);
@@ -1731,7 +1731,7 @@
 
   function addShoppingItem(e) {
     e.preventDefault();
-    if (shopUI && shopUI.add) { try { if (shopUI.add(e) !== false) return; } catch (err) { console.error('[DAYMATE] Shopping add failed, using the plain add:', err); } }
+    if (shopUI && shopUI.add) { try { if (shopUI.add(e) !== false) return; } catch (err) { console.error('[Hivora] Shopping add failed, using the plain add:', err); } }
     const input = $('#shoppingInput');
     const name = cleanText(input.value, 80);
     if (!name) { input.classList.remove('is-invalid'); void input.offsetWidth; input.classList.add('is-invalid'); input.focus(); return; }
@@ -1761,14 +1761,14 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `orvane-backup-${todayStr()}.json`;
+      a.download = `hivora-backup-${todayStr()}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       UI.toast('Backup downloaded');
     } catch (err) {
-      console.warn('[DAYMATE] Export failed:', err);
+      console.warn('[Hivora] Export failed:', err);
       UI.toast('Couldn’t create the backup on this device.');
     }
   }
@@ -1777,7 +1777,7 @@
     const yes = await confirmDialog({
       title: 'Erase all data?',
       message: Account.user
-        ? 'This permanently removes every task, reminder, shopping item, household note, date and chore, wellbeing entry, memory and notification from this device AND from your Orvane account. It can’t be undone.'
+        ? 'This permanently removes every task, reminder, shopping item, household note, date and chore, wellbeing entry, memory and notification from this device AND from your Hivora account. It can’t be undone.'
         : 'This permanently removes every task, reminder, shopping item, household note, date, chore, wellbeing entry and memory stored on this device. You’re not signed in, so nothing is backed up and it can’t be undone.',
       okLabel: 'Erase everything',
     });
@@ -1827,24 +1827,24 @@
     const plusBox = '<svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
     $('#installBody').innerHTML = (ios ? `
       <ol class="steps">
-        ${step(icon('globe'), 'Open Orvane in <strong>Safari</strong>. Other iPhone browsers can’t add apps to the Home Screen.')}
+        ${step(icon('globe'), 'Open Hivora in <strong>Safari</strong>. Other iPhone browsers can’t add apps to the Home Screen.')}
         ${step(icon('share'), 'Tap the <strong>Share</strong> button at the bottom of the screen.')}
         ${step(plusBox, 'Scroll down and tap <strong>Add to Home Screen</strong>. If you see <strong>Open as Web App</strong>, leave it switched on.')}
-        ${step(icon('check'), 'Tap <strong>Add</strong>, then open Orvane from its new icon. It opens full-screen like an app.')}
+        ${step(icon('check'), 'Tap <strong>Add</strong>, then open Hivora from its new icon. It opens full-screen like an app.')}
       </ol>` : android ? `
       <ol class="steps">
-        ${step(icon('globe'), 'Open Orvane in <strong>Chrome</strong>.')}
-        ${step(dots, 'Tap the <strong>menu</strong> (three dots), or tap <strong>Install Orvane</strong> if Chrome offers it.')}
+        ${step(icon('globe'), 'Open Hivora in <strong>Chrome</strong>.')}
+        ${step(dots, 'Tap the <strong>menu</strong> (three dots), or tap <strong>Install Hivora</strong> if Chrome offers it.')}
         ${step(icon('download'), 'Choose <strong>Install app</strong> (or <strong>Add to Home screen</strong>) and confirm.')}
-        ${step(icon('check'), 'Open Orvane from your Home Screen. It launches as a full-screen app.')}
+        ${step(icon('check'), 'Open Hivora from your Home Screen. It launches as a full-screen app.')}
       </ol>` : `
       <ol class="steps">
-        ${step(icon('globe'), 'Open Orvane in <strong>Chrome</strong> or <strong>Edge</strong>.')}
-        ${step(icon('download'), 'Click the <strong>install icon</strong> at the right-hand end of the address bar, or open the browser menu and choose <strong>Install Orvane</strong>.')}
-        ${step(icon('check'), 'Click <strong>Install</strong>. Orvane opens in its own window.')}
+        ${step(icon('globe'), 'Open Hivora in <strong>Chrome</strong> or <strong>Edge</strong>.')}
+        ${step(icon('download'), 'Click the <strong>install icon</strong> at the right-hand end of the address bar, or open the browser menu and choose <strong>Install Hivora</strong>.')}
+        ${step(icon('check'), 'Click <strong>Install</strong>. Hivora opens in its own window.')}
       </ol>
-      <p class="fine">Safari on Mac: File, then Add to Dock. Firefox doesn’t install web apps, but Orvane works in a tab.</p>`)
-      + (deferredInstall ? '<p><button type="button" class="btn btn--primary" data-action="install-app">Install Orvane now</button></p>' : '');
+      <p class="fine">Safari on Mac: File, then Add to Dock. Firefox doesn’t install web apps, but Hivora works in a tab.</p>`)
+      + (deferredInstall ? '<p><button type="button" class="btn btn--primary" data-action="install-app">Install Hivora now</button></p>' : '');
     Modal.open('m-install');
   }
 
@@ -1864,8 +1864,8 @@
   }
   function showInstallNudge() {
     if (document.getElementById('installNudge') || !installNudgeAllowed()) return;
-    const el = document.createElement('div'); el.className = 'install-nudge'; el.id = 'installNudge'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Install Orvane');
-    el.innerHTML = `<span class="install-nudge__ic" aria-hidden="true">${icon('download')}</span><span class="install-nudge__txt"><strong>Install Orvane</strong><small>One tap from your Home Screen, full screen.</small></span>`
+    const el = document.createElement('div'); el.className = 'install-nudge'; el.id = 'installNudge'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Install Hivora');
+    el.innerHTML = `<span class="install-nudge__ic" aria-hidden="true">${icon('download')}</span><span class="install-nudge__txt"><strong>Install Hivora</strong><small>One tap from your Home Screen, full screen.</small></span>`
       + '<button type="button" class="btn btn--primary btn--sm" data-action="install-nudge-go">Install</button>'
       + `<button type="button" class="icon-btn" data-action="install-nudge-close" aria-label="Not now">${icon('x')}</button>`;
     document.body.appendChild(el);
@@ -2053,7 +2053,7 @@
 
     window.addEventListener('hashchange', applyRoute);
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
-    window.addEventListener('appinstalled', () => { deferredInstall = null; hideInstallNudge(true); UI.toast('Orvane installed'); if (ui.route === 'more') renderMore(); });
+    window.addEventListener('appinstalled', () => { deferredInstall = null; hideInstallNudge(true); UI.toast('Hivora installed'); if (ui.route === 'more') renderMore(); });
     window.addEventListener('pagehide', () => { Store.flush(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(); else tickCheck(true); });
   }
@@ -2137,7 +2137,7 @@
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
         setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
-      }).catch((err) => console.warn('[DAYMATE] Service worker not registered:', err));
+      }).catch((err) => console.warn('[Hivora] Service worker not registered:', err));
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!hadController || reloading) return;
@@ -2180,7 +2180,7 @@
 
   /** The small, deliberate surface that js/*.js modules build on. */
   function exposeBridge() {
-    window.DAYMATE = Object.freeze({
+    window.DAYMATE = window.Hivora = Object.freeze({   // window.Hivora is the name to use; window.DAYMATE stays as the original internal name
       APP, Store, Account, Entitlements, UI, Modal, confirmDialog,
       MEMORY_CATEGORIES, CATEGORIES, PRIORITY_LABEL, PRIORITY_RANK, REPEATS, NOTIF_TYPES, NOTIFY_DEFAULTS, FEATURES, COLLECTIONS, REMINDER_KINDS,
       helpers: { $, $$, esc, icon, plural, cleanText, cleanMultiline, uid, nowISO, pad, todayStr, nowHM, addDays, parseDate, toDateStr,

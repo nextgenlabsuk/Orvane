@@ -1,4 +1,4 @@
-/* Orvane — read a calendar file (.ics / iCalendar) and turn it into Orvane events. Pure functions: no DOM, no network.
+/* Hivora — read a calendar file (.ics / iCalendar) and turn it into Hivora events. Pure functions: no DOM, no network.
    Unit-tested in tests/ics_logic_test.mjs.  Everything stays on the device: the file is read here and never uploaded.
 
    What it understands: events (VEVENT) with a title, date, time, all-day, location, description, end time or end date,
@@ -134,7 +134,7 @@ function expandDates(r, start, exclude, from, to) {
   return null;
 }
 
-/* ---------------- from the file to a list of Orvane events ---------------- */
+/* ---------------- from the file to a list of Hivora events ---------------- */
 const clip = (s, n) => String(s || '').replace(/\s+\n/g, '\n').trim().slice(0, n);
 const key = (title, date, time) => `${String(title).trim().toLowerCase()}|${date}|${time || ''}`;
 

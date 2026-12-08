@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Home dashboard layout: pure logic (no DOM, no storage; tests/widgets_logic_test.mjs)
+   Hivora — Home dashboard layout: pure logic (no DOM, no storage; tests/widgets_logic_test.mjs)
    A layout is { order: [every widget id, in display order], hidden: [ids], sizes: { id: 's'|'m'|'l' }, tall?: [ids] }.
    Grid (Android-style): the dashboard is a grid of 1, 2 or 4 columns depending on the width it has (colsFor).
      Small  = 1 column, compact content       Medium = 2 columns (full width on a 2-column phone grid)
@@ -7,7 +7,7 @@
    Widgets are placed in order, left to right, top to bottom, never going back to fill a hole (CSS grid's normal
    "sparse" flow; pack() below is the same algorithm so it can be tested). So nothing overlaps and the reading order
    is always the saved order. Older saved layouts have no `tall`; they normalise to "nothing tall".
-   Only widgets that show real Orvane data are in the registry. Widgets for features that don't exist yet
+   Only widgets that show real Hivora data are in the registry. Widgets for features that don't exist yet
    (health & activity, a daily AI briefing, a month calendar) are deliberately not listed.
    ========================================================================== */
 export const SIZES = ['s', 'm', 'l'];
@@ -20,7 +20,7 @@ export const WIDGETS = [
   { id: 'overview',  title: 'Daily overview',    desc: 'Today at a glance: progress, what’s left and reminders', icon: 'sparkles', def: true, sizes: ['m', 'l'] },
   { id: 'weather',   title: 'Weather',           desc: 'Today’s forecast for your saved location', icon: 'target', def: true, legacy: 'showWeather', sizes: ['s', 'm', 'l'] },
   { id: 'quick',     title: 'Quick actions',     desc: 'Add a task, a reminder, shopping or open the planner', icon: 'plus', def: true, sizes: ['m', 'l'] },
-  { id: 'ask',       title: 'Ask Orvane AI',    desc: 'Open the assistant from Home', icon: 'sparkles', def: true, sizes: ['m', 'l'] },
+  { id: 'ask',       title: 'Ask Hivora AI',    desc: 'Open the assistant from Home', icon: 'sparkles', def: true, sizes: ['m', 'l'] },
   { id: 'schedule',  title: 'Today’s appointments', desc: 'A timeline of today with “next up”', icon: 'calendar', def: true, legacy: 'showSchedule', sizes: ['s', 'm', 'l'], tall: true },
   { id: 'tasks',     title: 'Tasks',             desc: 'Your task list with filters', icon: 'list', def: true, sizes: ['m', 'l'], tall: true },
   { id: 'upcoming',  title: 'Upcoming reminders', desc: 'Reminders and appointments coming up', icon: 'bell', def: true, sizes: ['m', 'l'], tall: true },

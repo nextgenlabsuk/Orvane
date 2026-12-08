@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Orvane — js/start.js : the first-run Home
+   Hivora — js/start.js : the first-run Home
    A brand-new account has nothing to show, so Home becomes one welcoming card with three clear first steps
-   (add a task, create a reminder, try Orvane AI) instead of a wall of zeros. The empty statistics, widgets and the
+   (add a task, create a reminder, try Hivora AI) instead of a wall of zeros. The empty statistics, widgets and the
    duplicate Quick Actions are hidden by CSS while the account is empty (#view-home.is-first-run). Nothing is
    deleted: they all come back the moment there is something to show.
 
@@ -54,17 +54,17 @@ export function initStart(DM) {
       <span class="gs__orb" aria-hidden="true"></span>
       <p class="eyebrow gs__eyebrow">Welcome${name ? ', ' + name : ''}</p>
       <h2 id="gsTitle">Your day, calmly organised</h2>
-      <p class="gs__lead">Three quick steps and Orvane is ready for you. Take them in any order.</p>
+      <p class="gs__lead">Three quick steps and Hivora is ready for you. Take them in any order.</p>
       <ol class="gs__steps">
         ${row('task', 'check', 'Add a task', 'Something you want to get done today', 'add-task')}
         ${row('reminder', 'bell', 'Create a reminder', 'A nudge at just the right moment', 'add-reminder')}
-        ${row('ai', 'sparkles', 'Try Orvane AI', 'Say it in your own words and it is planned', 'gs-ai')}
+        ${row('ai', 'sparkles', 'Try Hivora AI', 'Say it in your own words and it is planned', 'gs-ai')}
       </ol>
       <div class="gs__foot"><span class="gs__count" role="status">${doneCount} of 3 done</span><button type="button" class="link-btn" data-action="gs-skip">Skip for now</button></div>
     </div>`;
   }
 
-  // Opening Orvane AI from anywhere counts as having tried it.
+  // Opening Hivora AI from anywhere counts as having tried it.
   new MutationObserver(() => { if (document.body.classList.contains('ai-open') && !flags.ai) { flags = { ...flags, ai: true }; write(flags); draw(); } })
     .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 

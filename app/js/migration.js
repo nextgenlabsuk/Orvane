@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — device data → account migration
+   Hivora — device data → account migration
 
    Part 1 stored everything in localStorage under `daymate:v1`. When someone
    signs in we OFFER to move that data to their account. Safety rules:
@@ -122,7 +122,7 @@ export async function migrate({ DM, session, onProgress = () => {} }) {
     storage.safeLS.del(skipKey(uid));
     return { ok: true, added, duplicates };
   } catch (err) {
-    console.warn('[DAYMATE] Migration failed; device data was left untouched:', err);
+    console.warn('[Hivora] Migration failed; device data was left untouched:', err);
     return { ok: false, error: String((err && err.message) || err) };
   }
 }

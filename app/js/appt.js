@@ -1,4 +1,4 @@
-/* Orvane — appointment detail sheet: structured details with Call, Google Maps, Apple Maps and Copy address. */
+/* Hivora — appointment detail sheet: structured details with Call, Google Maps, Apple Maps and Copy address. */
 import { sections, telHref, addressText } from './appt-logic.js';
 
 export function initAppt(DM) {

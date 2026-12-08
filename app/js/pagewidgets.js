@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — rearrange every page, not just Home
+   Hivora — rearrange every page, not just Home
    Planner, Money (each tab: Overview, Income, Bills, Budget), Wellbeing and Household get the same widget grid and
    the same editing as Home (press and hold, resize handles, drag and drop, keyboard), from grideditor.js.
    These pages rebuild their HTML on every render, so after each render this module groups the page's top-level

@@ -1,4 +1,4 @@
-// Orvane assistant — "an AI you can trust" helpers (pure functions, no network, easy to test).
+// Hivora assistant — "an AI you can trust" helpers (pure functions, no network, easy to test).
 // What the assistant says must match what the app actually did, and the person must be told when it could not see everything.
 import { estimateTokens, weekdayName, type Proposal } from "./logic.ts";
 

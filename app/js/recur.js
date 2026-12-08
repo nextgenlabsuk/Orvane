@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — repeat rules (pure functions: no DOM, no network, easy to test)
+   Hivora — repeat rules (pure functions: no DOM, no network, easy to test)
    Rules: '' (never) · daily · weekly · monthly · yearly   (dates are 'YYYY-MM-DD')
    Monthly/yearly clamp to the end of short months (31st → 28th/30th) and the
    original day is kept, so a "31st" task returns to the 31st the next month.

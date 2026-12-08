@@ -1,4 +1,4 @@
-// Browser tests: floating Orvane AI + actions (add / move / tick off / delete / shopping) + themes.
+// Browser tests: floating Hivora AI + actions (add / move / tick off / delete / shopping) + themes.
 // Run: node tests/ai_actions_ui_test.js    (SHOTS=/some/dir also saves screenshots)
 const { chromium } = require('playwright');
 const http = require('http'); const fs = require('fs'); const path = require('path');
@@ -60,7 +60,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   /* ---------- phone, dark ---------- */
   let { ctx, page, errors } = await boot(browser);
   await shot(page, '01-home-dark');
-  ok('phone: one round menu button (Orb); Ask Orvane is reached from Add', await page.isVisible('#orbBtn') && !(await page.isVisible('#aiFab')));
+  ok('phone: one round menu button (Orb); Ask Hivora is reached from Add', await page.isVisible('#orbBtn') && !(await page.isVisible('#aiFab')));
   for (const h of ['#/planner', '#/money', '#/household', '#/more']) { await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(250); ok(`phone: Orb visible and Ask button hidden on ${h}`, await page.isVisible('#orbBtn') && !(await page.isVisible('#aiFab'))); }
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(200);
   const box = await page.locator('#orbBtn').boundingBox(); const vw = page.viewportSize().width;
@@ -73,10 +73,10 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   ok('dashboard: next-up is highlighted', !!(await page.$('.timeline__item.is-next')));
   ok('dashboard: shopping overview shows the list', /Milk/.test(await page.textContent('.shopmini__card')) && /1 to buy/.test(await page.textContent('#shopHeading + .chip-btn')));
   await shot(page, '05-home-seeded-dark');
-  await page.tap('.askbar'); await page.waitForSelector('#aiSheet.is-open'); ok('dashboard: "Ask Orvane AI" bar opens the assistant', true);
+  await page.tap('.askbar'); await page.waitForSelector('#aiSheet.is-open'); ok('dashboard: "Ask Hivora AI" bar opens the assistant', true);
   await page.keyboard.press('Escape'); await page.waitForTimeout(450);
   await openAiFromQuickAdd(page); await page.waitForSelector('#aiSheet.is-open'); await page.waitForTimeout(500);
-  ok('sheet opens with the title "Orvane AI"', (await page.textContent('#aiSheetTitle')) === 'Orvane AI');
+  ok('sheet opens with the title "Hivora AI"', (await page.textContent('#aiSheetTitle')) === 'Hivora AI');
   ok('suggested prompts shown (5)', (await page.$$('.ai-starters .chip')).length === 5);
   const labels = await page.$$eval('.ai-starters .chip', (els) => els.map((e) => e.textContent));
   ok('prompts are the ones asked for', ['Plan my day', 'What’s coming up?', 'Add an event', 'Organise my tasks', 'Create a shopping list'].every((l) => labels.includes(l)), labels.join('|'));

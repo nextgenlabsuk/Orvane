@@ -1,6 +1,6 @@
 name: Tests
 
-# Runs the whole Orvane test suite on every pull request and on every change to main.
+# Runs the whole Hivora test suite on every pull request and on every change to main.
 # It only reads the code. It does not deploy anything and uses no secrets.
 on:
   pull_request:

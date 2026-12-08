@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Supabase client (lazy-loaded)
+   Hivora — Supabase client (lazy-loaded)
    The library is only downloaded when accounts are configured, so the app still
    works fully offline / unconfigured. The CDN version is pinned.
    ========================================================================== */
@@ -41,7 +41,7 @@ export function getClient() {
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,
-          // PKCE puts the code in the query string, so it can't clash with Orvane's #/hash routes.
+          // PKCE puts the code in the query string, so it can't clash with Hivora's #/hash routes.
           flowType: 'pkce',
           storageKey: 'daymate:auth',
         },

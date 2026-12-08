@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Home dashboard widgets
+   Hivora — Home dashboard widgets
    The Home sections that already exist are wrapped (not rebuilt) so they can be reordered, hidden, restored and
    resized; four more widgets (Household, Wellbeing, Daily routines, Notes) show real data from existing collections.
    The layout is saved in Store.state.settings.personalisation.layout, so it syncs with the account like the other settings.
@@ -75,7 +75,7 @@ export function initHomeWidgets(DM) {
     blocked: () => home.classList.contains('is-first-run'),
     onApply: () => window.dispatchEvent(new CustomEvent('daymate:widgets')),
     onSize: () => { renderNew(); try { DM.views.renderAll(); } catch (_) { /* ignore */ } },
-    libraryHint: 'Only widgets that show your real Orvane data are listed.',
+    libraryHint: 'Only widgets that show your real Hivora data are listed.',
   });
 
   /* ---- the new widgets ---- */
@@ -130,7 +130,7 @@ export function initHomeWidgets(DM) {
       setSaved(defaultLayout()); UI.toast('Dashboard reset');
     },
     'look-reset-all': async () => {
-      const yes = await confirmDialog({ title: 'Reset all customisation?', message: 'Theme, accent colour, background, and the layout of Home and every page go back to the Orvane defaults.', okLabel: 'Reset everything' }); if (!yes) return;
+      const yes = await confirmDialog({ title: 'Reset all customisation?', message: 'Theme, accent colour, background, and the layout of Home and every page go back to the Hivora defaults.', okLabel: 'Reset everything' }); if (!yes) return;
       resetLookNow(DM); editor.setSaved(defaultLayout()); const p = { ...readP(DM) }; delete p.layout; delete p.pages; Store.setSettings({ personalisation: p });
       window.dispatchEvent(new CustomEvent('daymate:pages-reset')); renderNew(); refreshSettings(); UI.toast('Back to the defaults');
     },

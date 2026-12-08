@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Wellbeing routines: pure logic (no DOM, no network; tests/routines_logic_test.mjs)
+   Hivora — Wellbeing routines: pure logic (no DOM, no network; tests/routines_logic_test.mjs)
    A routine is { id, name, repeat: 'daily'|'weekly', days: [0-6, 0 = Sunday], time: 'HH:MM' | '', steps: [{ id, text }],
    paused, log: { 'YYYY-MM-DD': [stepId, …] } }. Dates are plain 'YYYY-MM-DD' strings in the person's own time zone.
    Nothing here is medical: it only remembers the person's own words and which steps they ticked.

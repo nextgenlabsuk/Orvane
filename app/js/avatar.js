@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — profile photo
+   Hivora — profile photo
    • Stored in the PRIVATE Supabase bucket `avatars`, one fixed object per person: `<user id>/avatar.jpg`.
      Storage policies only let a signed-in person read/write/delete inside their own folder.
    • The photo is shown through a short-lived signed URL (1 hour), refreshed when it nears expiry.
@@ -93,7 +93,7 @@ export function initAvatar(DM) {
       Account.set({ avatarUrl: url });
       UI.toast('Profile photo updated.');
     } catch (err) {
-      console.warn('[DAYMATE] Photo upload failed:', err);
+      console.warn('[Hivora] Photo upload failed:', err);
       UI.toast(err && (err.message === 'decode' || err.message === 'encode') ? 'We couldn’t read that image. Try a different photo.' : 'Couldn’t upload your photo. Check your connection and try again.');
     } finally { busy = false; document.body.classList.remove('is-avatar-busy'); }
   }
@@ -108,7 +108,7 @@ export function initAvatar(DM) {
       Account.set({ avatarUrl: '' });
       UI.toast('Profile photo removed.');
     } catch (err) {
-      console.warn('[DAYMATE] Photo removal failed:', err);
+      console.warn('[Hivora] Photo removal failed:', err);
       UI.toast('Couldn’t remove your photo. Please try again.');
     } finally { busy = false; }
   }

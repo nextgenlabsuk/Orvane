@@ -4,6 +4,7 @@
 //   3. every file in app/ is either precached or listed below as deliberately not precached
 //   4. config.js still requires sign-in
 //   5. (CI only) a pull request that changes app/ also changes the version
+//   6. the app and site use the Hivora name
 // Run: node --experimental-strip-types tests/release_guard_test.mjs     (or npm run guard)
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +20,7 @@ const ok = (name, cond, detail = '') => results.push([name, !!cond, detail]);
 /** Files that live in app/ on purpose but are not needed offline. Each needs a reason. */
 export const NOT_PRECACHED = {
   'service-worker.js': 'the worker itself is never cached',
-  'assets/brand/orvane-emblem.svg': 'brand artwork, not referenced by the app',
+  'assets/brand/hivora-emblem.svg': 'brand artwork, not referenced by the app',
   'icons/favicon-16.png': 'extra favicon size, not referenced by the app',
   'icons/favicon-48.png': 'extra favicon size, not referenced by the app',
   'icons/icon-maskable.svg': 'source artwork for the maskable PNG, not referenced by the app',
@@ -80,7 +81,7 @@ for (const f of jsFiles) {
   const dir = path.posix.dirname('app/' + f);
   const src = read(path.join(APP, f));
   for (const m of src.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) need(resolveFrom(dir, m[1]), f);
-  // picture and font files named in code, e.g. 'assets/brand/orvane-logo-dark.svg' or './icons/icon-192.png'
+  // picture and font files named in code, e.g. 'assets/brand/hivora-logo-dark.svg' or './icons/icon-192.png'
   for (const m of src.matchAll(/['"`]((?:\.\/)?(?:assets|icons)\/[A-Za-z0-9_./-]+\.(?:svg|png|jpg|jpeg|webp|ttf|woff2?))['"`]/g)) need(resolveFrom('app', m[1]), f);
 }
 for (const m of sw.matchAll(/['"`]((?:\.\/)?(?:assets|icons)\/[A-Za-z0-9_./-]+\.(?:svg|png|jpg|jpeg|webp|ttf|woff2?))['"`]/g)) need(resolveFrom('app', m[1]), 'service-worker.js');
@@ -120,6 +121,19 @@ if (base) {
     } else ok('no app files changed, so no version change needed', true);
   } catch (e) { ok(`could not compare with ${base}`, false, e.message.split('\n')[0]); }
 } else console.log('(version-bump check skipped: set BASE_REF, as CI does for pull requests)');
+
+// 6. the name: Hivora (made by Haycock Labs). The old name may only appear in the note that explains the change,
+//    the 0.32.0 release note and the legal pages' "formerly Orvane" line. Storage keys like 'orvane:…' stay (renaming them would lose data).
+{
+  const files = [];
+  const walk = (d) => readdirSync(d).forEach((f) => { const p = path.join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(html|js|css|json|svg)$/.test(f)) files.push(p); });
+  walk(APP); ['index.html', 'privacy.html', 'terms.html', 'site/landing.js', 'site/landing.css'].forEach((f) => files.push(path.join(ROOT, f)));
+  const allowed = /Orvane is now (Hivora|the name everywhere)|\(formerly Orvane\)|Orvane is now Hivora/;
+  const left = files.flatMap((f) => read(f).split('\n').filter((l) => /\bOrvane\b|\bDayMate\b|\bDaymate\b/.test(l) && !allowed.test(l)).map((l) => `${path.relative(ROOT, f)}: ${l.trim().slice(0, 80)}`));
+  ok('the app and site say Hivora, not Orvane or DayMate', left.length === 0, left.slice(0, 5).join(' | '));
+  const man = JSON.parse(read(path.join(APP, 'manifest.json')));
+  ok('the manifest is named Hivora', /^Hivora\b/.test(man.name) && man.short_name === 'Hivora');
+}
 
 let bad = 0;
 for (const [n, c, d] of results) { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !d ? '' : '  -> ' + d)); }

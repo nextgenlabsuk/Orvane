@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — the Orb (phones and small tablets).
+   Hivora — the Orb (phones and small tablets).
    One round button at the bottom centre. Tap it and every page, plus quick add, fans out in an
    arc around it. Wide screens keep the sidebar and the floating + button (see styles.css).
    Pure navigation: it only links to existing routes and fires the existing "qa-open" action.
@@ -37,7 +37,7 @@ export function initOrb(DM) {
   const el = document.createElement('div');
   el.className = 'orb'; el.id = 'orb';
   el.innerHTML = `<div class="orb__scrim" data-orb-close></div>
-    <ul class="orb__menu" id="orbMenu" role="menu" aria-label="Orvane menu" inert>${ORB_ITEMS.map((it) => it.href
+    <ul class="orb__menu" id="orbMenu" role="menu" aria-label="Hivora menu" inert>${ORB_ITEMS.map((it) => it.href
       ? `<li role="none"><a class="orb__item" role="menuitem" href="${it.href}" data-orb="${it.id}"><span class="orb__ico">${icon(it.icon)}</span><span class="orb__label">${esc(it.label)}</span></a></li>`
       : `<li role="none"><button type="button" class="orb__item orb__item--add" role="menuitem" id="orbQuickAdd" data-action="${it.action}" data-orb="${it.id}"><span class="orb__ico">${icon(it.icon)}</span><span class="orb__label">${esc(it.label)}</span></button></li>`).join('')}</ul>
     <button type="button" class="orb__btn" id="orbBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="orbMenu" aria-label="Open menu">

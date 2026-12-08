@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Quick Add
+   Hivora — Quick Add
    A floating (+) button above the bottom navigation (it is NOT part of the nav) that opens one sheet
    with every way to add something. Each tile hands over to the form or flow that already exists:
    task / reminder / appointment sheets, the shopping list, the Household sheet and the AI assistant.
@@ -41,7 +41,7 @@ export function initQuickAdd(DM) {
       Modal.close('m-quickadd');
       // Let the sheet finish closing so the next form opens cleanly on top.
       setTimeout(() => {
-        if (t.ai) { const a = document.getElementById('aiFab'); if (a) a.click(); else DM.UI.toast('Orvane AI isn’t available right now.'); }
+        if (t.ai) { const a = document.getElementById('aiFab'); if (a) a.click(); else DM.UI.toast('Hivora AI isn’t available right now.'); }
         else if (t.run) t.run();
         else fire(t.act, t.attrs);
       }, 260);

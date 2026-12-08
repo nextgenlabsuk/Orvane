@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — js/diag.js
+   Hivora — js/diag.js
    Private, on-device diagnostics. Nothing here ever leaves the phone by itself.
 
    - Keeps the last 50 technical events (start-up, errors, going offline/online) in this browser only.
@@ -51,7 +51,7 @@ export function initDiag(DM) {
     try { cacheNames = (await caches.keys()).filter((k) => k.startsWith('daymate-')); } catch (_) { /* not available */ }
     try { if ('serviceWorker' in navigator) swState = navigator.serviceWorker.controller ? 'controlling this page' : 'not controlling'; } catch (_) { /* ignore */ }
     return JSON.stringify({
-      about: 'Orvane diagnostics. Technical details only: no tasks, names, notes or messages are included.',
+      about: 'Hivora diagnostics. Technical details only: no tasks, names, notes or messages are included.',
       generated: new Date().toISOString(),
       app: { name: DM.APP.name, version: DM.APP.version },
       device: {
