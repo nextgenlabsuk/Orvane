@@ -86,6 +86,19 @@ ok(true, 'random layouts pack without overlaps, inside the grid, in order');
 l = W.defaultLayout(); eq(W.fitSize(l, 'weather', 1, 4), 's', '1 column → Small'); eq(W.fitSize(l, 'weather', 2, 4), 'm', '2 → Medium'); eq(W.fitSize(l, 'weather', 4, 4), 'l', '4 → Large'); eq(W.fitSize(l, 'weather', 3, 4), 'l', '3 → Large (keeps current on a tie)');
 eq(W.fitSize(l, 'tasks', 1, 4), 'm', 'Tasks can’t go below Medium'); eq(W.fitSize(l, 'weather', 2, 2), 'l', 'phone: full width keeps the current size');
 eq(W.stepSize(l, 'weather', -1), 'm', 'step smaller'); eq(W.stepSize(l, 'weather', 1), null, 'nothing bigger than Large');
+// only sizes that look different on this screen are offered (on a phone Medium and Large are both full width)
+l = W.defaultLayout();
+eq(W.widthChoices(l, 'weather', 4).map((c) => c.size), ['s', 'm', 'l'], 'desktop: Small, Medium and Large all differ');
+eq(W.widthChoices(l, 'weather', 2), [{ size: 's', w: 1 }, { size: 'l', w: 2 }], 'phone: Small or full width (Medium and Large are the same)');
+eq(W.widthChoices(l, 'overview', 2).length, 1, 'phone: a widget with no Small has no width choice');
+eq(W.widthChoices(l, 'weather', 1).length, 1, 'very narrow: nothing to choose');
+eq(W.shownSize(W.setSize(l, 'weather', 'm'), 'weather', 2), 'l', 'phone: a Medium widget that fills the screen reads as Large');
+eq(W.shownSize(W.setSize(l, 'weather', 'm'), 'weather', 4), 'm', 'desktop: still Medium');
+eq(W.nextSize(l, 'overview', 2), null, 'phone: no size to cycle to when every size looks the same');
+eq(W.nextSize(W.setSize(l, 'weather', 'm'), 'weather', 2), 's', 'phone: cycling skips the look-alike size');
+eq(W.stepSize(W.setSize(l, 'weather', 'm'), 'weather', 1, 2), null, 'phone: nothing bigger than full width');
+eq(W.stepSize(l, 'weather', -1, 2), 's', 'phone: one step smaller is Small');
+eq(W.nextSize(l, 'weather'), 's', 'without a grid width, cycling is unchanged');
 // moveTo (drag and drop)
 eq(W.visibleIds(W.moveTo(W.defaultLayout(), 'summary', 0))[0], 'summary', 'moveTo the front'); eq(W.visibleIds(W.moveTo(W.defaultLayout(), 'overview', 99)).pop(), 'overview', 'moveTo past the end = last');
 eq(W.moveTo(W.defaultLayout(), 'household', 0), W.defaultLayout(), 'hidden widget can’t be dragged');

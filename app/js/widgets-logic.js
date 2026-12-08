@@ -90,14 +90,18 @@ export function createLogic(WIDGETS) {
     const m = meta(id); if (!m || !m.sizes || !m.sizes.includes(size)) return layout;
     const l = clone(layout); if (size === defaultSize()) delete l.sizes[id]; else l.sizes[id] = size; return l;
   }
-  const nextSize = (layout, id) => { const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)); return m.sizes[(i + 1) % m.sizes.length]; };
+  /** The next size round. With `cols`, only sizes that look different on that grid (null if there is just one). */
+  const nextSize = (layout, id, cols) => {
+    if (cols) { const ch = widthChoices(layout, id, cols); if (ch.length < 2) return null; const i = ch.findIndex((c) => c.w === spanOf(layout, id, cols).w); return ch[(i + 1) % ch.length].size; }
+    const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)); return m.sizes[(i + 1) % m.sizes.length]; };
   function setTall(layout, id, on) {
     const m = meta(id); if (!m || !m.tall || isTall(layout, id) === !!on) return layout;
     const l = clone(layout); const t = new Set(l.tall || []); if (on) t.add(id); else t.delete(id);
     if (t.size) l.tall = l.order.filter((x) => t.has(x)); else delete l.tall; return l;
   }
   /** One size smaller / larger than now (null at the end of the range). */
-  function stepSize(layout, id, delta) {
+  function stepSize(layout, id, delta, cols) {
+    if (cols) { const ch = widthChoices(layout, id, cols); const i = ch.findIndex((c) => c.w === spanOf(layout, id, cols).w) + delta; return i >= 0 && i < ch.length ? ch[i].size : null; }
     const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)) + delta;
     return i >= 0 && i < m.sizes.length ? m.sizes[i] : null;
   }
@@ -108,6 +112,16 @@ export function createLogic(WIDGETS) {
     const s = sizeOf(layout, id); const c = Math.max(1, cols | 0);
     return { w: s === 'l' ? c : Math.min(SPAN[s] || c, c), h: isTall(layout, id) ? 2 : 1 };
   }
+  /** The sizes that really look different on a grid of `cols` columns, narrowest first: [{ size, w }].
+      On a phone (2 columns) Medium and Large are both full width, so only one of them is offered; on a very narrow
+      screen (1 column) every size is the same and there is nothing to choose. Where sizes tie, the largest names it. */
+  function widthChoices(layout, id, cols) {
+    const m = meta(id); if (!m || !m.sizes) return [];
+    const by = new Map(); ['s', 'm', 'l'].filter((s) => m.sizes.includes(s)).forEach((s) => { by.set(spanOf({ ...layout, sizes: { ...layout.sizes, [id]: s } }, id, cols).w, s); });
+    return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([w, size]) => ({ size, w }));
+  }
+  /** The size name to show for a widget on this grid (a Medium widget that fills a phone screen reads as Large). */
+  const shownSize = (layout, id, cols) => { const w = spanOf(layout, id, cols).w; const c = widthChoices(layout, id, cols).find((x) => x.w === w); return c ? c.size : sizeOf(layout, id); };
   /** "2 × 1" style label of what a widget covers on this grid. */
   const dimsLabel = (layout, id, cols) => { const d = spanOf(layout, id, cols); return `${d.w} × ${d.h}`; };
   /** The size whose width is closest to `wantCols` columns (used while dragging a resize handle). Ties keep the current size. */
@@ -140,9 +154,9 @@ export function createLogic(WIDGETS) {
     const j = Math.max(0, Math.min(vis.length - 1, index | 0)); if (i === j) return layout;
     const next = vis.filter((x) => x !== id); next.splice(j, 0, id); return setVisibleOrder(layout, next);
   }
-  return { WIDGETS, IDS, meta, defaultSize, defaultLayout, normaliseLayout, sizeOf, isHidden, visibleIds, hiddenIds, isDefaultLayout, isTall, move, setVisibleOrder, hide, show, setSize, nextSize, setTall, stepSize, spanOf, dimsLabel, fitSize, pack, moveTo };
+  return { WIDGETS, IDS, meta, defaultSize, defaultLayout, normaliseLayout, sizeOf, isHidden, visibleIds, hiddenIds, isDefaultLayout, isTall, move, setVisibleOrder, hide, show, setSize, nextSize, setTall, stepSize, spanOf, dimsLabel, fitSize, pack, moveTo, widthChoices, shownSize };
 }
 
 /* Home */
 const HOME = createLogic(WIDGETS);
-export const { IDS, meta, defaultSize, defaultLayout, normaliseLayout, sizeOf, isHidden, visibleIds, hiddenIds, isDefaultLayout, isTall, move, setVisibleOrder, hide, show, setSize, nextSize, setTall, stepSize, spanOf, dimsLabel, fitSize, pack, moveTo } = HOME;
+export const { IDS, meta, defaultSize, defaultLayout, normaliseLayout, sizeOf, isHidden, visibleIds, hiddenIds, isDefaultLayout, isTall, move, setVisibleOrder, hide, show, setSize, nextSize, setTall, stepSize, spanOf, dimsLabel, fitSize, pack, moveTo, widthChoices, shownSize } = HOME;
