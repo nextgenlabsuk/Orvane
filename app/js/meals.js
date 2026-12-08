@@ -57,10 +57,25 @@ export function initMeals(DM) {
       return `<div class="meal-ingr__locked"><p><strong>Ingredients</strong> <span class="badge badge--premium">${icon('lock')}Premium</span></p><p class="fine">Save ingredients with a meal once, then add the ones you need to the shopping list in one tap.</p><button type="button" class="btn btn--ghost btn--sm" data-action="open-premium" data-feature="meal-planning">See Premium</button></div>`;
     }
     const list = recipe ? recipe.ingredients : [];
-    return `<div class="field"><label class="field__label" for="mealIngr">Ingredients (optional)</label>
-      <textarea class="input" id="mealIngr" rows="4" maxlength="1800" placeholder="One per line, e.g.&#10;Fish pie mix&#10;Potatoes&#10;Milk">${esc(list.join('\n'))}</textarea>
+    return `<div class="field"><p class="field__label" id="mealIngrLabel">Ingredients (optional)</p>
+      <div class="meal-ingr__list" id="mealIngr" role="group" aria-labelledby="mealIngrLabel">${ingrRows(list)}</div>
+      <button type="button" class="meal-ingr__add" data-action="meal-ingr-add">${icon('plus')}Add another ingredient</button>
       <p class="field__hint">Saved with the meal, so next time they’re already there.</p></div>
       <label class="meal-check"><input type="checkbox" id="mealToList" checked> Add the ones I need to the shopping list</label>`;
+  }
+  /** One box per ingredient (always at least one empty box to type in), each with a × to take it out. */
+  function ingrRows(list) {
+    const items = list.length ? list : [''];
+    return items.map((v, i) => `<div class="meal-ingr__row"><input class="input meal-ingr__in" type="text" maxlength="60" autocomplete="off" enterkeyhint="next" value="${esc(v)}" placeholder="${i === 0 ? 'e.g. Potatoes' : 'Another ingredient'}" aria-label="Ingredient ${i + 1}"><button type="button" class="icon-btn meal-ingr__x" data-action="meal-ingr-remove" aria-label="Remove ${v ? esc(v) : 'this ingredient'}">${icon('x')}</button></div>`).join('');
+  }
+  const ingrValues = () => [...document.querySelectorAll('#mealIngr .meal-ingr__in')].map((i) => i.value);
+  const setIngr = (list) => { const box = $('#mealIngr'); if (box) box.innerHTML = ingrRows(list); };
+  function addIngrBox(after) {
+    const box = $('#mealIngr'); if (!box) return;
+    const vals = ingrValues(); if (vals.length >= 30) { UI.toast('That’s the most ingredients for one meal (30)'); return; }
+    const at = after ? [...box.querySelectorAll('.meal-ingr__in')].indexOf(after) + 1 : vals.length;
+    vals.splice(at, 0, ''); box.innerHTML = ingrRows(vals);
+    const ins = box.querySelectorAll('.meal-ingr__in'); if (ins[at]) ins[at].focus();
   }
   function recipesHtml(current) {
     const list = recipesByUse(meals()).slice(0, 12);
@@ -86,8 +101,8 @@ export function initMeals(DM) {
   f.title.addEventListener('input', () => {
     $('#mealTitleError').textContent = '';
     $('#mealRecipes').innerHTML = recipesHtml(f.title.value);
-    const r = findRecipe(meals(), f.title.value); const box = $('#mealIngr');
-    if (r && box && !box.value.trim()) box.value = r.ingredients.join('\n');
+    const r = findRecipe(meals(), f.title.value);
+    if (r && $('#mealIngr') && !ingrValues().some((v) => v.trim())) setIngr(r.ingredients);
   });
 
   function addToShopping(names) {
@@ -105,7 +120,7 @@ export function initMeals(DM) {
     // The saved meal ("Your meals"): made the first time, its ingredients kept up to date (Premium edits them).
     let recipe = findRecipe(meals(), title);
     const box = $('#mealIngr');
-    const ingredients = box ? splitIngredients(box.value) : (recipe ? recipe.ingredients : []);
+    const ingredients = box ? splitIngredients(ingrValues().join('\n')) : (recipe ? recipe.ingredients : []);
     if (!recipe) recipe = Store.add('meals', normalise({ kind: 'recipe', title, note: '', ingredients }));
     else if (box && JSON.stringify(recipe.ingredients) !== JSON.stringify(ingredients)) Store.update('meals', recipe.id, { ingredients });
     // The meal on the day: one per slot (changing it replaces it).
@@ -127,7 +142,14 @@ export function initMeals(DM) {
     'meal-pick': (el) => {
       const r = Store.get('meals', el.dataset.id); if (!r) return;
       f.title.value = r.title; $('#mealRecipes').innerHTML = recipesHtml(r.title);
-      const box = $('#mealIngr'); if (box) box.value = r.ingredients.join('\n');
+      setIngr(r.ingredients);
+    },
+    'meal-ingr-add': () => addIngrBox(null),
+    'meal-ingr-remove': (el) => {
+      const row = el.closest('.meal-ingr__row'); const box = $('#mealIngr'); if (!row || !box) return;
+      const i = [...box.querySelectorAll('.meal-ingr__row')].indexOf(row);
+      const vals = ingrValues(); vals.splice(i, 1); setIngr(vals);
+      const ins = box.querySelectorAll('.meal-ingr__in'); const next = ins[Math.min(i, ins.length - 1)]; if (next) next.focus();
     },
     'meal-delete': () => {
       const sh = st.sheet; if (!sh || !sh.id) return;
@@ -141,6 +163,10 @@ export function initMeals(DM) {
       const n = addToShopping(ingredientsFor(meals(), from, addDays(start, 6)).map((x) => x.name));
       UI.toast(n ? `${n} ${n === 1 ? 'ingredient' : 'ingredients'} added to the shopping list` : 'You’ve got everything on the list already');
     },
+  });
+  // Enter in an ingredient box adds the next box (instead of saving the meal half-typed).
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('meal-ingr__in')) { e.preventDefault(); if (e.target.value.trim()) addIngrBox(e.target); }
   });
   DM.onRender(() => { if ($('#hhMeals')) draw(); });
 }
