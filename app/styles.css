@@ -2350,3 +2350,11 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .share__more p { margin: 0; padding: 0 14px 12px 50px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .sp .share__msg[hidden] { display: none; }
 .sp .share__msg { margin: 6px 14px 0; }
+
+/* "Did you mean …?" under the sign-up email box (0.38.3, js/emailcheck.js + auth.js) */
+.email-hint { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(var(--blue-rgb), 0.12); border: 1px solid rgba(var(--blue-rgb), 0.35); }
+.email-hint[hidden] { display: none; }
+.email-hint__text { margin: 0 0 8px; font-size: 14px; line-height: 1.35; word-break: break-all; }
+.email-hint__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.email-hint__btn { min-height: 36px; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 650; color: inherit; background: transparent; border: 1px solid rgba(var(--blue-rgb), 0.45); cursor: pointer; }
+.email-hint__btn--yes { color: var(--on-accent); background: var(--grad-accent); border-color: transparent; }

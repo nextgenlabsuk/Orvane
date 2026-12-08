@@ -9,6 +9,7 @@ import { createSync } from './sync.js';
 import { detectLocalData, migrate, skipKey } from './migration.js';
 import * as push from './push.js';
 import { CONFIG } from './config.js';
+import { suggestEmail } from './emailcheck.js';
 
 const MIN_PASSWORD = 8;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -20,6 +21,7 @@ export function initAuth(DM) {
   let mode = 'signin';
   let busy = false;
   let authToken = 0;
+  let keptEmail = '';        // an address the person chose to keep after a "Did you mean…?"
 
   Account.configured = isConfigured();
 
@@ -48,9 +50,28 @@ export function initAuth(DM) {
     pw.autocomplete = next === 'signin' ? 'current-password' : 'new-password';
     pw.value = ''; pw.type = 'password'; $('#authPwToggle').textContent = 'Show';
     $('#authPassHint').textContent = next === 'signin' ? '' : `Use at least ${MIN_PASSWORD} characters, with letters and numbers.`;
-    showMsg('', '');
+    showMsg('', ''); keptEmail = ''; hideEmailHint();
     $('#authForm').hidden = false; $('#authDone').hidden = true;
     $('#authSubmit').hidden = false;
+  }
+
+  /* "Did you mean …?" under the email box (0.38.3). Only for forms that send an email (create account, reset). */
+  const emailHint = () => {
+    let h = $('#authEmailHint');
+    if (!h) { h = document.createElement('div'); h.id = 'authEmailHint'; h.className = 'email-hint'; h.hidden = true; h.setAttribute('role', 'status'); $('#authEmailField').appendChild(h); }
+    return h;
+  };
+  function hideEmailHint() { const h = $('#authEmailHint'); if (h) { h.hidden = true; h.innerHTML = ''; } }
+  function checkEmailTypo() {
+    const value = $('#authEmail').value.trim();
+    const fix = (mode === 'signup' || mode === 'reset') && value && value !== keptEmail ? suggestEmail(value) : null;
+    if (!fix) { hideEmailHint(); return null; }
+    const h = emailHint();
+    h.innerHTML = `<p class="email-hint__text">Did you mean <strong>${esc(fix)}</strong>?</p>
+      <div class="email-hint__btns"><button type="button" class="email-hint__btn email-hint__btn--yes" data-email-fix="${esc(fix)}">Yes, use that</button>
+      <button type="button" class="email-hint__btn" data-email-keep>No, mine is right</button></div>`;
+    h.hidden = false;
+    return fix;
   }
 
   function showMsg(error, info) {
@@ -88,6 +109,7 @@ export function initAuth(DM) {
     const name = helpers.cleanText($('#authName').value, 30);
     const m = MODES[mode];
     if (m.email && !EMAIL_RE.test(email)) { showMsg('Enter a valid email address.', ''); $('#authEmail').focus(); return; }
+    if (m.email && checkEmailTypo()) { showMsg('', ''); return; }   // ask first: a mistyped address means the email bounces
     if (mode !== 'signin' && m.pass && (password.length < MIN_PASSWORD || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password))) { showMsg(`Your password needs at least ${MIN_PASSWORD} characters, with both letters and numbers.`, ''); $('#authPass').focus(); return; }
     if (mode === 'signin' && !password) { showMsg('Enter your password.', ''); $('#authPass').focus(); return; }
 
@@ -278,6 +300,13 @@ export function initAuth(DM) {
     'migrate-close': () => { Modal.close('m-migrate'); renderAccountSection(); },
   });
   $('#authForm').addEventListener('submit', submitAuth);
+  $('#authEmail').addEventListener('blur', () => { checkEmailTypo(); });
+  $('#authEmail').addEventListener('input', () => { if ($('#authEmail').value.trim() !== keptEmail) keptEmail = ''; hideEmailHint(); });
+  $('#authEmailField').addEventListener('click', (e) => {
+    const yes = e.target.closest('[data-email-fix]'); const no = e.target.closest('[data-email-keep]');
+    if (yes) { $('#authEmail').value = yes.dataset.emailFix; hideEmailHint(); }
+    else if (no) { keptEmail = $('#authEmail').value.trim(); hideEmailHint(); }
+  });
   DM.onSettingsOpen(renderAccountSection);
   DM.onRender(() => { if (Modal.isOpen('m-settings')) renderAccountSection(); });
 
