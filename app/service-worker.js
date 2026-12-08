@@ -49,6 +49,8 @@ const APP_SHELL = [
   './js/look.js', './js/appt.js', './js/appt-logic.js',
   './js/look-logic.js',
   './js/homewidgets.js',
+  './js/grideditor.js',
+  './js/pagewidgets.js',
   './js/widgets-logic.js',
   './js/routines.js',
   './js/routines-logic.js',

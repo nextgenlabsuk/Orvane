@@ -1698,6 +1698,13 @@ body.is-locked .qa-fab, body.ai-open .qa-fab, body:has(#consentBanner:not([hidde
 .hw-item.is-tall > .hw-edit + * > :last-child { flex: 1 1 auto; }
 .hw-tools { position: relative; height: 0; }
 .hw-tools .chip-btn { position: absolute; right: 0; top: 2px; z-index: 4; }
+/* Other pages (Planner, Money, Wellbeing, Household) use the same grid; keep each page's own spacing between blocks */
+.pw.hw { position: relative; }
+.pl.hw { row-gap: 14px; }
+.hh.hw, .wb.hw { row-gap: 22px; }
+.pw.hw > .hw-tools { position: absolute; top: 0; right: 0; left: 0; height: 0; }
+.pw-tail { grid-column: 1 / -1; min-width: 0; }
+.hh > .pw-tail, .wb > .pw-tail { display: grid; gap: 22px; }
 .hw-tools .chip-btn:not(:focus):not(:focus-visible) { clip-path: inset(50%); width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; white-space: nowrap; }
 /* press and hold: a gentle "sink" so the hold is felt, and no text selection / callout while it runs */
 .hw.is-pressing, .hw.is-editing { -webkit-user-select: none; user-select: none; }

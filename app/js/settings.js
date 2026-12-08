@@ -12,6 +12,7 @@ import { avatarInner } from './avatar.js';
 import { describePlan } from './billing.js';
 import { lookSettingsHtml, lookSummary } from './look.js';
 import { widgetsSettingsHtml } from './homewidgets.js';
+import { pagesSettingsHtml } from './pagewidgets.js';
 import { NOTES } from './whatsnew.js';
 
 const FAQ = [
@@ -53,6 +54,7 @@ export function initSettingsHub(DM) {
     ['appearance', 'Accent colour', 'accent colour color picker custom highlight'],
     ['appearance', 'Background', 'background wallpaper clouds mountains ocean forest aurora sunset plain'],
     ['appearance', 'Home screen widgets', 'home dashboard widgets weather schedule shopping show hide add remove reorder layout edit customise'],
+    ['appearance', 'Page layouts', 'page layout planner money wellbeing household rearrange reorder move resize hide customise reset'],
     ['appearance', 'Reset customisation', 'reset default theme layout restore personalisation'],
     ['privacy', 'Usage analytics', 'analytics privacy tracking consent'],
     ['privacy', 'Permissions', 'permissions location notifications camera privacy policy'],
@@ -144,7 +146,7 @@ export function initSettingsHub(DM) {
     },
     weatherOnly() { return weatherSettings(); },
     appearance() {
-      return `${lookSettingsHtml(DM)}${widgetsSettingsHtml(DM)}
+      return `${lookSettingsHtml(DM)}${widgetsSettingsHtml(DM)}${pagesSettingsHtml(DM)}
       <h3 class="group-title">Reset customisation</h3>
       <div class="rows">
         <button type="button" class="row" data-action="look-reset-theme"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Back to the Orvane theme</strong><small>Theme, accent colour and background. Your layout stays.</small></span></button>

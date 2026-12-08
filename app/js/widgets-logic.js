@@ -31,109 +31,118 @@ export const WIDGETS = [
   { id: 'routines',  title: 'Daily routines',    desc: 'Tick off today’s routines, step by step', icon: 'list', def: false, sizes: ['m', 'l'], tall: true },
   { id: 'notes',     title: 'Notes',             desc: 'Your latest household notes, in full', icon: 'list', def: false, sizes: ['s', 'm', 'l'], tall: true },
 ];
-export const IDS = WIDGETS.map((w) => w.id);
-export const meta = (id) => WIDGETS.find((w) => w.id === id) || null;
-export const defaultSize = () => 'l';
-
-export function defaultLayout() {
-  return { order: IDS.slice(), hidden: WIDGETS.filter((w) => !w.def).map((w) => w.id), sizes: {} };
-}
-export function normaliseLayout(raw) {
-  const r = raw && typeof raw === 'object' ? raw : {};
-  const known = new Set(IDS); const seen = new Set(); const order = [];
-  (Array.isArray(r.order) ? r.order : []).forEach((id) => { if (known.has(id) && !seen.has(id)) { seen.add(id); order.push(id); } });
-  const d = defaultLayout(); const stored = Array.isArray(r.order) && r.order.length > 0;
-  IDS.forEach((id) => { if (!seen.has(id)) { seen.add(id); order.push(id); } });                // a widget added in a later version appears at the end
-  const hidden = new Set((Array.isArray(r.hidden) ? r.hidden : []).filter((id) => known.has(id)));
-  if (!stored && !Array.isArray(r.hidden)) d.hidden.forEach((id) => hidden.add(id));
-  else IDS.forEach((id) => { if (!(Array.isArray(r.order) && r.order.includes(id)) && !meta(id).def) hidden.add(id); });   // new widgets start hidden
-  const sizes = {};
-  if (r.sizes && typeof r.sizes === 'object') Object.keys(r.sizes).forEach((id) => { const m = meta(id); if (m && m.sizes && m.sizes.includes(r.sizes[id]) && r.sizes[id] !== defaultSize()) sizes[id] = r.sizes[id]; });
-  const tall = new Set((Array.isArray(r.tall) ? r.tall : []).filter((id) => meta(id) && meta(id).tall));
-  const out = { order, hidden: order.filter((id) => hidden.has(id)), sizes };
-  if (tall.size) out.tall = order.filter((id) => tall.has(id));
-  return out;
-}
-export const sizeOf = (layout, id) => { const m = meta(id); const s = layout.sizes && layout.sizes[id]; return m && m.sizes && m.sizes.includes(s) ? s : defaultSize(); };
-export const isHidden = (layout, id) => layout.hidden.includes(id);
-export const visibleIds = (layout) => layout.order.filter((id) => !layout.hidden.includes(id));
-export const hiddenIds = (layout) => layout.order.filter((id) => layout.hidden.includes(id));
-export const isDefaultLayout = (layout) => JSON.stringify(normaliseLayout(layout)) === JSON.stringify(defaultLayout());
-
-const clone = (l) => { const c = { order: l.order.slice(), hidden: l.hidden.slice(), sizes: { ...l.sizes } }; if (l.tall && l.tall.length) c.tall = l.tall.slice(); return c; };
-export const isTall = (layout, id) => !!(layout.tall && layout.tall.includes(id) && meta(id) && meta(id).tall);
-/** Swap with the neighbouring VISIBLE widget (hidden ones keep their place in the background order). */
-export function move(layout, id, delta) {
-  const vis = visibleIds(layout); const i = vis.indexOf(id); const j = i + delta;
-  if (i < 0 || j < 0 || j >= vis.length) return layout;
-  const l = clone(layout); const a = l.order.indexOf(id), b = l.order.indexOf(vis[j]);
-  [l.order[a], l.order[b]] = [l.order[b], l.order[a]]; return l;
-}
-/** Put the visible widgets in this exact order (used after a drag). Hidden widgets keep their slots. */
-export function setVisibleOrder(layout, ids) {
-  const vis = visibleIds(layout); const want = ids.filter((x) => vis.includes(x)); if (want.length !== vis.length) return layout;
-  const l = clone(layout); let k = 0; l.order = l.order.map((id) => (l.hidden.includes(id) ? id : want[k++])); return l;
-}
-export function hide(layout, id) { if (!meta(id) || layout.hidden.includes(id)) return layout; const l = clone(layout); l.hidden = l.order.filter((x) => x === id || l.hidden.includes(x)); return l; }
-/** Restoring puts the widget at the end of what's shown. */
-export function show(layout, id) {
-  if (!meta(id) || !layout.hidden.includes(id)) return layout;
-  const l = clone(layout); l.hidden = l.hidden.filter((x) => x !== id); l.order = l.order.filter((x) => x !== id);
-  const last = l.order.reduce((n, x, i) => (l.hidden.includes(x) ? n : i), -1); l.order.splice(last + 1, 0, id); return l;
-}
-export function setSize(layout, id, size) {
-  const m = meta(id); if (!m || !m.sizes || !m.sizes.includes(size)) return layout;
-  const l = clone(layout); if (size === defaultSize()) delete l.sizes[id]; else l.sizes[id] = size; return l;
-}
-export const nextSize = (layout, id) => { const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)); return m.sizes[(i + 1) % m.sizes.length]; };
-export function setTall(layout, id, on) {
-  const m = meta(id); if (!m || !m.tall || isTall(layout, id) === !!on) return layout;
-  const l = clone(layout); const t = new Set(l.tall || []); if (on) t.add(id); else t.delete(id);
-  if (t.size) l.tall = l.order.filter((x) => t.has(x)); else delete l.tall; return l;
-}
-/** One size smaller / larger than now (null at the end of the range). */
-export function stepSize(layout, id, delta) {
-  const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)) + delta;
-  return i >= 0 && i < m.sizes.length ? m.sizes[i] : null;
-}
-
-/* ---- the grid ---- */
 /** Columns for a dashboard this many CSS pixels wide. One column below 300px (iPhone SE and zoomed-in text): nothing gets too narrow to read. */
 export const colsFor = (width) => (width >= 720 ? 4 : width >= 300 ? 2 : 1);
-/** Grid cells a widget covers: { w: columns, h: rows }. */
-export function spanOf(layout, id, cols) {
-  const s = sizeOf(layout, id); const c = Math.max(1, cols | 0);
-  return { w: s === 'l' ? c : Math.min(SPAN[s] || c, c), h: isTall(layout, id) ? 2 : 1 };
+
+/** All the layout rules for one set of widgets (Home, or any other page). Every page gets the same grid, sizes and moves. */
+export function createLogic(WIDGETS) {
+  const IDS = WIDGETS.map((w) => w.id);
+  const meta = (id) => WIDGETS.find((w) => w.id === id) || null;
+  const defaultSize = () => 'l';
+
+  function defaultLayout() {
+    return { order: IDS.slice(), hidden: WIDGETS.filter((w) => !w.def).map((w) => w.id), sizes: {} };
+  }
+  function normaliseLayout(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {};
+    const known = new Set(IDS); const seen = new Set(); const order = [];
+    (Array.isArray(r.order) ? r.order : []).forEach((id) => { if (known.has(id) && !seen.has(id)) { seen.add(id); order.push(id); } });
+    const d = defaultLayout(); const stored = Array.isArray(r.order) && r.order.length > 0;
+    IDS.forEach((id) => { if (!seen.has(id)) { seen.add(id); order.push(id); } });                // a widget added in a later version appears at the end
+    const hidden = new Set((Array.isArray(r.hidden) ? r.hidden : []).filter((id) => known.has(id)));
+    if (!stored && !Array.isArray(r.hidden)) d.hidden.forEach((id) => hidden.add(id));
+    else IDS.forEach((id) => { if (!(Array.isArray(r.order) && r.order.includes(id)) && !meta(id).def) hidden.add(id); });   // new widgets start hidden
+    const sizes = {};
+    if (r.sizes && typeof r.sizes === 'object') Object.keys(r.sizes).forEach((id) => { const m = meta(id); if (m && m.sizes && m.sizes.includes(r.sizes[id]) && r.sizes[id] !== defaultSize()) sizes[id] = r.sizes[id]; });
+    const tall = new Set((Array.isArray(r.tall) ? r.tall : []).filter((id) => meta(id) && meta(id).tall));
+    const out = { order, hidden: order.filter((id) => hidden.has(id)), sizes };
+    if (tall.size) out.tall = order.filter((id) => tall.has(id));
+    return out;
+  }
+  const sizeOf = (layout, id) => { const m = meta(id); const s = layout.sizes && layout.sizes[id]; return m && m.sizes && m.sizes.includes(s) ? s : defaultSize(); };
+  const isHidden = (layout, id) => layout.hidden.includes(id);
+  const visibleIds = (layout) => layout.order.filter((id) => !layout.hidden.includes(id));
+  const hiddenIds = (layout) => layout.order.filter((id) => layout.hidden.includes(id));
+  const isDefaultLayout = (layout) => JSON.stringify(normaliseLayout(layout)) === JSON.stringify(defaultLayout());
+
+  const clone = (l) => { const c = { order: l.order.slice(), hidden: l.hidden.slice(), sizes: { ...l.sizes } }; if (l.tall && l.tall.length) c.tall = l.tall.slice(); return c; };
+  const isTall = (layout, id) => !!(layout.tall && layout.tall.includes(id) && meta(id) && meta(id).tall);
+  /** Swap with the neighbouring VISIBLE widget (hidden ones keep their place in the background order). */
+  function move(layout, id, delta) {
+    const vis = visibleIds(layout); const i = vis.indexOf(id); const j = i + delta;
+    if (i < 0 || j < 0 || j >= vis.length) return layout;
+    const l = clone(layout); const a = l.order.indexOf(id), b = l.order.indexOf(vis[j]);
+    [l.order[a], l.order[b]] = [l.order[b], l.order[a]]; return l;
+  }
+  /** Put the visible widgets in this exact order (used after a drag). Hidden widgets keep their slots. */
+  function setVisibleOrder(layout, ids) {
+    const vis = visibleIds(layout); const want = ids.filter((x) => vis.includes(x)); if (want.length !== vis.length) return layout;
+    const l = clone(layout); let k = 0; l.order = l.order.map((id) => (l.hidden.includes(id) ? id : want[k++])); return l;
+  }
+  function hide(layout, id) { if (!meta(id) || layout.hidden.includes(id)) return layout; const l = clone(layout); l.hidden = l.order.filter((x) => x === id || l.hidden.includes(x)); return l; }
+  /** Restoring puts the widget at the end of what's shown. */
+  function show(layout, id) {
+    if (!meta(id) || !layout.hidden.includes(id)) return layout;
+    const l = clone(layout); l.hidden = l.hidden.filter((x) => x !== id); l.order = l.order.filter((x) => x !== id);
+    const last = l.order.reduce((n, x, i) => (l.hidden.includes(x) ? n : i), -1); l.order.splice(last + 1, 0, id); return l;
+  }
+  function setSize(layout, id, size) {
+    const m = meta(id); if (!m || !m.sizes || !m.sizes.includes(size)) return layout;
+    const l = clone(layout); if (size === defaultSize()) delete l.sizes[id]; else l.sizes[id] = size; return l;
+  }
+  const nextSize = (layout, id) => { const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)); return m.sizes[(i + 1) % m.sizes.length]; };
+  function setTall(layout, id, on) {
+    const m = meta(id); if (!m || !m.tall || isTall(layout, id) === !!on) return layout;
+    const l = clone(layout); const t = new Set(l.tall || []); if (on) t.add(id); else t.delete(id);
+    if (t.size) l.tall = l.order.filter((x) => t.has(x)); else delete l.tall; return l;
+  }
+  /** One size smaller / larger than now (null at the end of the range). */
+  function stepSize(layout, id, delta) {
+    const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)) + delta;
+    return i >= 0 && i < m.sizes.length ? m.sizes[i] : null;
+  }
+
+  /* ---- the grid ---- */
+  /** Grid cells a widget covers: { w: columns, h: rows }. */
+  function spanOf(layout, id, cols) {
+    const s = sizeOf(layout, id); const c = Math.max(1, cols | 0);
+    return { w: s === 'l' ? c : Math.min(SPAN[s] || c, c), h: isTall(layout, id) ? 2 : 1 };
+  }
+  /** "2 × 1" style label of what a widget covers on this grid. */
+  const dimsLabel = (layout, id, cols) => { const d = spanOf(layout, id, cols); return `${d.w} × ${d.h}`; };
+  /** The size whose width is closest to `wantCols` columns (used while dragging a resize handle). Ties keep the current size. */
+  function fitSize(layout, id, wantCols, cols) {
+    const m = meta(id); if (!m || !m.sizes) return null; const cur = sizeOf(layout, id);
+    const w = (s) => spanOf({ ...layout, sizes: { ...layout.sizes, [id]: s } }, id, cols).w;
+    let best = cur; let bestD = Math.abs(w(cur) - wantCols);
+    m.sizes.forEach((s) => { const d = Math.abs(w(s) - wantCols); if (d < bestD) { best = s; bestD = d; } });
+    return best;
+  }
+  /** Where each visible widget lands: [{ id, col, row, w, h }] (0-based). Same rules as CSS grid auto-placement (sparse, row by row). */
+  function pack(layout, cols, ids = visibleIds(layout)) {
+    const c = Math.max(1, cols | 0); const busy = []; const used = (r, k) => !!(busy[r] && busy[r][k]);
+    const out = []; let cr = 0, cc = 0;
+    ids.forEach((id) => {
+      const { w, h } = spanOf(layout, id, c); let r = cr, k = cc;
+      for (;;) {
+        if (k + w > c) { r++; k = 0; continue; }
+        let free = true; for (let y = r; y < r + h && free; y++) for (let x = k; x < k + w; x++) if (used(y, x)) { free = false; break; }
+        if (free) break; k++;
+      }
+      for (let y = r; y < r + h; y++) { busy[y] = busy[y] || []; for (let x = k; x < k + w; x++) busy[y][x] = true; }
+      out.push({ id, col: k, row: r, w, h }); cr = r; cc = k + w;
+    });
+    return out;
+  }
+  /** Move one visible widget to a new place in the visible order (used by drag and drop). */
+  function moveTo(layout, id, index) {
+    const vis = visibleIds(layout); const i = vis.indexOf(id); if (i < 0) return layout;
+    const j = Math.max(0, Math.min(vis.length - 1, index | 0)); if (i === j) return layout;
+    const next = vis.filter((x) => x !== id); next.splice(j, 0, id); return setVisibleOrder(layout, next);
+  }
+  return { WIDGETS, IDS, meta, defaultSize, defaultLayout, normaliseLayout, sizeOf, isHidden, visibleIds, hiddenIds, isDefaultLayout, isTall, move, setVisibleOrder, hide, show, setSize, nextSize, setTall, stepSize, spanOf, dimsLabel, fitSize, pack, moveTo };
 }
-/** "2 × 1" style label of what a widget covers on this grid. */
-export const dimsLabel = (layout, id, cols) => { const d = spanOf(layout, id, cols); return `${d.w} × ${d.h}`; };
-/** The size whose width is closest to `wantCols` columns (used while dragging a resize handle). Ties keep the current size. */
-export function fitSize(layout, id, wantCols, cols) {
-  const m = meta(id); if (!m || !m.sizes) return null; const cur = sizeOf(layout, id);
-  const w = (s) => spanOf({ ...layout, sizes: { ...layout.sizes, [id]: s } }, id, cols).w;
-  let best = cur; let bestD = Math.abs(w(cur) - wantCols);
-  m.sizes.forEach((s) => { const d = Math.abs(w(s) - wantCols); if (d < bestD) { best = s; bestD = d; } });
-  return best;
-}
-/** Where each visible widget lands: [{ id, col, row, w, h }] (0-based). Same rules as CSS grid auto-placement (sparse, row by row). */
-export function pack(layout, cols, ids = visibleIds(layout)) {
-  const c = Math.max(1, cols | 0); const busy = []; const used = (r, k) => !!(busy[r] && busy[r][k]);
-  const out = []; let cr = 0, cc = 0;
-  ids.forEach((id) => {
-    const { w, h } = spanOf(layout, id, c); let r = cr, k = cc;
-    for (;;) {
-      if (k + w > c) { r++; k = 0; continue; }
-      let free = true; for (let y = r; y < r + h && free; y++) for (let x = k; x < k + w; x++) if (used(y, x)) { free = false; break; }
-      if (free) break; k++;
-    }
-    for (let y = r; y < r + h; y++) { busy[y] = busy[y] || []; for (let x = k; x < k + w; x++) busy[y][x] = true; }
-    out.push({ id, col: k, row: r, w, h }); cr = r; cc = k + w;
-  });
-  return out;
-}
-/** Move one visible widget to a new place in the visible order (used by drag and drop). */
-export function moveTo(layout, id, index) {
-  const vis = visibleIds(layout); const i = vis.indexOf(id); if (i < 0) return layout;
-  const j = Math.max(0, Math.min(vis.length - 1, index | 0)); if (i === j) return layout;
-  const next = vis.filter((x) => x !== id); next.splice(j, 0, id); return setVisibleOrder(layout, next);
-}
+
+/* Home */
+const HOME = createLogic(WIDGETS);
+export const { IDS, meta, defaultSize, defaultLayout, normaliseLayout, sizeOf, isHidden, visibleIds, hiddenIds, isDefaultLayout, isTall, move, setVisibleOrder, hide, show, setSize, nextSize, setTall, stepSize, spanOf, dimsLabel, fitSize, pack, moveTo } = HOME;

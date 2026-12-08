@@ -10,6 +10,7 @@ import { initAds } from './ads.js';
 import { initTheme } from './theme.js';
 import { initLook } from './look.js';
 import { initHomeWidgets } from './homewidgets.js';
+import { initPageWidgets } from './pagewidgets.js';
 import { initDashboard } from './dashboard.js';
 import { initGlance } from './glance.js';
 import { initWeather } from './weather.js';
@@ -58,6 +59,7 @@ ready().then((DM) => {
   try { initShoplists(DM); } catch (err) { console.error('[DAYMATE] Saved lists failed to start:', err); }
   try { initQuickAdd(DM); } catch (err) { console.error('[DAYMATE] Quick Add failed to start:', err); }
   try { initHomeWidgets(DM); } catch (err) { console.error('[DAYMATE] Home dashboard layout failed to start:', err); }
+  try { initPageWidgets(DM); } catch (err) { console.error('[DAYMATE] Page layouts failed to start:', err); }
   try { initWhatsNew(DM); } catch (err) { console.error('[DAYMATE] What\u2019s new failed to start:', err); }
   try { initIcsImport(DM); } catch (err) { console.error('[DAYMATE] Calendar import failed to start:', err); }
   try { initSharing(DM); } catch (err) { console.error('[DAYMATE] Sharing failed to start:', err); }
