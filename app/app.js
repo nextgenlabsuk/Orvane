@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.37.0',
+    version: '0.37.1',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -853,6 +853,46 @@
     }
 
     return { open, close, top: () => stack[stack.length - 1], isOpen: (id) => stack.includes(id), track, untrack };
+  })();
+
+  /* ---- On-screen keyboard: keep sheets inside the part of the screen you can see ----
+     iPhone doesn't shrink the page when the keyboard opens, it just covers the bottom of it, and sheets sit at the
+     bottom. While a field in a sheet has the keyboard up, size the open sheets to the visible area (visualViewport)
+     and scroll the field into view, so you can always see what you're typing. */
+  (() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) && !!el.closest('.modal');
+    let raf = 0;
+    function reveal() {
+      const el = document.activeElement;
+      if (!typing(el)) return;
+      const box = el.closest('.sheet__scroll');
+      if (!box) return;
+      const b = box.getBoundingClientRect(); const r = (el.closest('.field') || el).getBoundingClientRect();
+      const pad = 12;
+      if (r.top < b.top + pad) box.scrollTop -= (b.top + pad) - r.top;
+      else if (r.bottom > b.bottom - pad) box.scrollTop += r.bottom - (b.bottom - pad);
+    }
+    function fit() {
+      raf = 0;
+      const covered = window.innerHeight - vv.height;
+      const open = covered > 120 && typing(document.activeElement);
+      root.classList.toggle('kb-open', open);
+      if (open) {
+        root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+        root.style.setProperty('--vvt', `${Math.round(vv.offsetTop)}px`);
+        requestAnimationFrame(reveal);
+      } else {
+        root.style.removeProperty('--vvh'); root.style.removeProperty('--vvt');
+      }
+    }
+    const later = () => { if (!raf) raf = requestAnimationFrame(fit); };
+    vv.addEventListener('resize', later);
+    vv.addEventListener('scroll', later);
+    document.addEventListener('focusin', () => { later(); setTimeout(later, 350); });   // the keyboard animates in; check again once it's up
+    document.addEventListener('focusout', () => setTimeout(later, 60));                  // moving between fields keeps it open
   })();
 
   const UI = {
