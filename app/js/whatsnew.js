@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.40.0', title: 'Kitchen display: your real day', lines: ['The kitchen display now shows your real chores, shopping list and plans, and ticking a chore there saves it.'] },
   { v: '0.39.1', title: 'Small fixes', lines: ['New pages now open properly even on devices that still have an older copy of Hivora saved.'] },
   { v: '0.39.0', title: 'Coming soon: Kitchen display', lines: ['Behind the scenes: the first look at a full-screen kitchen display for the whole household. More soon.'] },
   { v: '0.38.3', title: 'Typo-proof sign-up', lines: ['Mistype gmail.com or hotmail.co.uk when signing up and Hivora asks “Did you mean…?” so your email arrives.'] },

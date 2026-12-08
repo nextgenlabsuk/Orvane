@@ -137,3 +137,5 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 /* the last card in each column stretches, so all three columns end level */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) { .kd-col > .kd-card:last-child { flex: 1; } }
+.kd-live.is-off { background: var(--muted); }
+.kd-live.is-warn { background: #ff9f43; }

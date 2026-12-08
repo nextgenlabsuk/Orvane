@@ -2,11 +2,14 @@
    Hivora — Kitchen Display (/app/display/).
    A full-screen "today at a glance" page for a kitchen tablet, laptop, monitor or TV. It is its own small page:
    no app navigation, no Settings, Money or account screens are loaded here at all.
-   Stage 2: the layout with sample data. Ticking a chore only changes this screen.
-   Testing helpers in the address: ?theme=day|night  ?at=17:30 (pretend it's that time)
+   Stage 3: real data from the Hivora account signed in on this device (js/display-data.js), refreshed every minute;
+   ticking a chore saves it like the app does. Not signed in: sample data, clearly labelled.
+   Testing helpers in the address: ?theme=day|night  ?at=17:30 (pretend it's that time)  ?sample (always show sample data)
    ========================================================================== */
 import { mealFocus, MEALS, clockParts, longDate, shortTime, binMessage, resolveTheme, capList, choresSummary, atTime } from './display-logic.js';
 import { fakeData } from './display-fake.js';
+import { connect, loadAll, setChoreDone, loadWeather } from './display-data.js';
+import { ymd } from './display-logic.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,6 +32,10 @@ const params = new URLSearchParams(location.search);
 const fixedAt = params.get('at');
 const now = () => (fixedAt ? atTime(fixedAt) : new Date());
 let data = fakeData(now());
+let conn = null;                 // { client, user } when this device is signed in to Hivora
+let status = { kind: 'sample' }; // sample | live | stale | saving-failed
+let lastOk = null;               // when real data last arrived
+const undo = new Map();          // chore id -> the chore as it was before a tick on this screen (so a second tap can undo it)
 
 /* ---------- look ---------- */
 function applyTheme() {
@@ -109,8 +116,33 @@ function render() {
     <div class="kd-col">${choresHtml()}${upcomingHtml()}</div>
     <div class="kd-col">${shoppingHtml()}${helpersHtml()}</div>`;
   $('#kdPlace').textContent = data.place || 'Our kitchen';
-  $('#kdStatus').innerHTML = '<span class="kd-live" aria-hidden="true"></span>Sample data · preview';
+  $('#kdStatus').innerHTML = statusHtml();
 }
+function statusHtml() {
+  const t = lastOk ? clockParts(lastOk) : null; const at = t ? `${t.hm}${t.ampm}` : '';
+  if (status.kind === 'live') return '<span class="kd-live" aria-hidden="true"></span>Live · updated just now';
+  if (status.kind === 'stale') return lastOk ? `<span class="kd-live is-off" aria-hidden="true"></span>Can’t reach Hivora · showing ${at}, trying again` : '<span class="kd-live is-off" aria-hidden="true"></span>Connecting to Hivora…';
+  if (status.kind === 'save') return '<span class="kd-live is-warn" aria-hidden="true"></span>Couldn’t save that tick. Try again.';
+  return '<span class="kd-live is-off" aria-hidden="true"></span>Sample data · sign in to Hivora on this device to see yours';
+}
+
+/* ---------- real data ---------- */
+let loading = false;
+async function refresh() {
+  if (!conn || loading) return; loading = true;
+  try {
+    const real = await loadAll(conn, now());
+    data = { ...data, ...real, place: data.place, weather: data.weather };
+    lastOk = new Date(); status = { kind: 'live' };
+  } catch (_) { status = { kind: 'stale' }; }
+  finally { loading = false; }
+  render();
+}
+async function refreshWeather() {
+  if (!conn) return;
+  try { const w = await loadWeather(data.home); if (w) { data.weather = w; render(); } } catch (_) { /* keep the last one */ }
+}
+
 /* the clock ticks every second but only repaints when the minute (or the day) changes */
 let lastMin = '', lastDay = '', lastFocus = '';
 function tick() {
@@ -118,16 +150,29 @@ function tick() {
   if (key !== lastMin) {
     lastMin = key; const c = $('#kdClock'); if (c) c.innerHTML = clockHtml(d);
     const day = d.toDateString(); const f = mealFocus(d);
-    if (day !== lastDay || f !== lastFocus) { lastDay = day; lastFocus = f; data = fixedAt ? data : fakeData(d); render(); }
+    if (day !== lastDay || f !== lastFocus) { lastDay = day; lastFocus = f; if (!conn && !fixedAt) data = fakeData(d); render(); }
   }
 }
 
-/* ---------- chores: tap to tick (Stage 2: this screen only) ---------- */
-document.addEventListener('click', (e) => {
+/* ---------- chores: tap to tick. Live: saved like the app (the screen updates first, and goes back if it can't save). ---------- */
+const refocus = (id) => { const again = document.querySelector(`[data-chore="${CSS.escape(id)}"]`); if (again) again.focus({ preventScroll: true }); };
+document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-chore]'); if (!b) return;
   const c = (data.chores || []).find((x) => x.id === b.dataset.chore); if (!c) return;
-  c.done = !c.done; render();
-  const again = document.querySelector(`[data-chore="${CSS.escape(c.id)}"]`); if (again) again.focus({ preventScroll: true });
+  const want = !c.done;
+  c.done = want; render(); refocus(c.id);
+  if (!conn) return;                                         // sample data: this screen only
+  const item = (data.household || []).find((x) => x.id === c.id); if (!item) return;
+  try {
+    const prev = undo.get(c.id);
+    const saved = await setChoreDone(conn, item, want, ymd(now()), prev);
+    if (want) undo.set(c.id, item); else undo.delete(c.id);
+    data.household = data.household.map((x) => (x.id === saved.id ? saved : x));
+    if (status.kind === 'save') status = { kind: 'live' };
+  } catch (_) {
+    c.done = !want; status = { kind: 'save' };
+  }
+  render(); refocus(c.id);
 });
 
 /* ---------- full screen ---------- */
@@ -163,4 +208,23 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
 applyTheme();
 if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
 render(); syncFs(); tick(); setInterval(tick, 1000);
+if (!params.has('sample')) {
+  // Signed in on this device? (The sign-in is remembered under daymate:auth; reaching Supabase needs the internet.)
+  let signedIn = false; try { signedIn = !!localStorage.getItem('daymate:auth'); } catch (_) { /* private mode */ }
+  let started = false;
+  const start = (c) => {
+    if (started || !c) return; started = true; conn = c;
+    refresh().then(refreshWeather);
+    setInterval(refresh, 60 * 1000);                          // Stage 4 swaps this for live updates
+    setInterval(refreshWeather, 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    window.addEventListener('online', refresh);
+  };
+  const tryConnect = () => (window.__hivoraDisplayConn ? Promise.resolve(window.__hivoraDisplayConn) : connect()).then(start);
+  if (signedIn || window.__hivoraDisplayConn) {
+    data = { ...data, chores: [], upcoming: [], shopping: [], bin: null, weather: null };   // never mix sample items with real ones
+    status = { kind: 'stale' }; render();
+    tryConnect().then(() => { if (!started) { const t = setInterval(() => { if (started) clearInterval(t); else tryConnect(); }, 60 * 1000); window.addEventListener('online', tryConnect); } });
+  } else { render(); }
+}
 window.HivoraDisplay = { get data() { return data; }, render };   // for tests
