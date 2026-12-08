@@ -16,8 +16,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
   <script>/* Day or Night before first paint (js/display.js decides properly a moment later). */
-    (function () { try { var p = new URLSearchParams(location.search).get('theme'), s = localStorage.getItem('daymate:theme');
-      var day = p === 'day' || (p !== 'night' && (s === 'light' || (s !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)));
+    (function () { try { var ids = ['night', 'day', 'gold', 'velvet', 'emerald', 'ocean', 'champagne', 'sage'];
+      var p = new URLSearchParams(location.search).get('theme'), s = localStorage.getItem('daymate:theme'), l = localStorage.getItem('hivora:display-look');
+      if (ids.indexOf(p) >= 0) { document.documentElement.dataset.kd = p; return; }
+      if (ids.indexOf(l) >= 0) { document.documentElement.dataset.kd = l; return; }
+      var day = s === 'light' || (s !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
       document.documentElement.dataset.kd = day ? 'day' : 'night'; } catch (e) {} })();
   </script>
   <link rel="stylesheet" href="display.css">
@@ -31,6 +34,7 @@
       <span class="kd-brand">Hivora</span><span class="kd-place">· <span id="kdPlace">Our kitchen</span></span>
       <span class="kd-spacer"></span>
       <span class="kd-status" id="kdStatus" role="status"></span>
+      <button type="button" class="kd-btn" id="kdLook" data-add="theme" aria-label="Change the display’s theme">Theme</button>
       <button type="button" class="kd-btn" id="kdFull" hidden>Go full screen</button>
     </footer>
   </main>

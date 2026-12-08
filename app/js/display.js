@@ -11,8 +11,8 @@
    ========================================================================== */
 import { mealFocus, MEALS, clockParts, longDate, shortTime, binMessage, resolveTheme, capList, choresSummary, atTime } from './display-logic.js';
 import { fakeData } from './display-fake.js';
-import { connect, loadAll, setChoreDone, loadWeather, addShopping, addEvent, checkVersion, setShoppingGot } from './display-data.js';
-import { ymd, upWhen, isNight } from './display-logic.js';
+import { connect, loadAll, setChoreDone, loadWeather, addShopping, addEvent, checkVersion, setShoppingGot, removeShopping, clearGot } from './display-data.js';
+import { ymd, upWhen, isNight, DISPLAY_THEMES, THEME_IDS } from './display-logic.js';
 import { getToken, forgetToken, showPairing } from './display-pair.js';
 
 const $ = (s) => document.querySelector(s);
@@ -30,6 +30,7 @@ const ICONS = {
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 const icon = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
@@ -43,12 +44,19 @@ let lastOk = null;               // when real data last arrived
 const undo = new Map();          // chore id -> the chore as it was before a tick on this screen (so a second tap can undo it)
 
 /* ---------- look ---------- */
+const LOOK_KEY = 'hivora:display-look';   // the theme chosen on this display (footer › Theme)
+const savedLook = () => { try { const l = localStorage.getItem(LOOK_KEY); return THEME_IDS.includes(l) ? l : 'auto'; } catch (_) { return 'auto'; } };
 function applyTheme() {
   let saved = null; try { saved = localStorage.getItem('daymate:theme'); } catch (_) { /* private mode */ }
   const prefersLight = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches;
-  const theme = resolveTheme(params.get('theme'), saved, prefersLight);
+  const theme = resolveTheme(params.get('theme'), saved, prefersLight, savedLook());
   document.documentElement.dataset.kd = theme;
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = theme === 'day' ? '#eaf1ff' : '#060a2a';
+  const t = DISPLAY_THEMES.find((x) => x.id === theme);
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta && t) meta.content = t.meta || '#0c0e14';
+}
+function setLook(id) {
+  try { if (id === 'auto') localStorage.removeItem(LOOK_KEY); else localStorage.setItem(LOOK_KEY, id); } catch (_) { /* private mode: this visit only */ }
+  window.__kdLook = id; applyTheme();
 }
 
 /* ---------- pieces ---------- */
@@ -100,14 +108,21 @@ function upcomingHtml() {
     : '<p class="kd-empty">Nothing else today.</p>';
   return card('up', 'cal', 'Coming up', body, '', 'event');
 }
-/* The whole shopping list. Tap an item: got it (ticked, moves down) / need it again. The list scrolls if it's long. */
+/* The whole shopping list. Tap an item: got it (ticked, moves down) / need it again. × removes it (asks first).
+   "Clear all" removes everything already got. The list scrolls if it's long. */
+let shopConfirm = '';   // the item id being removed, or 'got' for Clear all
 function shoppingHtml() {
   const items = data.shopping || []; const left = items.filter((i) => !i.got).length;
   const need = items.filter((i) => !i.got), got = items.filter((i) => i.got);
-  const row = (i) => `<li><button type="button" class="kd-item${i.got ? ' is-got' : ''}" data-shop="${esc(i.id)}" aria-pressed="${i.got}" aria-label="${esc(i.name)}: ${i.got ? 'got it. Tap if you need it again' : 'need it. Tap when you’ve got it'}"><span class="kd-box" aria-hidden="true">${i.got ? icon('check', 'ic kd-box__ic') : ''}</span><span class="kd-item__t">${esc(i.name)}</span></button></li>`;
+  const row = (i) => shopConfirm === i.id
+    ? `<li class="kd-ask"><span class="kd-ask__t">Remove ${esc(i.name)}?</span><button type="button" class="kd-ask__yes" data-shop-remove-yes="${esc(i.id)}">Remove</button><button type="button" class="kd-ask__no" data-shop-keep>Keep</button></li>`
+    : `<li class="kd-row"><button type="button" class="kd-item${i.got ? ' is-got' : ''}" data-shop="${esc(i.id)}" aria-pressed="${i.got}" aria-label="${esc(i.name)}: ${i.got ? 'got it. Tap if you need it again' : 'need it. Tap when you’ve got it'}"><span class="kd-box" aria-hidden="true">${i.got ? icon('check', 'ic kd-box__ic') : ''}</span><span class="kd-item__t">${esc(i.name)}</span></button><button type="button" class="kd-x" data-shop-remove="${esc(i.id)}" aria-label="Remove ${esc(i.name)} from the list">${icon('x')}</button></li>`;
+  const gotHead = shopConfirm === 'got'
+    ? `<div class="kd-ask kd-ask--head"><span class="kd-ask__t">Remove all ${got.length} got ${got.length === 1 ? 'item' : 'items'}?</span><button type="button" class="kd-ask__yes" data-shop-clear-yes>Remove</button><button type="button" class="kd-ask__no" data-shop-keep>Keep</button></div>`
+    : `<div class="kd-subrow"><p class="kd-sub">Got (${got.length}) · tap to need again</p><button type="button" class="kd-clear" data-shop-clear>Clear all</button></div>`;
   const body = items.length ? `<div class="kd-scroll" tabindex="-1">
       ${need.length ? `<ul class="kd-list kd-shop">${need.map(row).join('')}</ul>` : '<p class="kd-empty">Nothing to buy. Nice.</p>'}
-      ${got.length ? `<p class="kd-sub">Got (${got.length}) · tap to need again</p><ul class="kd-list kd-shop kd-shop--got">${got.map(row).join('')}</ul>` : ''}
+      ${got.length ? `${gotHead}<ul class="kd-list kd-shop kd-shop--got">${got.map(row).join('')}</ul>` : ''}
     </div>` : '<p class="kd-empty">The list is empty. Tap Add to start it.</p>';
   return card('shop', 'cart', 'Shopping list', body, left ? `${left} to get` : (items.length ? 'All got' : ''), 'shop');
 }
@@ -267,6 +282,25 @@ document.addEventListener('click', async (e) => {
   render();
 });
 
+/* ---------- shopping: remove one (×, then Remove) or clear everything already got ---------- */
+let confirmTimer = 0;
+const askShop = (v) => { shopConfirm = v; clearTimeout(confirmTimer); if (v) confirmTimer = setTimeout(() => { shopConfirm = ''; render(); }, 8000); render(); };
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-shop-remove],[data-shop-remove-yes],[data-shop-clear],[data-shop-clear-yes],[data-shop-keep]'); if (!t) return;
+  if (t.hasAttribute('data-shop-keep')) { askShop(''); return; }
+  if (t.hasAttribute('data-shop-remove')) { askShop(t.dataset.shopRemove); const y = document.querySelector('[data-shop-remove-yes]'); if (y) y.focus(); return; }
+  if (t.hasAttribute('data-shop-clear')) { askShop('got'); const y = document.querySelector('[data-shop-clear-yes]'); if (y) y.focus(); return; }
+  const before = data.shopping || [];
+  let gone;
+  if (t.hasAttribute('data-shop-remove-yes')) gone = before.filter((i) => i.id === t.dataset.shopRemoveYes);
+  else gone = before.filter((i) => i.got);
+  if (!gone.length) { askShop(''); return; }
+  shopConfirm = ''; data.shopping = before.filter((i) => !gone.includes(i)); render();    // the screen first; put back if it can't save
+  if (!conn || status.kind === 'pairing') return;
+  try { if (t.hasAttribute('data-shop-clear-yes')) await clearGot(conn, gone); else await removeShopping(conn, gone[0]); if (status.kind === 'save') status = { kind: 'live' }; refresh(); }
+  catch (_) { data.shopping = before; status = { kind: 'save' }; render(); }
+});
+
 /* ---------- full screen ---------- */
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
 const canFs = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
@@ -329,6 +363,15 @@ const SHOP_QUICK = ['Milk', 'Bread', 'Eggs', 'Butter', 'Bananas', 'Toilet roll']
 const sheet = { kind: '', added: [], msg: '', day: 0, busy: false, opener: null };
 const dayChoices = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(now()); d.setDate(d.getDate() + i); return { i, date: ymd(d), label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) }; });
 function sheetHtml() {
+  if (sheet.kind === 'theme') {
+    const cur = (() => { try { return localStorage.getItem(LOOK_KEY) || window.__kdLook || 'auto'; } catch (_) { return window.__kdLook || 'auto'; } })();
+    return `<h2 id="kdSheetH">Theme for this display</h2>
+      <div class="kd-themes" role="radiogroup" aria-label="Theme">${DISPLAY_THEMES.map((t) => `<button type="button" class="kd-theme" role="radio" aria-checked="${t.id === cur}" data-look="${t.id}">
+        <span class="kd-theme__sw" style="background:${t.bg}" aria-hidden="true"><span class="kd-theme__card" style="background:${t.card}"></span><span class="kd-theme__dot" style="background:${t.accent}"></span></span>
+        <strong>${esc(t.name)}</strong><small>${esc(t.sub)}</small></button>`).join('')}</div>
+      <p class="kd-sheet__msg" role="status">Saved on this display. The night clock still comes on at night.</p>
+      <div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>Done</button></div>`;
+  }
   if (sheet.kind === 'shop') {
     return `<h2 id="kdSheetH">Add to the shopping list</h2>
       <form class="kd-form" data-form="shop"><input class="kd-input" id="kdAddName" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="What do you need?" aria-label="Item"><button class="kd-go" type="submit">Add</button></form>
@@ -349,8 +392,8 @@ function sheetHtml() {
 }
 function openSheet(kind, opener) {
   Object.assign(sheet, { kind, added: [], msg: '', day: 0, busy: false, opener });
-  const host = $('#kdSheet'); host.innerHTML = `<div class="kd-sheet__box" role="dialog" aria-modal="true" aria-labelledby="kdSheetH">${sheetHtml()}</div>`; host.hidden = false;
-  const f = host.querySelector('.kd-input'); if (f) f.focus();
+  const host = $('#kdSheet'); host.innerHTML = `<div class="kd-sheet__box${kind === 'theme' ? ' kd-sheet__box--wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="kdSheetH">${sheetHtml()}</div>`; host.hidden = false;
+  const f = host.querySelector('.kd-input') || host.querySelector('[aria-checked="true"]'); if (f) f.focus();
 }
 function closeSheet() { const host = $('#kdSheet'); host.hidden = true; host.innerHTML = ''; const o = sheet.opener && document.querySelector(`[data-add="${sheet.kind}"]`); sheet.kind = ''; if (o) o.focus(); }
 function sheetMsg(m, err = false) { sheet.msg = m; const el = document.querySelector('.kd-sheet__msg'); if (el) { el.textContent = m; el.classList.toggle('is-err', err); } }
@@ -381,6 +424,8 @@ document.addEventListener('click', (e) => {
   if (!sheet.kind) return;
   if (e.target.closest('[data-sheet-close]') || e.target.id === 'kdSheet') { closeSheet(); return; }
   const q = e.target.closest('[data-quick]'); if (q) { addShopItem(q.dataset.quick); return; }
+  const lk = e.target.closest('[data-look]');
+  if (lk) { setLook(lk.dataset.look); document.querySelectorAll('[data-look]').forEach((b) => b.setAttribute('aria-checked', String(b === lk))); return; }
   const day = e.target.closest('[data-day]');
   if (day) { sheet.day = Number(day.dataset.day); document.querySelectorAll('[data-day]').forEach((b) => { const on = b === day; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); }); }
 });

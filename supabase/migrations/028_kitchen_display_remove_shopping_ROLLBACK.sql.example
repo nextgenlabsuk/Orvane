@@ -1,0 +1,2 @@
+-- Undo migration 028: displays can no longer remove shopping items (nothing else changes; removed items stay removed).
+drop function if exists public.display_remove_shopping(text, uuid, uuid), public.display_clear_got(text);
