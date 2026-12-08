@@ -1,0 +1,24 @@
+// Kitchen Display (0.39.0): pure logic in app/js/display-logic.js
+const L = await import('../app/js/display-logic.js');
+let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
+const at = (h, m = 0) => { const d = new Date(2026, 11, 8, h, m); return d; };
+ok(L.mealFocus(at(7)) === 'breakfast' && L.mealFocus(at(10, 59)) === 'breakfast', 'breakfast in the morning');
+ok(L.mealFocus(at(11)) === 'lunch' && L.mealFocus(at(15, 59)) === 'lunch', 'lunch late morning to 4pm');
+ok(L.mealFocus(at(16)) === 'dinner' && L.mealFocus(at(23)) === 'dinner', 'dinner plan from 4pm');
+ok(JSON.stringify(L.clockParts(at(7, 5))) === '{"hm":"7:05","ampm":"am"}', '7:05 am');
+ok(JSON.stringify(L.clockParts(at(0, 0))) === '{"hm":"12:00","ampm":"am"}', 'midnight is 12:00 am');
+ok(JSON.stringify(L.clockParts(at(12, 30))) === '{"hm":"12:30","ampm":"pm"}', 'half twelve is pm');
+ok(JSON.stringify(L.clockParts(at(17, 18))) === '{"hm":"5:18","ampm":"pm"}', '5:18 pm');
+ok(L.longDate(at(9)) === 'Tuesday 8 December', 'long date');
+ok(L.shortTime('09:15') === '9:15' && L.shortTime('18:30') === '6:30pm' && L.shortTime('12:00') === '12:00pm' && L.shortTime('x') === '', 'short times');
+ok(L.binMessage({ day: 'tomorrow', label: 'Recycling' }, at(9)).title === 'Bin day tomorrow', 'bins tomorrow, morning');
+ok(L.binMessage({ day: 'tomorrow', label: 'Recycling' }, at(17)).title === 'Bins out tonight', 'bins tomorrow, evening → out tonight');
+ok(L.binMessage({ day: 'today' }, at(7)).title === 'Bin day today' && L.binMessage({ day: 'today' }, at(18)) === null, 'bin day today, gone by evening');
+ok(L.binMessage(null, at(9)) === null && L.binMessage({}, at(9)) === null, 'no bin, no card');
+ok(L.resolveTheme('day', 'dark', false) === 'day' && L.resolveTheme('night', 'light', true) === 'night', '?theme wins');
+ok(L.resolveTheme(null, 'light', false) === 'day' && L.resolveTheme(null, 'dark', true) === 'night', 'saved Hivora choice next');
+ok(L.resolveTheme(null, 'auto', true) === 'day' && L.resolveTheme(null, null, false) === 'night', 'then the system setting');
+ok(JSON.stringify(L.capList([1, 2, 3, 4], 3)) === '{"shown":[1,2,3],"more":1}' && L.capList(null, 3).more === 0, 'capList');
+ok(L.choresSummary([{ done: true }, { done: false }]) === '1 left · tap to tick' && L.choresSummary([{ done: true }]) === 'All done!' && L.choresSummary([]) === '', 'chores summary');
+ok(L.atTime('17:30', at(9)).getHours() === 17 && L.atTime('25:00', at(9)).getHours() === 9 && L.atTime('', at(9)).getHours() === 9, 'atTime');
+console.log(`display_logic: ${pass} passed, ${fail} failed`); if (fail) process.exit(1);
