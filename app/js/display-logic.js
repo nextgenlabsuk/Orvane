@@ -2,6 +2,8 @@
    Hivora — Kitchen Display: pure logic (no DOM), so it can be tested in Node.
    Used by js/display.js and tests/display_logic_test.mjs.
    ========================================================================== */
+import { onOrAfter, addDays } from './recur.js';
+import { choreStatus } from './household-logic.js';
 
 /** Which meal gets the big tile: breakfast until 11am, lunch until 4pm, then dinner (the dinner plan shows from 4pm). */
 export function mealFocus(date) {
@@ -59,4 +61,79 @@ export function choresSummary(chores) {
 export function atTime(hhmm, now = new Date()) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ''); if (!m || +m[1] > 23 || +m[2] > 59) return now;
   const d = new Date(now); d.setHours(+m[1], +m[2], 0, 0); return d;
+}
+
+/* ==========================================================================
+   Stage 3: turning the household's real items into what the display shows. Pure (tested in display_logic_test.mjs).
+   Items are in the app's own local shape (mapping.js fromRow), so the display reads them exactly as the app does.
+   ========================================================================== */
+
+const pad2 = (n) => String(n).padStart(2, '0');
+/** 'YYYY-MM-DD' for the device's local day. */
+export const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Today's chores: overdue and due today first, then anything already done today (shown ticked). Chores with no date are
+ *  "any time" and only show when there's room (after the dated ones). Done = finished for today (one-offs: done; repeating:
+ *  ticked today, which has already moved their due date on). */
+export function selectChores(household, today) {
+  const chores = (household || []).filter((i) => i && i.kind === 'chore' && !i.deletedAt);
+  const doneToday = (c) => c.lastDone === today && (c.done || !!c.every);
+  const rows = [];
+  for (const c of chores) {
+    if (doneToday(c)) { rows.push({ c, rank: 3, done: true }); continue; }
+    if (c.done) continue;                                   // finished on an earlier day
+    const st = choreStatus(c, today).state;
+    if (st === 'overdue') rows.push({ c, rank: 0, done: false });
+    else if (st === 'today') rows.push({ c, rank: 1, done: false });
+    else if (st === 'anytime') rows.push({ c, rank: 2, done: false });
+  }
+  rows.sort((a, b) => a.rank - b.rank || (a.rank === 3 ? 0 : String(a.c.due || '').localeCompare(String(b.c.due || ''))) || a.c.title.localeCompare(b.c.title));
+  return rows.map(({ c, done }) => ({ id: c.id, title: c.title, done, overdue: !done && choreStatus(c, today).state === 'overdue', who: '' }));
+}
+
+const BIN_RE = /\b(bins?|wheelie|recycling|rubbish|refuse|food waste|garden waste|brown bin|blue bin|black bin|green bin)\b/i;
+/** The bin card. Comes from a chore (or a reminder) with bins in its title, due today or tomorrow and not done yet. */
+export function findBin(household, reminders, today) {
+  const tomorrow = addDays(today, 1);
+  const cands = [];
+  for (const c of household || []) {
+    if (!c || c.kind !== 'chore' || c.done || !BIN_RE.test(c.title || '')) continue;
+    if (c.every && c.lastDone === today) continue;
+    if (c.due === today) cands.push({ day: 'today', label: c.title });
+    else if (c.due === tomorrow) cands.push({ day: 'tomorrow', label: c.title });
+  }
+  for (const r of reminders || []) {
+    if (!r || r.done || r.kind === 'bill' || !BIN_RE.test(r.title || '')) continue;
+    const d = r.repeat ? onOrAfter(r.date, r.repeat, today) : r.date;
+    if (d === today) cands.push({ day: 'today', label: r.title });
+    else if (d === tomorrow) cands.push({ day: 'tomorrow', label: r.title });
+  }
+  return cands.sort((a, b) => (a.day === b.day ? 0 : a.day === 'today' ? -1 : 1))[0] || null;
+}
+
+/** The next few appointments and reminders (bills are left out: Money stays private, the display is for the whole household).
+ *  Today's timed items that have passed drop off; all-day items show for the whole of their day. Looks ahead 14 days. */
+export function selectUpcoming(reminders, now, max = 3) {
+  const today = ymd(now), hhmm = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`, horizon = addDays(today, 14);
+  const out = [];
+  for (const r of reminders || []) {
+    if (!r || r.kind === 'bill' || !r.date) continue;
+    const d = r.repeat ? onOrAfter(r.date, r.repeat, today) : r.date;
+    if (!d || d < today || d > horizon) continue;
+    if (!r.repeat && r.done) continue;
+    if (d === today && r.time && r.time < hhmm) continue;
+    const days = Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    const day = days === 0 ? '' : days === 1 ? 'Tomorrow' : SHORT_DAYS[new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay()];
+    out.push({ id: r.id, sort: `${d} ${r.time || '00:00'}`, day, time: r.time || '', label: r.title, allDay: !r.time });
+  }
+  return out.sort((a, b) => a.sort.localeCompare(b.sort)).slice(0, max);
+}
+
+/** The shopping list as it is right now: still to get first (in the order they were added), then the ones already got. */
+export function selectShopping(items) {
+  const live = (items || []).filter((i) => i && i.name);
+  const by = (a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  return [...live.filter((i) => !i.checked).sort(by), ...live.filter((i) => i.checked).sort(by)]
+    .map((i) => ({ id: i.id, name: i.quantity ? `${i.name} (${i.quantity})` : i.name, got: !!i.checked }));
 }
