@@ -155,8 +155,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
     reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) take(w); }); });
     setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);   // check hourly
   }).catch(() => {});
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  // Reload only when a newer version takes over from an older one, not when the very first copy installs.
+  let reloaded = false; const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
 }
 
 applyTheme();
