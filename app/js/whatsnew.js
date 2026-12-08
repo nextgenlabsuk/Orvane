@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.38.2', title: 'Tidier sharing', lines: ['Share with a partner is now one small card with a switch. Turning it off asks first, and you can cancel.', 'Fixed the Subscription row in Settings, where the title covered your plan.'] },
   { v: '0.38.1', title: 'Neater Settings', lines: ['Settings rows are smaller and closer together, so more fits on one screen.'] },
   { v: '0.38.0', title: 'Your way around', lines: ['New: pick how you get around. Keep the Orb, or switch to a ☰ Menu in Settings › Navigation.', 'Settings is tidier: grouped like your iPhone’s, one line per setting.'] },
   { v: '0.37.3', title: 'Feedback, your way', lines: ['Send feedback and Report a problem now let you pick Gmail, another email app, or just copy our address.', 'Each email starts with a few quick questions, so you know what to write.'] },

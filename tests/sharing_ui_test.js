@@ -23,9 +23,14 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   });
   const txt = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).innerText || '', sel);
   // Under heavy parallel load the first draw can land before the session is ready: nudge the route once if so.
-  try { await page.waitForSelector('#shareSection .acct', { timeout: 8000 }); }
-  catch (e) { await page.evaluate(() => { window.location.hash = '#/home'; }); await page.waitForTimeout(300); await page.evaluate(() => { window.location.hash = '#/more'; }); await page.waitForSelector('#shareSection .acct', { timeout: 60000 }); }
-  ok('Settings shows the sharing section with an invite and a join option', /Invite someone/.test(await txt('#shareSection')) && /I have a code/.test(await txt('#shareSection')));
+  try { await page.waitForSelector('#shareSection .share', { timeout: 8000 }); }
+  catch (e) { await page.evaluate(() => { window.location.hash = '#/home'; }); await page.waitForTimeout(300); await page.evaluate(() => { window.location.hash = '#/more'; }); await page.waitForSelector('#shareSection .share', { timeout: 60000 }); }
+  ok('Settings shows a sharing switch, off', (await page.getAttribute('#shareSection [role=switch]', 'aria-checked')) === 'false' && !/Invite someone/.test(await txt('#shareSection')));
+  await page.click('#shareSection [data-action=share-open]');
+  ok('switching it on offers an invite and a join option', /Invite someone/.test(await txt('#shareSection')) && /I have a code/.test(await txt('#shareSection')) && (await page.getAttribute('#shareSection [role=switch]', 'aria-checked')) === 'true');
+  await page.click('#shareSection [data-action=share-close]');
+  ok('switching it back off hides them again, no question asked', !/Invite someone/.test(await txt('#shareSection')) && !(await page.isVisible('#m-confirm')));
+  await page.click('#shareSection [data-action=share-open]');
 
   await page.click('#shareSection [data-action=share-invite]');
   await page.waitForSelector('#shareCode');
@@ -39,6 +44,16 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await page.waitForFunction(() => /Sharing with Ben/.test((document.querySelector('#shareSection') || {}).innerText || ''));
   ok('once the partner joins it says who the list is shared with', true);
   ok('the code is no longer shown', !(await page.$('#shareCode')));
+  ok('sharing card is one compact panel with the switch on', (await page.getAttribute('#shareSection [role=switch]', 'aria-checked')) === 'true' && (await page.evaluate(() => document.querySelector('#shareSection .share').getBoundingClientRect().height)) < 140);
+  await page.screenshot({ path: '/tmp/share-on.png' });
+
+  // turning the switch off asks first, and Cancel keeps sharing on
+  await page.click('#shareSection [data-action=share-leave]');
+  await page.waitForSelector('#m-confirm.is-open', { timeout: 3000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: '/tmp/share-confirm.png' });
+  await page.click('#confirmCancel'); await page.waitForTimeout(500);
+  ok('Cancel keeps sharing on', /Sharing with Ben/.test(await txt('#shareSection')) && (await page.getAttribute('#shareSection [role=switch]', 'aria-checked')) === 'true');
 
   // stop sharing asks first
   await page.click('#shareSection [data-action=share-leave]');
@@ -47,11 +62,12 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('stopping asks for confirmation and explains what happens', /copy of the items/.test(dlg), dlg);
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Stop sharing$/.test(x.textContent.trim()) && x.closest('[role=dialog],[role=alertdialog],.confirm,.modal')); b && b.click(); });
   await page.waitForFunction(() => /Invite someone/.test((document.querySelector('#shareSection') || {}).innerText || ''), null, { timeout: 5000 }).catch(() => {});
-  ok('after stopping, the invite option is back', /Invite someone/.test(await txt('#shareSection')));
+  ok('after stopping, the switch is off again', /Share with a partner/.test(await txt('#shareSection')) && (await page.getAttribute('#shareSection [role=switch]', 'aria-checked')) === 'false');
 
   // joining: wrong code message, then a good one
   await page.evaluate(async () => { const be = window.__be; window.__code = (await be.client(window.__UB).rpc('circle_create_invite')).data.code; });
   await page.evaluate(() => { const now = new Date().toISOString(); window.__be.tables.household_info.push({ user_id: window.__UB, id: 'bbbbbbbb-0000-4000-8000-0000000000c1', label: 'Water the plants', value: '{"e":"weekly","u":"2026-12-10"}', category: 'chore', created_at: now, updated_at: now, synced_at: now, deleted_at: null }); });
+  await page.click('#shareSection [data-action=share-open]');
   await page.click('#shareSection [data-action=share-join-open]');
   await page.fill('#shareCodeInput', 'WRONG');
   await page.press('#shareCodeInput', 'Enter');

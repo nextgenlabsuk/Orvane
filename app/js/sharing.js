@@ -20,7 +20,7 @@ export function initSharing(DM) {
   const { Account, UI, confirmDialog } = DM;
   const { $, esc, icon } = DM.helpers;
   let code = '';              // the code just made on this device (the server only ever shows it once)
-  let joining = false, busy = false, message = '';
+  let joining = false, opening = false, busy = false, message = '';   // opening: switch flipped on, choosing invite or join
 
   async function rpc(name, args) {
     const client = session.client;
@@ -39,24 +39,27 @@ export function initSharing(DM) {
     if (!Account.user) { host.innerHTML = ''; return; }
     const c = Account.circle;
     const others = c ? c.members.filter((m) => !m.me) : [];
-    let body;
+    // One compact panel with a switch at the top (0.38.2). On = sharing (or waiting for a partner); turning it off asks first.
+    const swRow = (o) => `<button type="button" class="row sp-switch share__sw" role="switch" aria-checked="${o.on}" data-action="${o.action}"><span class="row__icon row__icon--green">${icon('share')}</span><span class="row__text"><strong>${esc(o.title)}</strong><small>${esc(o.sub)}</small></span><span class="sw${o.on ? ' is-on' : ''}" aria-hidden="true"></span></button>`;
+    const btnRow = (action, ic, title, sub) => `<button type="button" class="row" data-action="${action}"><span class="row__icon">${icon(ic)}</span><span class="row__text"><strong>${title}</strong>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+    let rows;
     if (c && others.length) {
-      body = `<p class="acct__line"><strong>Sharing with ${esc(others[0].name || 'your partner')}</strong><br><small>You share the shopping list and Household chores, key dates and notes. You can both add, tick off and remove things.${c.eventsBills ? ` Calendar events and bills${c.incomeShare ? ' and pay' : ''} are shared one at a time: switch on Share when you add or edit one.` : ''} Money and everything else stay private. A <span class="shared-dot" aria-hidden="true"></span> green dot marks what you share.</small></p>
-        <button type="button" class="row row--danger" data-action="share-leave"><span class="row__icon">${icon('x')}</span><span class="row__text"><strong>Stop sharing</strong><small>You keep your items and get a copy of theirs</small></span></button>`;
+      opening = false;
+      rows = swRow({ on: true, action: 'share-leave', title: `Sharing with ${others[0].name || 'your partner'}`, sub: 'Shopping, household and more' })
+        + `<details class="share__more"><summary>What’s shared?</summary><p>You share the shopping list and Household chores, key dates and notes, and can both add, tick off and remove things.${c.eventsBills ? ` Calendar events and bills${c.incomeShare ? ' and pay' : ''} are shared one at a time: switch on Share when you add or edit one.` : ''} Money and everything else stay private. A <span class="shared-dot" aria-hidden="true"></span> green dot marks what you share.</p></details>`;
     } else if (c) {
-      body = `<p class="acct__line"><strong>Waiting for your partner</strong><br><small>${code ? 'Give them this code. It works once and runs out in 24 hours.' : 'Make a new code to give them. Codes work once and run out in 24 hours.'}</small></p>
-        ${code ? `<p class="share__code" id="shareCode" aria-live="polite">${esc(prettyCode(code))}</p>
-        <button type="button" class="row" data-action="share-copy"><span class="row__icon">${icon('copy')}</span><span class="row__text"><strong>Copy the code</strong><small>Send it to them in a message</small></span></button>` : ''}
-        <button type="button" class="row" data-action="share-invite"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Make a new code</strong><small>The old one stops working</small></span></button>
-        <button type="button" class="row" data-action="share-leave"><span class="row__icon">${icon('x')}</span><span class="row__text"><strong>Cancel</strong><small>Stop waiting for a partner</small></span></button>`;
+      opening = false;
+      rows = swRow({ on: true, action: 'share-leave', title: 'Waiting for your partner', sub: code ? 'Give them this code. It works once, for 24 hours.' : 'Make a code to give them. Codes last 24 hours.' })
+        + (code ? `<p class="share__code" id="shareCode" aria-live="polite">${esc(prettyCode(code))}</p>${btnRow('share-copy', 'copy', 'Copy the code', '')}` : '')
+        + btnRow('share-invite', 'repeat', 'Make a new code', code ? 'The old one stops working' : '');
     } else {
-      body = `<p class="acct__line"><small>Share your shopping list and Household chores, key dates and notes with a partner. Everything already in them is shared when they join. Calendar events and bills can be shared one at a time. You each keep your own account, and Money and everything else stay private.</small></p>
-        <button type="button" class="row" data-action="share-invite"><span class="row__icon">${icon('share')}</span><span class="row__text"><strong>Invite someone</strong><small>Get a one-time code to give them</small></span></button>
-        ${joining ? `<div class="share__join" id="shareJoinForm"><label class="field__label" for="shareCodeInput">Their code</label>
+      rows = swRow({ on: opening, action: opening ? 'share-close' : 'share-open', title: 'Share with a partner', sub: 'Shopping lists, household and more' })
+        + (opening ? btnRow('share-invite', 'share', 'Invite someone', 'Get a one-time code to give them')
+          + (joining ? `<div class="share__join" id="shareJoinForm"><label class="field__label" for="shareCodeInput">Their code</label>
           <div class="share__joinrow"><input class="input" id="shareCodeInput" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="ABCDE-12345" aria-describedby="shareMsg"><button type="button" class="btn btn--primary" data-action="share-join-go">Join</button></div></div>`
-          : `<button type="button" class="row" data-action="share-join-open"><span class="row__icon">${icon('user')}</span><span class="row__text"><strong>I have a code</strong><small>Join someone else’s shared lists</small></span></button>`}`;
+            : btnRow('share-join-open', 'user', 'I have a code', 'Join someone else’s shared lists')) : '');
     }
-    const html = `<h3 class="group-title sp-sec">Share with a partner</h3><div class="acct">${body}<p class="share__msg" id="shareMsg" role="status" aria-live="polite">${esc(message)}</p></div>`;
+    const html = `<h3 class="group-title sp-sec">Share with a partner</h3><div class="rows share">${rows}</div>${message ? `<p class="share__msg" id="shareMsg" role="status" aria-live="polite">${esc(message)}</p>` : '<p class="share__msg" id="shareMsg" role="status" aria-live="polite" hidden></p>'}`;
     if (host.dataset.html === html) return;                    // nothing changed: leave the screen (and anything being typed) alone
     const typed = $('#shareCodeInput'); const keep = typed ? { v: typed.value, focus: document.activeElement === typed } : null;
     host.dataset.html = html; host.innerHTML = html;
@@ -85,13 +88,13 @@ export function initSharing(DM) {
   async function leave() {
     const c = Account.circle; const waiting = c && c.members.length < 2;
     const yes = await confirmDialog(waiting
-      ? { title: 'Cancel sharing?', message: 'The code will stop working.', okLabel: 'Cancel sharing' }
+      ? { title: 'Turn off sharing?', message: 'The code will stop working.', okLabel: 'Turn off' }
       : { title: 'Stop sharing?', message: 'You’ll keep everything you added, and get a copy of the items your partner added. They keep their own items. Events, bills and pay you shared go back to being private to whoever added them. You’ll no longer see each other’s changes.', okLabel: 'Stop sharing' });
-    if (!yes || busy) return;
+    if (!yes || busy) { render(); return; }      // Cancel: the switch stays on
     busy = true;
     const r = await rpc('circle_leave');
     busy = false; code = ''; message = '';
-    if (r.ok) { UI.toast(waiting ? 'Cancelled' : 'You’ve stopped sharing'); await refresh(); }
+    if (r.ok) { opening = false; UI.toast(waiting ? 'Cancelled' : 'You’ve stopped sharing'); await refresh(); }
     else { message = sharingError(r.error); render(); }
   }
   async function copy() {
@@ -103,6 +106,8 @@ export function initSharing(DM) {
   DM.registerActions({
     'share-invite': () => invite(),
     'share-join-open': () => { joining = true; message = ''; render(); const i = $('#shareCodeInput'); if (i) i.focus(); },
+    'share-open': () => { opening = true; message = ''; render(); },
+    'share-close': () => { opening = false; joining = false; message = ''; render(); },
     'share-join-go': () => join(),
     'share-leave': () => leave(),
     'share-copy': () => copy(),
@@ -110,7 +115,7 @@ export function initSharing(DM) {
   // The card lives on the main Settings screen (More). It is redrawn whenever that screen is drawn.
   let lastAsk = 0;
   window.addEventListener('daymate:hub-drawn', () => {
-    joining = false; render();
+    joining = false; opening = false; render();
     if (session.sync && Date.now() - lastAsk > 5000) { lastAsk = Date.now(); session.sync.refreshCircle().then(render, () => {}); }   // at most every 5 s
   });
   DM.onRender(() => { if ($('#shareSection')) render(); });
