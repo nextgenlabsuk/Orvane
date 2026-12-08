@@ -11,7 +11,7 @@
    ========================================================================== */
 import { mealFocus, MEALS, clockParts, longDate, shortTime, binMessage, resolveTheme, capList, choresSummary, atTime } from './display-logic.js';
 import { fakeData } from './display-fake.js';
-import { connect, loadAll, setChoreDone, loadWeather, addShopping, addEvent, checkVersion, setShoppingGot } from './display-data.js';
+import { connect, loadAll, setChoreDone, loadWeather, addShopping, addEvent, checkVersion, setShoppingGot, removeShopping, clearGot } from './display-data.js';
 import { ymd, upWhen, isNight } from './display-logic.js';
 import { getToken, forgetToken, showPairing } from './display-pair.js';
 
@@ -30,6 +30,7 @@ const ICONS = {
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 const icon = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
@@ -100,14 +101,21 @@ function upcomingHtml() {
     : '<p class="kd-empty">Nothing else today.</p>';
   return card('up', 'cal', 'Coming up', body, '', 'event');
 }
-/* The whole shopping list. Tap an item: got it (ticked, moves down) / need it again. The list scrolls if it's long. */
+/* The whole shopping list. Tap an item: got it (ticked, moves down) / need it again. × removes it (asks first).
+   "Clear all" removes everything already got. The list scrolls if it's long. */
+let shopConfirm = '';   // the item id being removed, or 'got' for Clear all
 function shoppingHtml() {
   const items = data.shopping || []; const left = items.filter((i) => !i.got).length;
   const need = items.filter((i) => !i.got), got = items.filter((i) => i.got);
-  const row = (i) => `<li><button type="button" class="kd-item${i.got ? ' is-got' : ''}" data-shop="${esc(i.id)}" aria-pressed="${i.got}" aria-label="${esc(i.name)}: ${i.got ? 'got it. Tap if you need it again' : 'need it. Tap when you’ve got it'}"><span class="kd-box" aria-hidden="true">${i.got ? icon('check', 'ic kd-box__ic') : ''}</span><span class="kd-item__t">${esc(i.name)}</span></button></li>`;
+  const row = (i) => shopConfirm === i.id
+    ? `<li class="kd-ask"><span class="kd-ask__t">Remove ${esc(i.name)}?</span><button type="button" class="kd-ask__yes" data-shop-remove-yes="${esc(i.id)}">Remove</button><button type="button" class="kd-ask__no" data-shop-keep>Keep</button></li>`
+    : `<li class="kd-row"><button type="button" class="kd-item${i.got ? ' is-got' : ''}" data-shop="${esc(i.id)}" aria-pressed="${i.got}" aria-label="${esc(i.name)}: ${i.got ? 'got it. Tap if you need it again' : 'need it. Tap when you’ve got it'}"><span class="kd-box" aria-hidden="true">${i.got ? icon('check', 'ic kd-box__ic') : ''}</span><span class="kd-item__t">${esc(i.name)}</span></button><button type="button" class="kd-x" data-shop-remove="${esc(i.id)}" aria-label="Remove ${esc(i.name)} from the list">${icon('x')}</button></li>`;
+  const gotHead = shopConfirm === 'got'
+    ? `<div class="kd-ask kd-ask--head"><span class="kd-ask__t">Remove all ${got.length} got ${got.length === 1 ? 'item' : 'items'}?</span><button type="button" class="kd-ask__yes" data-shop-clear-yes>Remove</button><button type="button" class="kd-ask__no" data-shop-keep>Keep</button></div>`
+    : `<div class="kd-subrow"><p class="kd-sub">Got (${got.length}) · tap to need again</p><button type="button" class="kd-clear" data-shop-clear>Clear all</button></div>`;
   const body = items.length ? `<div class="kd-scroll" tabindex="-1">
       ${need.length ? `<ul class="kd-list kd-shop">${need.map(row).join('')}</ul>` : '<p class="kd-empty">Nothing to buy. Nice.</p>'}
-      ${got.length ? `<p class="kd-sub">Got (${got.length}) · tap to need again</p><ul class="kd-list kd-shop kd-shop--got">${got.map(row).join('')}</ul>` : ''}
+      ${got.length ? `${gotHead}<ul class="kd-list kd-shop kd-shop--got">${got.map(row).join('')}</ul>` : ''}
     </div>` : '<p class="kd-empty">The list is empty. Tap Add to start it.</p>';
   return card('shop', 'cart', 'Shopping list', body, left ? `${left} to get` : (items.length ? 'All got' : ''), 'shop');
 }
@@ -265,6 +273,25 @@ document.addEventListener('click', async (e) => {
   try { await setShoppingGot(conn, it, want); if (status.kind === 'save') status = { kind: 'live' }; }
   catch (_) { it.got = !want; status = { kind: 'save' }; }
   render();
+});
+
+/* ---------- shopping: remove one (×, then Remove) or clear everything already got ---------- */
+let confirmTimer = 0;
+const askShop = (v) => { shopConfirm = v; clearTimeout(confirmTimer); if (v) confirmTimer = setTimeout(() => { shopConfirm = ''; render(); }, 8000); render(); };
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-shop-remove],[data-shop-remove-yes],[data-shop-clear],[data-shop-clear-yes],[data-shop-keep]'); if (!t) return;
+  if (t.hasAttribute('data-shop-keep')) { askShop(''); return; }
+  if (t.hasAttribute('data-shop-remove')) { askShop(t.dataset.shopRemove); const y = document.querySelector('[data-shop-remove-yes]'); if (y) y.focus(); return; }
+  if (t.hasAttribute('data-shop-clear')) { askShop('got'); const y = document.querySelector('[data-shop-clear-yes]'); if (y) y.focus(); return; }
+  const before = data.shopping || [];
+  let gone;
+  if (t.hasAttribute('data-shop-remove-yes')) gone = before.filter((i) => i.id === t.dataset.shopRemoveYes);
+  else gone = before.filter((i) => i.got);
+  if (!gone.length) { askShop(''); return; }
+  shopConfirm = ''; data.shopping = before.filter((i) => !gone.includes(i)); render();    // the screen first; put back if it can't save
+  if (!conn || status.kind === 'pairing') return;
+  try { if (t.hasAttribute('data-shop-clear-yes')) await clearGot(conn, gone); else await removeShopping(conn, gone[0]); if (status.kind === 'save') status = { kind: 'live' }; refresh(); }
+  catch (_) { data.shopping = before; status = { kind: 'save' }; render(); }
 });
 
 /* ---------- full screen ---------- */

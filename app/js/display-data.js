@@ -129,6 +129,29 @@ export async function setShoppingGot(conn, item, got) {
   if (!data || !data.length) throw new Error('not-saved');
 }
 
+/** Remove a shopping item (like removing it in the app: marked deleted, so phones drop it on their next sync). */
+export async function removeShopping(conn, item) {
+  if (conn.kind === 'token') {
+    const r = await rpc('display_remove_shopping', { p_token: conn.token, p_owner: item.ownerId, p_id: item.id });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'not-saved');
+    return;
+  }
+  const { client, user } = conn; const t = new Date().toISOString();
+  const { data, error } = await client.from('shopping_items').update({ deleted_at: t, updated_at: t }).eq('user_id', item.ownerId || user.id).eq('id', item.id).select('id');
+  if (error) throw error;
+  if (!data || !data.length) throw new Error('not-saved');
+}
+
+/** Remove everything already ticked as got. */
+export async function clearGot(conn, items) {
+  if (conn.kind === 'token') {
+    const r = await rpc('display_clear_got', { p_token: conn.token });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'not-saved');
+    return;
+  }
+  for (const it of items.filter((i) => i.got)) await removeShopping(conn, it);
+}
+
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 const tidy = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
 

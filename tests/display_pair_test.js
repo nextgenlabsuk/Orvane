@@ -45,6 +45,15 @@ function fn(name, a) {
       const it = db.shopping.find((x) => x.user_id === a.p_owner && x.id === a.p_id); if (!it) return { ok: false, error: 'not_found' };
       it.checked = a.p_checked; db.ver++; return { ok: true };
     }
+    case 'display_remove_shopping': {
+      if (!dev) return { ok: false, error: 'not_paired' };
+      const i = db.shopping.findIndex((x) => x.user_id === a.p_owner && x.id === a.p_id); if (i < 0) return { ok: false, error: 'not_found' };
+      db.shopping.splice(i, 1); db.ver++; return { ok: true };
+    }
+    case 'display_clear_got': {
+      if (!dev) return { ok: false, error: 'not_paired' };
+      const n = db.shopping.filter((x) => x.checked).length; db.shopping = db.shopping.filter((x) => !x.checked); db.ver++; return { ok: true, removed: n };
+    }
     case 'display_data':
       if (!dev) return { ok: false, error: 'not_paired' };
       if (!db.premium) return { ok: false, error: 'not_premium', device: { id: 'd1', name: dev.name, night_start: 1320, night_end: 360 } };
@@ -106,6 +115,22 @@ const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth 
   await page.click('[data-shop="s9"]'); await page.waitForTimeout(400);
   sh = db.calls.filter((c) => c.name === 'display_set_shopping').pop();
   ok('tap partner’s Bananas → needed again, saved on their row', sh && sh.a.p_owner === 'u2' && sh.a.p_id === 's9' && sh.a.p_checked === false);
+  // remove one item: ×, then Remove (Keep cancels)
+  await page.click('[data-shop-remove="s1"]');
+  ok('× asks first: "Remove Milk?" with Remove / Keep', /Remove Milk\?/.test(await page.innerText('.kd-card--shop')) && !db.calls.some((c) => c.name === 'display_remove_shopping'));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/remove-ask.png` });
+  await page.click('[data-shop-keep]'); await page.waitForTimeout(150);
+  ok('Keep: nothing removed', !!(await page.$('[data-shop="s1"]')) && !db.calls.some((c) => c.name === 'display_remove_shopping'));
+  db.shopping.push({ user_id: 'u2', id: 's8', name: 'Bin bags', quantity: '', checked: false, circle_id: 'c1', created_at: '2026-01-01T00:00:03Z', updated_at: '2026-01-01T00:00:00Z' }); db.ver++;
+  await page.waitForSelector('[data-shop="s8"]', { timeout: 4000 }).catch(() => {});
+  await page.click('[data-shop-remove="s8"]'); await page.click('[data-shop-remove-yes="s8"]'); await page.waitForTimeout(400);
+  let rm = db.calls.filter((c) => c.name === 'display_remove_shopping').pop();
+  ok('Remove: the partner’s shared item is removed from their row and from the screen', rm && rm.a.p_owner === 'u2' && rm.a.p_id === 's8' && !(await page.$('[data-shop="s8"]')) && !db.shopping.some((x) => x.id === 's8'));
+  // clear everything already got (Milk was ticked as got above)
+  await page.click('[data-shop-clear]');
+  ok('Clear all asks first, with the count', /Remove all 1 got item\?/.test(await page.innerText('.kd-card--shop')));
+  await page.click('[data-shop-clear-yes]'); await page.waitForTimeout(400);
+  ok('…Remove: every got item gone, the rest kept', db.calls.some((c) => c.name === 'display_clear_got') && !(await page.$('.kd-shop--got')) && !db.shopping.some((x) => x.checked) && db.shopping.some((x) => x.id === 's9'));
   // a change on a phone shows up within seconds
   db.shopping.push({ user_id: 'u1', id: 's7', name: 'Yoghurt', quantity: '', checked: false, created_at: '2026-01-02T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' }); db.ver++;
   await page.waitForFunction(() => /Yoghurt/.test(document.querySelector('.kd-card--shop').innerText), null, { timeout: 4000 }).catch(() => {});
