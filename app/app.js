@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.45.0',
+    version: '0.46.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -1603,7 +1603,7 @@
     renderChrome();
     renderRoute();
     if (ui.route !== 'home') { renderOverview(); }     // keeps the shopping badge etc. correct
-    if (Modal.isOpen('m-shopping')) renderShopping();
+    if (Modal.isOpen('m-shopping') || shopOnPage()) renderShopping();
     runHooks(hooks.render);
   }
 
@@ -1786,7 +1786,11 @@
       </li>`;
   }
 
+  /* The list's controls (#shopPanel) sit in Household › Shopping when that tab is showing, and in the sheet everywhere else. */
+  const shopOnPage = () => { const p = $('#shopPanel'); return !!p && ui.route === 'household' && !!p.closest('#view-household'); };
+  function shopPanelHome() { const p = $('#shopPanel'), home = $('#m-shopping .sheet__scroll'); if (p && home && p.parentNode !== home) home.appendChild(p); }
   function openShopping() {
+    shopPanelHome();
     renderShopping();
     Modal.open('m-shopping', { focus: '#shoppingInput' });
   }
@@ -2252,6 +2256,7 @@
       setPremiumRenderer(fn) { premiumRenderer = fn; },
       setMoreRenderer(fn) { moreRenderer = fn; },
       setShoppingUI(o) { shopUI = o; },
+      shopPanelHome, shopOnPage,
       moreInfo,
       registerRoute(name, cfg) { extraRoutes[name] = cfg; if (ui.route === name) renderAll(); },
       registerActions(map) { Object.assign(actions, map); },

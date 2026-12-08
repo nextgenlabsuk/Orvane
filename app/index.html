@@ -789,11 +789,13 @@
       </div>
       <div class="sheet__form">
         <div class="sheet__scroll">
+          <div id="shopPanel" class="shop-panel">
           <form class="quickadd" id="shoppingForm" autocomplete="off" novalidate>
             <input id="shoppingInput" class="quickadd__input" type="text" maxlength="80" placeholder="Add an item…" enterkeyhint="done" aria-label="Add a shopping item">
             <button type="submit" class="quickadd__btn" aria-label="Add item"><svg class="icon"><use href="#i-plus"/></svg></button>
           </form>
           <ul class="shop" id="shoppingList"></ul>
+          </div>
         </div>
         <div class="sheet__actions">
           <button type="button" class="btn btn--ghost" id="shoppingClear" data-action="clear-shopping" hidden>Clear ticked items</button>

@@ -22,7 +22,7 @@ const URLW = 'https://www.example.com/a/really/long/path/' + 'segment-'.repeat(2
     await page.goto(base); await page.waitForFunction(() => window.DAYMATE); await page.fill('#welcomeName', 'Alex'); await page.click('#welcomeForm button[type=submit]'); await wait(page, 600);
     // ---- Household notes
     await page.evaluate(([S, L, P, U]) => { const St = DAYMATE.Store; [['Short', S], ['Long', L], ['Paragraphs', P], ['Url', U]].forEach(([t, x]) => St.add('household', { kind: 'note', title: t, text: x })); }, [SHORT, LONG, PARAS, URLW]);
-    await page.evaluate(() => { location.hash = '#/household'; }); await wait(page, 600);
+    await page.evaluate(() => { location.hash = '#/household/notes'; }); await wait(page, 600);
     const hh = await page.evaluate(() => [...document.querySelectorAll('.hh-note')].map((li) => { const s = li.querySelector('.hh-note__btn span'); const r = li.getBoundingClientRect(); const lr = li.parentElement.getBoundingClientRect();
       return { title: li.querySelector('strong').textContent, text: s ? s.textContent : '', clipped: s ? s.scrollHeight > s.clientHeight + 1 : false, wide: s ? s.scrollWidth > s.clientWidth + 1 : false, inside: r.right <= lr.right + 1 && r.left >= lr.left - 1, ws: s ? getComputedStyle(s).whiteSpace : '', lines: s ? Math.round(s.clientHeight / parseFloat(getComputedStyle(s).lineHeight)) : 0 }; }));
     const by = (t) => hh.find((x) => x.title === t) || {};

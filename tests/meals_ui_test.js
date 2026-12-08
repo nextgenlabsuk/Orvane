@@ -12,6 +12,7 @@ const UA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', UB = 'bbbbbbbb-bbbb-4bbb-8bbb
 
 async function open(browser, base, plan = 'premium') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage(); const errors = [];
+  await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication/, (r) => r.abort());
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE); await page.addScriptTag({ path: path.join(__dirname, 'fake_supabase.js') });
@@ -23,7 +24,7 @@ async function open(browser, base, plan = 'premium') {
     session.sync = createSync({ client: session.client, user: { id: UA }, DM }); await session.sync.sync(); window.__sync = session.sync;
     Store.setSettings({ onboarded: true, name: 'Amy' }); DM.Modal.close('m-welcome');
     Store.add('shopping', { name: 'Milk', quantity: '', category: 'dairy', checked: false });
-    window.location.hash = '#/home'; await new Promise((r) => setTimeout(r, 50)); window.location.hash = '#/household';
+    window.location.hash = '#/home'; await new Promise((r) => setTimeout(r, 50)); window.location.hash = '#/household/meals';
   }, { plan, UA, UB });
   await page.waitForSelector('#hhMeals .meal-card', { timeout: 8000 }).catch(() => {});
   return { ctx, page, errors };
@@ -98,7 +99,10 @@ const state = (page) => page.evaluate(() => ({ meals: window.DAYMATE.Store.state
 
   { // Free plan: plan meals, but ingredients and the shopping button are Premium
     const { ctx, page, errors } = await open(browser, base, 'free');
-    ok('Free: no "Shop for this week" button (Household’s one Premium card mentions it instead)', !(await page.$('#hhMeals .meal-shop')) && /Meals that fill your shopping list/.test(await txt(page, '#view-household .feature--premium')));
+    const noShop = !(await page.$('#hhMeals .meal-shop'));
+    await page.click('#view-household .hh-tab[data-tab="overview"]'); await page.waitForSelector('#view-household .feature--premium');
+    ok('Free: no "Shop for this week" button (Household’s one Premium card, on Overview, mentions it instead)', noShop && /Meals that fill your shopping list/.test(await txt(page, '#view-household .feature--premium')));
+    await page.click('#view-household .hh-tab[data-tab="meals"]'); await page.waitForSelector('#hhMeals .meal-row');
     await page.click('#hhMeals [data-action="meal-add"][data-slot="breakfast"]');
     ok('Free: the sheet offers Premium for ingredients instead of the box', !(await page.$('#mealIngr')) && /Premium/.test(await txt(page, '#mealIngrBox')));
     await page.fill('#mealTitle', 'Porridge'); await page.click('#mealSave'); await page.waitForTimeout(200);

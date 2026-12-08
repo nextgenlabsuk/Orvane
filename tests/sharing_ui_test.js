@@ -77,7 +77,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await page.press('#shareCodeInput', 'Enter');
   await page.waitForFunction(() => /Sharing with Ben/.test((document.querySelector('#shareSection') || {}).innerText || ''));
   ok('a good code joins and shows the partner', true);
-  await page.evaluate(async () => { const { session } = await import('./js/session.js'); await session.sync.sync(); window.location.hash = '#/household'; });
+  await page.evaluate(async () => { const { session } = await import('./js/session.js'); await session.sync.sync(); window.location.hash = '#/household/chores'; });
   await page.waitForFunction(() => /Water the plants/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
   ok('the partner\u2019s household chore shows up on the Household screen', /Water the plants/.test(await page.evaluate(() => document.body.innerText)));
   // five wrong tries locks the form message

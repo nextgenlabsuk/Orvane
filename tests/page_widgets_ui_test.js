@@ -46,7 +46,7 @@ const pick = async (p, key, id) => { const sel = `${H(key)} [data-wid="${id}"] .
   /* ============ Every page gets grouped into widgets, with no visible change by default ============ */
   {
     const { ctx, page, errors } = await boot(browser, base);
-    for (const [hash, key, expect] of [['#/planner', 'planner', ['head', 'day']], ['#/wellbeing', 'wellbeing', ['today']], ['#/household', 'household', ['chores', 'dates', 'notes']], ['#/money', 'money-overview', ['left']]]) {
+    for (const [hash, key, expect] of [['#/planner', 'planner', ['head', 'day']], ['#/wellbeing', 'wellbeing', ['today']], ['#/household', 'household', ['overview', 'tonight', 'dates', 'display']], ['#/money', 'money-overview', ['left']]]) {
       await go(page, hash);
       const ids = await order(page, key);
       ok(`${key}: page blocks are grouped into widgets (${ids.join(', ')})`, expect.every((x) => ids.includes(x)), ids.join());
@@ -94,21 +94,21 @@ const pick = async (p, key, id) => { const sel = `${H(key)} [data-wid="${id}"] .
     const before = await order(page, 'household');
     await enter(page, 'household');
     ok('household: keyboard opens editing (Customise button)', await editing(page));
-    await pick(page, 'household', 'notes');
-    ok('household: clicking a block selects it and opens its menu', (await selectedId(page, 'household')) === 'notes' && await menuOpen(page));
+    await pick(page, 'household', 'tonight');
+    ok('household: clicking a block selects it and opens its menu', (await selectedId(page, 'household')) === 'tonight' && await menuOpen(page));
     await page.click('#hwMenu [data-action="hw-menu-resize"]'); await page.click('#hwMenu [data-action="hw-setsize"][data-size="m"]'); await wait(page, 300);
-    const w = await page.evaluate((s) => { const h = document.querySelector(s); return [h.querySelector('[data-wid="notes"]').getBoundingClientRect().width, h.getBoundingClientRect().width]; }, H('household'));
+    const w = await page.evaluate((s) => { const h = document.querySelector(s); return [h.querySelector('[data-wid="tonight"]').getBoundingClientRect().width, h.getBoundingClientRect().width]; }, H('household'));
     ok('household: resizing to Medium makes the block about half width on desktop', w[0] < w[1] * 0.6 && w[0] > w[1] * 0.4, w.join());
-    await pick(page, 'household', 'notes');
+    await pick(page, 'household', 'tonight');
     await page.click('#hwMenu [data-action="hw-menu-move"]'); await page.click('#hwMenu [data-action="hw-up"]'); await wait(page, 300);
     const moved = await order(page, 'household');
-    ok('household: Move up moves the block', moved.indexOf('notes') === before.indexOf('notes') - 1, moved.join());
+    ok('household: Move up moves the block', moved.indexOf('tonight') === before.indexOf('tonight') - 1, moved.join());
     await pick(page, 'household', 'dates'); await page.click('#hwMenu [data-action="hw-hide"]'); await wait(page, 300);
     ok('household: Hide removes the block from the page', !(await order(page, 'household')).includes('dates'));
     ok('household: no overlaps while editing', (await overlaps(page, 'household')) === 0);
     await page.click('#hwBar [data-action="hw-save"]'); await wait(page, 500);
     const saved = (await P(page)).pages || {};
-    ok('household: Done saves the layout under personalisation.pages', saved.household && saved.household.sizes.notes === 'm' && saved.household.hidden.includes('dates'), JSON.stringify(saved));
+    ok('household: Done saves the layout under personalisation.pages', saved.household && saved.household.sizes.tonight === 'm' && saved.household.hidden.includes('dates'), JSON.stringify(saved));
     ok('household: the Home layout is untouched', !(await P(page)).layout);
     // other page unchanged
     await go(page, '#/wellbeing');
