@@ -1,4 +1,4 @@
-# Orvane
+# Hivora
 
 **Your Life, Better Organised.** — Less forgetting. Less stress. More time for life.
 
@@ -9,7 +9,7 @@ Part 2: a mobile-first, installable web app built with plain HTML, CSS and JavaS
 Service workers need `http://localhost` (not `file://`), so serve the folder:
 
 ```bash
-cd daymate
+cd orvane   # the repository folder
 python3 -m http.server 8080
 # open http://localhost:8080
 ```
@@ -37,7 +37,7 @@ app/                The installed app (start_url and scope are /app/)
   index.html          App shell, log-in gate, sheets and markup
   styles.css          Design system and layout
   app.js              Core: Config · Utils · Store · Entitlements · UI · Renderers · Flows · Router
-  js/                 ES modules (plug in through window.Orvane)
+  js/                 ES modules (plug in through window.Hivora)
     config.js           Public settings (Supabase URL + anon key, VAPID key, requireLogin)
     supabase.js · auth.js · sync.js · migration.js · mapping.js · schedule.js
     notifications.js · push.js · memory.js · billing.js · ads.js · assistant.js …

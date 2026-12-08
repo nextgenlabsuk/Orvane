@@ -1,4 +1,4 @@
-// Orvane — RevenueCat ⇄ entitlements.
+// Hivora — RevenueCat ⇄ entitlements.
 //   POST  (RevenueCat webhook)  header `Authorization: <REVENUECAT_WEBHOOK_AUTH>`  body {event:{…}}
 //   POST  (the app)             user's own JWT                                      body {action:"refresh"}
 // Secrets: REVENUECAT_WEBHOOK_AUTH, REVENUECAT_SECRET_API_KEY, optional REVENUECAT_ENTITLEMENT_ID (default "premium"),

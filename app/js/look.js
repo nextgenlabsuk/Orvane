@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Personalisation (themes, accent colour, backgrounds)
+   Hivora — Personalisation (themes, accent colour, backgrounds)
    The look lives in Store.state.settings.personalisation (so it syncs with the account like the other settings and works signed
    out) and is mirrored to localStorage so the page can be painted in the right colours before any script runs (see index.html).
    Colours are CSS custom properties set on <html>; nothing here touches the Liquid Glass structure, it only changes tokens.
@@ -107,7 +107,7 @@ export function initLook(DM) {
     'look-bg': (el) => { if (BACKGROUNDS[el.dataset.id]) commit({ bg: el.dataset.id }); },
     'look-photo': () => { const i = document.getElementById('lookPhotoInput'); if (i) i.click(); },
     'look-photo-remove': () => { clearPhoto(); commit({ bg: 'default' }); DM.UI.toast('Photo removed'); },
-    'look-reset-theme': () => { commit({ palette: 'default', accent: '', bg: 'default' }); DM.UI.toast('Back to the Orvane theme'); },
+    'look-reset-theme': () => { commit({ palette: 'default', accent: '', bg: 'default' }); DM.UI.toast('Back to the Hivora theme'); },
   });
   sync();
 }
@@ -142,7 +142,7 @@ export function lookSettingsHtml(DM) {
     <div class="swatches" role="group" aria-label="Accent colour">${sw}
       <label class="swatch swatch--pick${acc && !ACCENT_SWATCHES.includes(acc) ? ' is-on' : ''}" style="--sw:${esc(acc || colour)}"><span class="sr-only">Pick any colour</span><input type="color" id="lookAccent" value="${esc(acc || colour)}"></label></div>
     <div class="rows">${acc ? `<button type="button" class="row" data-action="look-accent-reset"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Use the theme’s colour</strong><small>Remove your custom accent</small></span></button>` : ''}</div>
-    <p class="field__hint">Buttons, highlights and links use this colour. Orvane adjusts the shade a little where needed so text stays easy to read.</p>
+    <p class="field__hint">Buttons, highlights and links use this colour. Hivora adjusts the shade a little where needed so text stays easy to read.</p>
     <h3 class="group-title">Background</h3>
     <ul class="bgopts" aria-label="Backgrounds">${bgs}</ul>
     <div class="rows"><button type="button" class="row" data-action="look-photo"><span class="row__icon">${icon('image')}</span><span class="row__text"><strong>${readPhoto() ? 'Choose a different photo' : 'Use your own photo'}</strong><small>Stays on this phone only</small></span></button>${readPhoto() ? `<button type="button" class="row" data-action="look-photo-remove"><span class="row__icon">${icon('trash')}</span><span class="row__text"><strong>Remove my photo</strong></span></button>` : ''}</div>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Planner (Day · Week · Month)
+   Hivora — Planner (Day · Week · Month)
 
    One screen over the SAME tasks and reminders as Home — no second data
    store. Appointments and important dates are reminders of type "event".
@@ -374,6 +374,6 @@ export function initPlanner(DM) {
     if (DM.helpers.isValidDate(i.value)) { ui.selected = i.value; redraw(); }
   });
 
-  try { rollEvents(); } catch (err) { console.warn('[DAYMATE] roll-forward failed:', err); }
+  try { rollEvents(); } catch (err) { console.warn('[Hivora] roll-forward failed:', err); }
   window.__daymatePlanner = { spawnNext, itemsOn };   // used by the tests
 }

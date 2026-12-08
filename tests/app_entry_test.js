@@ -88,7 +88,7 @@ const FAKE_PROMPT = () => { window.__prompted = 0; setTimeout(() => { const e = 
   { const { ctx, page } = await open(browser, base + '?install=1', { standalone: true });
     ok('already installed: ?install=1 does nothing', !(await page.isVisible('#m-install'))); await ctx.close(); }
   { const { ctx, page } = await open(browser, base + '?install=1', { extra: FAKE_PROMPT, signedIn: true }); await settleWelcome(page);
-    ok('Chrome with an install prompt available: the steps offer "Install Orvane now"', await page.isVisible('#m-install') && await page.isVisible('#installBody [data-action=install-app]'));
+    ok('Chrome with an install prompt available: the steps offer "Install Hivora now"', await page.isVisible('#m-install') && await page.isVisible('#installBody [data-action=install-app]'));
     await page.click('#installBody [data-action=install-app]'); await page.waitForTimeout(300);
     ok('…and it calls the browser install prompt', (await page.evaluate(() => window.__prompted)) === 1); await ctx.close(); }
   { const { ctx, page } = await open(browser, base + '?install=1', { signedIn: true, ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36' }); await settleWelcome(page);
@@ -109,7 +109,7 @@ const FAKE_PROMPT = () => { window.__prompted = 0; setTimeout(() => { const e = 
     await go(page, 'home', 'planner', 'wellbeing', 'household'); ok('and it does not come back', !(await nudge(page)));
     await page.reload(); await page.waitForFunction(() => window.DAYMATE); await page.waitForTimeout(1200); await go(page, 'planner', 'household', 'wellbeing');
     ok('…not even after a reload', !(await nudge(page)));
-    ok('Settings still offers Install Orvane', await (async () => { await go(page, 'more'); return !!(await page.$('[data-action=install-app]')); })());
+    ok('Settings still offers Install Hivora', await (async () => { await go(page, 'more'); return !!(await page.$('[data-action=install-app]')); })());
     await ctx.close(); }
   { const { ctx, page } = await open(browser, base, { signedIn: true, extra: FAKE_PROMPT });
     await welcome(page);
@@ -118,7 +118,7 @@ const FAKE_PROMPT = () => { window.__prompted = 0; setTimeout(() => { const e = 
     ok('tapping Install on the prompt runs the browser install and removes the prompt for good', (await page.evaluate(() => window.__prompted)) === 1 && !(await nudge(page)) && !!(await page.evaluate(() => localStorage.getItem('daymate:installNudge')))); await ctx.close(); }
   { const { ctx, page } = await open(browser, base, { signedIn: true, standalone: true, extra: FAKE_PROMPT });
     await welcome(page);
-    await go(page, 'planner', 'household', 'wellbeing'); ok('hidden when Orvane is already installed (running as an installed app)', !(await nudge(page))); await ctx.close(); }
+    await go(page, 'planner', 'household', 'wellbeing'); ok('hidden when Hivora is already installed (running as an installed app)', !(await nudge(page))); await ctx.close(); }
   { const { ctx, page } = await open(browser, base, { signedIn: true });
     await welcome(page);
     await go(page, 'planner', 'household', 'wellbeing'); ok('not shown where the browser cannot install it (desktop Firefox / Safari)', !(await nudge(page))); await ctx.close(); }

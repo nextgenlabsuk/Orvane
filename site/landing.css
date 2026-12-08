@@ -1,4 +1,4 @@
-/* Orvane public landing page. Plain CSS, no build step. Follows the visitor's light / dark setting. */
+/* Hivora public landing page. Plain CSS, no build step. Follows the visitor's light / dark setting. */
 :root {
   --bg: #f5f7fb; --bg2: #eaeff8; --card: rgba(255, 255, 255, 0.72); --line: rgba(11, 21, 56, 0.1);
   --ink: #0b1538; --muted: #4a5578; --blue: #2f6bff; --violet: #6a5cff; --cyan: #25b4ff;

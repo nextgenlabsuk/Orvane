@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — cloud sync (local-first)
+   Hivora — cloud sync (local-first)
 
    The app always reads and writes its local cache; this module mirrors changes
    to Supabase while signed in.
@@ -248,7 +248,7 @@ export function createSync({ client, user, DM }) {
       const one = await run([r]);
       if (!one.error) ok.push(r.id);
       else if (!isPermanentError(one.error)) throw one.error;
-      else { failed.push({ id: r.id, message: one.error.message }); console.warn('[DAYMATE] Record rejected by server:', tbl, r.id, one.error.message); }
+      else { failed.push({ id: r.id, message: one.error.message }); console.warn('[Hivora] Record rejected by server:', tbl, r.id, one.error.message); }
     }
     return { ok, failed };
   }
@@ -284,7 +284,7 @@ export function createSync({ client, user, DM }) {
         for (const it of all.filter((x) => isForeign(x, user.id))) {
           const { error } = await client.from(tbl).update(foreignPatch(col, it)).eq('user_id', it.ownerId).eq('id', it.id);
           if (error && isNetworkError(error)) throw error;
-          if (error) console.warn('[DAYMATE] Shared item not updated:', error.message);
+          if (error) console.warn('[Hivora] Shared item not updated:', error.message);
           mark(col, [it.id]);
         }
       }
@@ -322,7 +322,7 @@ export function createSync({ client, user, DM }) {
           if (PRIVATE_TEXT_COLS.has(tbl)) { patch.content = '·'; patch.title = ''; }   // don't leave deleted memories readable
           ({ error } = await client.from(tbl).update(patch).in('id', ids));
         }
-        if (error) { if (isNetworkError(error)) throw error; console.warn('[DAYMATE] Delete not applied:', tbl, error.message); }
+        if (error) { if (isNetworkError(error)) throw error; console.warn('[Hivora] Delete not applied:', tbl, error.message); }
       }
     }
     done.tombstones = st.sync.tombstones.slice();
@@ -361,7 +361,7 @@ export function createSync({ client, user, DM }) {
       return true;
     } catch (err) {
       const offline = isNetworkError(err);
-      console.warn('[DAYMATE] Sync failed:', err && err.message);
+      console.warn('[Hivora] Sync failed:', err && err.message);
       setState(offline ? 'offline' : 'error', offline ? '' : String(err && err.message || err));
       if (!stopped) {                    // retry with backoff: 15 s → 5 min
         retryMs = Math.min(retryMs ? retryMs * 2 : 15000, 300000);

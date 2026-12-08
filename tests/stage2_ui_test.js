@@ -32,7 +32,7 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
   { const { ctx, page, errors } = await boot(browser, base, { width: 390, height: 844 });
     ok('first run: getting-started card shown', await vis(page, '#gettingStarted'));
     const steps = await page.$$eval('#gettingStarted .gs__step strong', (n) => n.map((x) => x.textContent));
-    ok('first run: exactly three actions (task, reminder, Orvane AI)', steps.join('|') === 'Add a task|Create a reminder|Try Orvane AI', steps.join('|'));
+    ok('first run: exactly three actions (task, reminder, Hivora AI)', steps.join('|') === 'Add a task|Create a reminder|Try Hivora AI', steps.join('|'));
     ok('first run: empty statistics / widgets / duplicate Quick Actions hidden', !(await vis(page, '.glance')) && !(await vis(page, '.overview')) && !(await vis(page, '.quick')) && !(await vis(page, '.hw-tools')));
     ok('first run: headline has the accent name', /Alex/.test(await page.textContent('#hdTitle')) && !!(await page.$('#hdTitle .hl-accent')));
     await page.tap('#gettingStarted [data-action="add-task"]'); await page.waitForTimeout(500);
@@ -52,7 +52,7 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
   // ---- floating buttons + safe area (phones)
   for (const w of [320, 390, 430]) {
     const { ctx, page } = await boot(browser, base, { width: w, height: 800 }, { seen: true });
-    ok(`${w}px: one round Orb button; Ask Orvane button hidden`, await vis(page, '#orbBtn') && !(await vis(page, '#aiFab')));
+    ok(`${w}px: one round Orb button; Ask Hivora button hidden`, await vis(page, '#orbBtn') && !(await vis(page, '#aiFab')));
     const g = await page.evaluate(() => { const q = document.getElementById('orbBtn').getBoundingClientRect(); const n = q; const pb = parseFloat(getComputedStyle(document.querySelector('.shell')).paddingBottom); return { qx: q.x, qr: q.right, qb: q.bottom, nr: n.right, nt: n.y, pb, ih: innerHeight, iw: innerWidth }; });
     ok(`${w}px: the Orb stays on screen`, g.qx >= 0 && g.qr <= g.iw && g.qb <= g.ih, JSON.stringify(g));
     ok(`${w}px: bottom padding clears nav + button`, g.pb >= g.ih - g.nt + 20, JSON.stringify(g));
@@ -62,7 +62,7 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
       ok(`${w}px ${t}: scrolled to the end, nothing sits under Quick Add`, cover === 0, String(cover)); }
     await ctx.close(); }
 
-  // ---- Quick Add reaches Ask Orvane; sheet history
+  // ---- Quick Add reaches Ask Hivora; sheet history
   { const { ctx, page } = await boot(browser, base, { width: 390, height: 844 }, { seen: true });
     await page.waitForTimeout(1000); const len0 = await page.evaluate(() => history.length);
     await page.evaluate(() => { const o = history.pushState; window.__p = 0; history.pushState = function () { window.__p++; return o.apply(this, arguments); }; });
@@ -73,9 +73,9 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
     ok('Back closes the sheet (not the page)', !(await vis(page, '#m-quickadd')) && /#\/home|^[^#]*$/.test(await page.evaluate(() => location.hash || '#/home')));
     await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.waitForTimeout(300);
     await page.evaluate(() => { [...document.querySelectorAll('#m-quickadd button')].find((b) => /Ask AI/.test(b.textContent)).click(); }); await page.waitForTimeout(600);
-    ok('Ask Orvane opens from the Quick Add sheet', await vis(page, '#aiSheet'));
+    ok('Ask Hivora opens from the Quick Add sheet', await vis(page, '#aiSheet'));
     await page.goBack(); await page.waitForTimeout(500);
-    ok('Back closes Orvane AI first', !(await vis(page, '#aiSheet')));
+    ok('Back closes Hivora AI first', !(await vis(page, '#aiSheet')));
     // programmatic close does not leave extra entries
     const before = await page.evaluate(() => history.length);
     await page.evaluate(() => document.getElementById('qaFab').click()); await page.waitForSelector('#m-quickadd.is-open'); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
@@ -109,7 +109,7 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
   // ---- desktop layout
   { const { ctx, page } = await boot(browser, base, { width: 1280, height: 800 }, { seen: true });
     const ai = await page.evaluate(() => { const a = document.getElementById('aiFab').getBoundingClientRect(); const q = document.getElementById('qaFab').getBoundingClientRect(); return { a: [a.x, a.right, a.y, a.bottom], q: [q.x, q.right, q.y, q.bottom] }; });
-    ok('desktop: Ask Orvane and Quick Add side by side, not overlapping', ai.a[1] <= ai.q[0] && ai.q[1] <= 1280 && ai.q[3] <= 800, JSON.stringify(ai));
+    ok('desktop: Ask Hivora and Quick Add side by side, not overlapping', ai.a[1] <= ai.q[0] && ai.q[1] <= 1280 && ai.q[3] <= 800, JSON.stringify(ai));
     ok('desktop: one Premium entry on Home (sidebar chip)', (await page.evaluate(() => [...document.querySelectorAll('[data-action="open-premium"], .promo')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display !== 'none'; }).length)) === 1);
     await ctx.close(); }
 

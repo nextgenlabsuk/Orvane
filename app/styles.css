@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — styles.css (Stage 2: glass design foundation)
+   Hivora — styles.css (Stage 2: glass design foundation)
    Structure:
    1. Design tokens        6. Quick actions        11. Modals / sheets
    2. Base & utilities     7. My day (tasks)       12. Forms & buttons
@@ -8,11 +8,11 @@
    5. Overview             10. Preview screens     15. Responsive / motion
    ========================================================================== */
 
-@font-face { font-family: "Orvane Display"; src: url("assets/fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Hivora Display"; src: url("assets/fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
 
 /* 1. DESIGN TOKENS ------------------------------------------------------- */
 :root {
-  /* Palette: Orvane blue, icy white, soft lavender */
+  /* Palette: Hivora blue, icy white, soft lavender */
   --navy-950: #050d12;
   --navy-900: #08141a;
   --navy-850: #0b1a21;
@@ -1872,10 +1872,10 @@ body.is-editing-home .main { padding-bottom: 210px; }
 }
 
 
-/* 16. ORVANE CALM DARK ---------------------------------------------------
+/* 16. HIVORA CALM DARK ---------------------------------------------------
    Near-black ink surfaces, jade kept for actions, a small gold highlight for progress.
-   Dark mode only (light mode keeps its own tokens above). Delete this section to go back to the first Orvane pass. */
-h1, h2, .overview__text h2, .wordmark { font-family: "Orvane Display", var(--font); font-weight: 500; letter-spacing: -0.015em; }
+   Dark mode only (light mode keeps its own tokens above). Delete this section to go back to the first Hivora pass. */
+h1, h2, .overview__text h2, .wordmark { font-family: "Hivora Display", var(--font); font-weight: 500; letter-spacing: -0.015em; }
 :root:not([data-theme="light"]) {
   --navy-950: #05080a; --navy-900: #070b0e; --navy-850: #0a1013; --navy-800: #0e161a; --navy-700: #141e23;
   --page-bg: linear-gradient(180deg, #0a1013 0%, #05080a 100%);
@@ -1911,7 +1911,7 @@ button.bell { cursor: pointer; padding: 0; font: inherit; }
 .headline h1 { letter-spacing: -0.02em; line-height: 1.08; }
 .hl-accent { color: var(--accent-text); }
 
-/* Mobile: one floating Quick Add, detached at the right of the nav; Ask Orvane lives inside Quick Add */
+/* Mobile: one floating Quick Add, detached at the right of the nav; Ask Hivora lives inside Quick Add */
 @media (max-width: 899.98px) {
   .nav { right: calc(12px + 58px + 10px); left: 12px; max-width: none; margin: 0; }
   .nav__item { font-size: 10.5px; letter-spacing: 0; padding-left: 0; padding-right: 0; }
@@ -1960,7 +1960,7 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .check.is-done, .task.is-done .check { animation: s2-pop 0.3s var(--ease); }
 @keyframes s2-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 
-/* Desktop: Quick Add stays bottom-right, Ask Orvane beside it; sidebar nav untouched */
+/* Desktop: Quick Add stays bottom-right, Ask Hivora beside it; sidebar nav untouched */
 @media (min-width: 900px) {
   .qa-fab { left: auto; right: 28px; margin: 0; bottom: 28px; }
   .shell { padding-bottom: 120px; }

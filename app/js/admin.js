@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Admin screen (Settings › Admin). Only shown to accounts listed in the database's public.admins table.
+   Hivora — Admin screen (Settings › Admin). Only shown to accounts listed in the database's public.admins table.
    The app never decides who is an admin: it asks is_admin(), and admin_stats() refuses anyone else
    (supabase/migrations/025_admin_stats.sql). The numbers are totals only: no names, emails or anything people typed.
    ========================================================================== */
@@ -64,14 +64,14 @@ export function adminHtml(esc, icon) {
     ${facts([['Today', n(u.today)], ['Last 7 days', n(u.last_7)], ['Last 30 days', n(u.last_30)]])}
     <h3 class="group-title">Active</h3>
     ${facts([['Today', n(a.day_1)], ['Last 7 days', n(a.day_7)], ['Last 30 days', n(a.day_30)]])}
-    <p class="fine">Active means they signed in, changed something that syncs, or used Orvane AI. Just opening the app on a phone that’s already signed in isn’t counted.</p>
+    <p class="fine">Active means they signed in, changed something that syncs, or used Hivora AI. Just opening the app on a phone that’s already signed in isn’t counted.</p>
     <h3 class="group-title">Premium</h3>
     ${facts([['Monthly', n(p.monthly)], ['Yearly', n(p.yearly)], ['On free trial', n(p.trial)], ['Set to cancel', n(p.cancelling)], ['Lifetime', n(p.lifetime)], ['Test or manual', n(p.test)], ['Partners covered', n(p.partners_covered)]])}
     <p class="fine">Monthly or yearly is a best guess from the product name. Revenue, refunds and churn are in the RevenueCat app.</p>
     <h3 class="group-title">Who uses what</h3>
     ${facts([['Tasks', n(f.tasks)], ['Calendar events', n(f.appointments)], ['Reminders', n(f.reminders)], ['Bills', n(f.bills)], ['Shopping', n(f.shopping)], ['Household', n(f.household)], ['Pay (income)', n(f.income)], ['Budget', n(f.budget)], ['Wellbeing', n(f.wellbeing)], ['Routines', n(f.routines)], ['Memories', n(f.memories)], ['Phone alerts on', n(f.phone_alerts)]])}
     <p class="fine">People with at least one item in each part.</p>
-    <h3 class="group-title">Orvane AI</h3>
+    <h3 class="group-title">Hivora AI</h3>
     ${facts([['Messages today', n(ai.messages_today)], ['Messages, last 7 days', n(ai.messages_7)], ['People using it this week', n(ai.users_7)]])}
     ${refresh}
     <p class="fine">Totals only. This screen never shows names, emails or anything people have written.</p>`;

@@ -1,9 +1,9 @@
 /* ==========================================================================
-   Orvane — Notification centre + notification preferences
+   Hivora — Notification centre + notification preferences
 
    The centre lists what's coming up, alerts (task / appointment / bill /
    reminder / missed / summary), read & unread, history, dismiss and clear all.
-   In-app alerts are created while Orvane is open (see schedule.js). Phone
+   In-app alerts are created while Hivora is open (see schedule.js). Phone
    notifications while the app is closed are sent by the server.
    ========================================================================== */
 import { computeNotifications, computeEveningSummary, computeKeyDateNotifications, computeChoreNotifications } from './schedule.js';
@@ -14,7 +14,7 @@ import * as push from './push.js';
 const LEAD_OPTIONS = [[0, 'At the time'], [5, '5 minutes before'], [15, '15 minutes before'], [30, '30 minutes before'], [60, '1 hour before'], [120, '2 hours before'], [1440, '1 day before']];
 const TYPE_META = {
   task: { label: 'Task', icon: 'list' }, appointment: { label: 'Appointment', icon: 'calendar' }, reminder: { label: 'Reminder', icon: 'bell' },
-  bill: { label: 'Bill', icon: 'receipt' }, missed: { label: 'Missed', icon: 'clock' }, summary: { label: 'Morning summary', icon: 'sparkles' }, evening: { label: 'Evening check-in', icon: 'sparkles' }, date: { label: 'Key date', icon: 'calendar' }, chore: { label: 'Chore', icon: 'repeat' }, system: { label: 'Orvane', icon: 'info' },
+  bill: { label: 'Bill', icon: 'receipt' }, missed: { label: 'Missed', icon: 'clock' }, summary: { label: 'Morning summary', icon: 'sparkles' }, evening: { label: 'Evening check-in', icon: 'sparkles' }, date: { label: 'Key date', icon: 'calendar' }, chore: { label: 'Chore', icon: 'repeat' }, system: { label: 'Hivora', icon: 'info' },
 };
 const FILTERS = [['all', 'All'], ['task', 'Tasks'], ['appointment', 'Appointments'], ['bill', 'Bills'], ['reminder', 'Reminders'], ['household', 'Household'], ['missed', 'Missed']];
 const FILTER_TYPES = { household: ['date', 'chore'] };       // a filter chip that covers more than one type
@@ -127,7 +127,7 @@ export function initNotifications(DM) {
       <div class="preview-wrap">
         ${pushOn ? '' : `<button type="button" class="promo promo--soft" data-action="open-notify-prefs">
           <span class="promo__icon">${icon('bell')}</span>
-          <span class="promo__text"><strong>Get alerts on your phone</strong><small>Turn on notifications to be reminded even when Orvane is closed</small></span>
+          <span class="promo__text"><strong>Get alerts on your phone</strong><small>Turn on notifications to be reminded even when Hivora is closed</small></span>
           ${icon('chevron', 'promo__chev')}</button>`}
         ${upcomingBlock()}
         <div class="tabs" role="tablist">
@@ -156,12 +156,12 @@ export function initNotifications(DM) {
   function pushPanel(st) {
     const premium = Account.getPlan() === 'premium';
     const msg = {
-      'ios-install': { t: 'Add Orvane to your Home Screen first', d: 'On iPhone and iPad, notifications only work for apps added to the Home Screen. Tap Share, then “Add to Home Screen”, open Orvane from there, and come back here to turn notifications on.', btn: 'Show me how', act: 'install-app' },
-      unsupported: { t: 'Not supported in this browser', d: 'This browser can’t receive phone notifications from Orvane. Try Chrome or Edge on Android or desktop, or Safari on an iPhone with Orvane added to the Home Screen.' },
+      'ios-install': { t: 'Add Hivora to your Home Screen first', d: 'On iPhone and iPad, notifications only work for apps added to the Home Screen. Tap Share, then “Add to Home Screen”, open Hivora from there, and come back here to turn notifications on.', btn: 'Show me how', act: 'install-app' },
+      unsupported: { t: 'Not supported in this browser', d: 'This browser can’t receive phone notifications from Hivora. Try Chrome or Edge on Android or desktop, or Safari on an iPhone with Hivora added to the Home Screen.' },
       unconfigured: { t: 'Not set up yet', d: 'Phone notifications need the Web Push key in js/config.js. SETUP.md explains how to add it.' },
-      'signed-out': { t: 'Sign in to get phone notifications', d: 'Phone notifications are scheduled on Orvane’s server for your account, so you’ll need to sign in first.', btn: 'Sign in', act: 'open-auth' },
-      denied: { t: 'Notifications are blocked', d: 'You blocked notifications for Orvane. To turn them on, allow notifications for this site in your browser or phone settings, then return here.' },
-      off: { t: 'Phone notifications are off', d: 'Turn them on to be reminded about tasks, appointments and bills even when Orvane is closed. We’ll ask your browser for permission only when you tap the button.', btn: 'Turn on phone notifications', act: 'enable-push' },
+      'signed-out': { t: 'Sign in to get phone notifications', d: 'Phone notifications are scheduled on Hivora’s server for your account, so you’ll need to sign in first.', btn: 'Sign in', act: 'open-auth' },
+      denied: { t: 'Notifications are blocked', d: 'You blocked notifications for Hivora. To turn them on, allow notifications for this site in your browser or phone settings, then return here.' },
+      off: { t: 'Phone notifications are off', d: 'Turn them on to be reminded about tasks, appointments and bills even when Hivora is closed. We’ll ask your browser for permission only when you tap the button.', btn: 'Turn on phone notifications', act: 'enable-push' },
       on: { t: 'Phone notifications are on', d: 'This device will be notified when things are due.', btn: 'Turn off', act: 'disable-push', ghost: true },
     }[st.state];
     return `
@@ -235,7 +235,7 @@ export function initNotifications(DM) {
 
   async function guarded(btn, fn) {
     if (btn) btn.disabled = true;
-    try { await fn(); } catch (err) { console.warn('[DAYMATE] Notification action failed:', err); UI.toast(String((err && err.message) || 'Something went wrong.').slice(0, 120)); }
+    try { await fn(); } catch (err) { console.warn('[Hivora] Notification action failed:', err); UI.toast(String((err && err.message) || 'Something went wrong.').slice(0, 120)); }
     finally { await renderPrefs(); }
   }
 
@@ -260,7 +260,7 @@ export function initNotifications(DM) {
     'enable-push': (el) => guarded(el, async () => {
       const r = await push.enable(DM);      // permission prompt happens here, from this tap, and nowhere else
       if (r.ok) UI.toast('Phone notifications are on');
-      else if (r.reason === 'denied') UI.toast('Notifications are blocked for Orvane in your browser settings.');
+      else if (r.reason === 'denied') UI.toast('Notifications are blocked for Hivora in your browser settings.');
       else UI.toast('No problem. Notifications stay off.');
     }),
     'disable-push': (el) => guarded(el, async () => { await push.disable(DM); UI.toast('Phone notifications are off'); }),

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — the widget grid editor, shared by Home and every other page (Planner, Money, Wellbeing, Household)
+   Hivora — the widget grid editor, shared by Home and every other page (Planner, Money, Wellbeing, Household)
    One editor per page. Each page gives it: its widget rules (createLogic), where its grid is, its widget wrappers,
    how to load and save its layout. The editor does the rest, the same way everywhere:
      • the grid: --hw-cols from the width the page really has; each widget spans 1, 2 or all columns, Tall = 2 rows

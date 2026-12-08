@@ -1,6 +1,6 @@
-// Orvane — pure account-deletion / subscription rules (no network, fully unit-tested).
+// Hivora — pure account-deletion / subscription rules (no network, fully unit-tested).
 // A deleted account must never leave a subscription that keeps charging. This file decides which subscriptions could still
-// charge, which of them Orvane may cancel itself, and which only the person can cancel (App Store / Google Play).
+// charge, which of them Hivora may cancel itself, and which only the person can cancel (App Store / Google Play).
 
 export type Sub = { id: string; store: string; live: boolean; renewing: boolean; sandbox: boolean };
 

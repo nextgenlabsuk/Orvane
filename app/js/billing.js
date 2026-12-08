@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Premium paywall + purchases (RevenueCat)
+   Hivora — Premium paywall + purchases (RevenueCat)
 
    • The browser NEVER decides who is Premium. A purchase goes to the store /
      RevenueCat; then the server (Edge Function `revenuecat`) re-checks with
@@ -58,7 +58,7 @@ export function describePlan(account, now = new Date()) {
     const lapsed = !!e && e.source !== 'lifetime' && !!e.currentPeriodEnd && (e.plan === 'premium' || (e.source === 'revenuecat' && e.status === 'canceled'));   // only if there really was a subscription
     return { premium: false, lifetime: false, line: lapsed ? 'Your Premium has ended — you’re back on the Free plan. Your data is all still here.' : 'You’re on the Free plan', canManage: false };
   }
-  if (e.source === 'lifetime') return { premium: true, lifetime: true, line: 'Lifetime Premium — thank you for backing Orvane', canManage: false };
+  if (e.source === 'lifetime') return { premium: true, lifetime: true, line: 'Lifetime Premium — thank you for backing Hivora', canManage: false };
   const end = e.currentPeriodEnd ? new Date(e.currentPeriodEnd) : null;
   const when = end && end > now ? end.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const line = e.status === 'trialing' ? `Free trial${when ? ` until ${when}` : ''}`
@@ -76,11 +76,11 @@ export function manageUrl(store) {
 const BENEFITS = [
   { key: 'partner', icon: 'heart', title: 'One plan covers you both', text: 'Connect with your partner and they get Premium too, at no extra cost.', live: true },
   { key: 'budgeting', icon: 'chart', title: 'Budget', text: 'A monthly limit per category, and spending you log in two taps, so you see what is really left.', live: true },
-  { key: 'plan-my-week', icon: 'calendar-check', title: 'Plan my week', text: 'Orvane AI looks over your week, spots clashes and suggests where tasks could go.', live: true },
-  { key: 'ad-free', icon: 'shield', title: 'No adverts, anywhere', text: 'Premium removes every advert from Orvane.', live: true },
+  { key: 'plan-my-week', icon: 'calendar-check', title: 'Plan my week', text: 'Hivora AI looks over your week, spots clashes and suggests where tasks could go.', live: true },
+  { key: 'ad-free', icon: 'shield', title: 'No adverts, anywhere', text: 'Premium removes every advert from Hivora.', live: true },
   { key: 'ai-messages', icon: 'sparkles', title: 'A more generous AI assistant', text: '15 messages a day instead of 5, and it can see 30 days of your plans instead of 7.', live: true },
   { key: 'smart-reminders', icon: 'bell', title: 'Enhanced reminders', text: 'Be reminded more than once — up to four times before something is due.', live: true },
-  { key: 'ai-memory', icon: 'sparkles', title: 'Long-term AI memory', text: 'Orvane suggests things worth remembering, for you to approve.', live: false },
+  { key: 'ai-memory', icon: 'sparkles', title: 'Long-term AI memory', text: 'Hivora suggests things worth remembering, for you to approve.', live: false },
   { key: 'morning-briefing', icon: 'clock', title: 'Morning briefings', text: 'A daily summary of your day, sent to your phone.', live: false },
 ];
 const COMPARE = [
@@ -188,14 +188,14 @@ export function initBilling(DM) {
         : err && err.message === 'sdk_load' ? 'The payment library couldn’t load. Check your connection and try again.'
           : '';
       const code = err && (err.errorCode != null ? `code ${err.errorCode}` : '') + (err && err.underlyingErrorMessage ? ` ${String(err.underlyingErrorMessage).slice(0, 80)}` : '');
-      console.error('[DAYMATE] purchase failed', err);
+      console.error('[Hivora] purchase failed', err);
       say(cancelled ? '' : `${why || 'Sorry, the purchase didn’t complete.'} You haven’t been charged.${!why && code ? ` (${code.trim()})` : ''}`);
     } finally { st.busy = false; render(); }
   }
 
   async function restore() {
     if (st.busy) return;
-    if (!session.user) return say('Sign in first — your subscription is linked to your Orvane account.');
+    if (!session.user) return say('Sign in first — your subscription is linked to your Hivora account.');
     st.busy = true; say('Checking for your subscription…');
     try {
       const mode = purchaseMode();
@@ -235,9 +235,9 @@ export function initBilling(DM) {
     scroll.innerHTML = `
       <div class="phero">
         <span class="phero__badge">${icon('sparkles')}</span>
-        <h2 id="premiumTitle">Orvane Premium</h2>
+        <h2 id="premiumTitle">Hivora Premium</h2>
         ${info.premium ? '' : `<p class="pprice"><strong>${PRICE_LABEL}</strong> <span>/ month · or ${ANNUAL_PRICE_LABEL} / year</span></p>`}
-        <p class="phero__lead">${info.premium ? 'Thank you for supporting Orvane. Everything below is switched on for you.' : 'One plan covers you and your partner. Everything free stays free.'}</p>
+        <p class="phero__lead">${info.premium ? 'Thank you for supporting Hivora. Everything below is switched on for you.' : 'One plan covers you and your partner. Everything free stays free.'}</p>
         <p class="plan-pill"><span class="plan-pill__dot"></span>${esc(info.line)}</p>
       </div>
       <p class="padfree">${icon('shield')}<span><strong>Premium is completely ad-free.</strong> Free accounts see a small number of adverts.</span></p>
@@ -260,7 +260,7 @@ export function initBilling(DM) {
       <p class="fine">Your tasks, reminders, memories and chats always stay yours. If Premium ends you go back to Free and keep all your saved data.</p>
       <div class="pterms">
         <h3 class="psub">Subscription terms</h3>
-        <p class="fine">Monthly: ${PRICE_LABEL} a month. Yearly: ${TRIAL_DAYS} days free, then ${ANNUAL_PRICE_LABEL} a year; cancel before the trial ends and you pay nothing. Payment is charged to your Apple ID, Google Play account or card when you confirm (for the yearly plan, when the trial ends). Your subscription renews automatically at the same length unless you cancel at least 24 hours before the end of the current period. Cancel any time — you keep Premium until the period ends and aren’t charged again. Bought on the web? You can ask for a full refund within 14 days of your first payment, or of a yearly renewal. Subscriptions are linked to your Orvane account, so sign in to restore them on a new device.</p>
+        <p class="fine">Monthly: ${PRICE_LABEL} a month. Yearly: ${TRIAL_DAYS} days free, then ${ANNUAL_PRICE_LABEL} a year; cancel before the trial ends and you pay nothing. Payment is charged to your Apple ID, Google Play account or card when you confirm (for the yearly plan, when the trial ends). Your subscription renews automatically at the same length unless you cancel at least 24 hours before the end of the current period. Cancel any time — you keep Premium until the period ends and aren’t charged again. Bought on the web? You can ask for a full refund within 14 days of your first payment, or of a yearly renewal. Subscriptions are linked to your Hivora account, so sign in to restore them on a new device.</p>
         ${mode === 'web' ? '<p class="fine">Web checkout is for customers in the UK. Prices include any tax due.</p>' : ''}
         <p class="fine"><a href="../privacy.html">Privacy policy</a> · <a href="../terms.html">Terms of use</a></p>
       </div>`;
