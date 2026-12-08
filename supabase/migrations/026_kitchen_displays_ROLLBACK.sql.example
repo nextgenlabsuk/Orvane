@@ -1,0 +1,5 @@
+-- Undo migration 026 (Kitchen Display pairing). Every paired display stops working; nothing else in the app is touched.
+drop function if exists public.display_pair_start(text), public.display_pair_status(text), public.display_pair_approve(text, text),
+  public.display_data(text), public.display_set_chore(text, uuid, uuid, text), public.display_add_shopping(text, text),
+  public.display_add_event(text, text, date, time), public.dm_display_for(text), public.dm_display_hash(text);
+drop table if exists public.display_pair_attempts, public.display_pairings, public.display_devices;

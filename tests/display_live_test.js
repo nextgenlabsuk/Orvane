@@ -28,6 +28,7 @@ function installFake() {
     shopping_items: [{ user_id: 'u1', id: 's1', name: 'Milk', checked: false, created_at: '2026-01-01T00:00:01Z', updated_at: ts, deleted_at: null },
       { user_id: 'u1', id: 's2', name: 'Bread', checked: true, created_at: '2026-01-01T00:00:02Z', updated_at: ts, deleted_at: null }],
     user_preferences: [{ user_id: 'u1', home_name: null, home_lat: null, home_lon: null }],
+    circle_members: [{ user_id: 'u1', circle_id: 'c1' }],
   };
   window.__db = db; window.__updates = []; window.__failIds = new Set();
   const q = (tbl) => {
@@ -37,6 +38,7 @@ function installFake() {
       eq(k, v) { filters.push((r) => r[k] === v); return b; }, neq(k, v) { filters.push((r) => r[k] !== v); return b; },
       is(k, v) { filters.push((r) => (r[k] ?? null) === v); return b; }, gte() { return b; },
       update(p) { patch = p; return b; },
+      insert(row) { window.__inserts = (window.__inserts || []).concat([{ tbl, row }]); db[tbl].push({ created_at: new Date().toISOString(), updated_at: new Date().toISOString(), deleted_at: null, checked: false, ...row }); return Promise.resolve({ data: null, error: null }); },
       maybeSingle() { const r = rows.filter((x) => filters.every((f) => f(x))); return Promise.resolve({ data: r[0] || null, error: null }); },
       then(res, rej) {
         const hit = rows.filter((x) => filters.every((f) => f(x)));
@@ -94,12 +96,23 @@ function installFake() {
     await page.evaluate(() => { window.__db.shopping_items.push({ user_id: 'u1', id: 's3', name: 'Eggs', checked: false, created_at: '2026-01-01T00:00:03Z', updated_at: '2026-01-01T00:00:00Z', deleted_at: null }); document.dispatchEvent(new Event('visibilitychange')); });
     await page.waitForTimeout(400);
     ok('changes from phones appear on refresh (Stage 4 makes this instant)', /Eggs/.test(await page.innerText('.kd-shop')));
+    // quick add while signed in on this device
+    await page.click('[data-add="shop"]'); await page.fill('#kdAddName', 'Butter'); await page.press('#kdAddName', 'Enter'); await page.waitForTimeout(300);
+    let ins = await page.evaluate(() => (window.__inserts || []).slice(-1)[0]);
+    ok('signed in: + Add puts it on your (shared) shopping list', ins && ins.tbl === 'shopping_items' && ins.row.user_id === 'u1' && ins.row.name === 'Butter' && ins.row.circle_id === 'c1' && /^[0-9a-f-]{36}$/.test(ins.row.id), JSON.stringify(ins));
+    await page.click('[data-sheet-close]'); await page.click('[data-add="event"]'); await page.fill('#kdAddTitle', 'Swimming'); await page.click('[data-day="2"]');
+    await page.click('#kdSheet [data-form="event"] .kd-go'); await page.waitForTimeout(300);
+    ins = await page.evaluate(() => (window.__inserts || []).slice(-1)[0]);
+    const d2 = new Date(); d2.setDate(d2.getDate() + 2); const t2 = `${d2.getFullYear()}-${pad(d2.getMonth() + 1)}-${pad(d2.getDate())}`;
+    ok('signed in: + Add on Coming up adds a private all-day event', ins && ins.tbl === 'appointments' && ins.row.title === 'Swimming' && ins.row.appt_date === t2 && ins.row.appt_time === null && !('circle_id' in ins.row), JSON.stringify(ins));
     ok('no page errors', !errors.length, errors.join(' | '));
     await ctx.close(); }
-  { // not signed in on this device → clearly labelled sample data
+  { // not signed in and not paired → the pairing screen (Stage 5); ?sample still shows labelled sample data
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx.route(/jsdelivr|open-meteo|supabase\.co/, (r) => r.abort());
     const page = await ctx.newPage(); await page.goto(base); await page.waitForTimeout(800);
-    ok('not signed in: sample data, labelled', /Sample data/.test(await page.innerText('#kdStatus')) && /Feed the cat/.test(await page.innerText('.kd-card--chores')));
+    ok('not signed in: pairing screen, not sample data', (await page.isVisible('#kdPair')) && !/Feed the cat/.test(await page.innerText('.kd-card--chores')));
+    await page.goto(base + '?sample'); await page.waitForTimeout(500);
+    ok('?sample: sample data, labelled', /Sample data/.test(await page.innerText('#kdStatus')) && /Feed the cat/.test(await page.innerText('.kd-card--chores')) && !(await page.isVisible('#kdPair')));
     await ctx.close(); }
   { // signed in, but the internet is down at start-up → no sample data mixed in, says it's connecting
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx.route(/jsdelivr|open-meteo|supabase\.co/, (r) => r.abort());

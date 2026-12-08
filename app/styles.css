@@ -2358,3 +2358,24 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .email-hint__btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .email-hint__btn { min-height: 36px; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 650; color: inherit; background: transparent; border: 1px solid rgba(var(--blue-rgb), 0.45); cursor: pointer; }
 .email-hint__btn--yes { color: var(--on-accent); background: var(--grad-accent); border-color: transparent; }
+
+/* ---------- 0.41.0 Kitchen display: Household card + Settings › Paired displays ---------- */
+.hh-kd { display: grid; gap: 12px; padding: 16px; }
+.hh-kd__top { display: flex; align-items: flex-start; gap: 12px; }
+.hh-kd__top h2 { margin: 0; font-size: 1.05rem; }
+.hh-kd__top p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+.hh-kd__ico { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: var(--accent); background: var(--inset); }
+.hh-kd__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hh-kd__status { flex: 1; min-width: 8em; font-weight: 600; font-size: 0.92rem; }
+.hh-kd__form { display: grid; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+.hh-kd__code { font-size: 1.5rem; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
+.hh-kd__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.kd-dev { padding: 12px; display: grid; gap: 8px; }
+.kd-dev__head { display: flex; align-items: center; gap: 10px; }
+.kd-dev__name { flex: 1; }
+.kd-dev__seen { margin: 0; }
+.kd-dev__night { display: grid; grid-template-columns: 1fr; gap: 6px; font-size: 0.92rem; font-weight: 600; }
+.kd-dev__nl { grid-column: 1 / -1; }
+.kd-dev__night label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 500; color: var(--muted); }
+.kd-dev__night .input { width: 11em; flex: none; }
+.kd-dev__night label { min-width: 0; }

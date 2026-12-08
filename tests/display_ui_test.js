@@ -17,7 +17,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
   const open = async (w, h, q = '', extra = {}) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...extra }); const page = await ctx.newPage();
     const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.goto(base + q); await page.waitForSelector('.kd-card--chores'); await page.waitForTimeout(250);
+    await page.goto(base + q + (q.includes('?') ? '&' : '?') + 'sample'); await page.waitForSelector('.kd-card--chores'); await page.waitForTimeout(250);
     return { ctx, page, errors };
   };
   // nothing spills out of its card or off the screen
@@ -63,7 +63,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
     await ctx.close(); }
   { // offline: once loaded, the display opens again with the Wi-Fi off (served by the app's service worker)
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const page = await ctx.newPage();
-    await page.goto(base + '?theme=night'); await page.waitForSelector('.kd-card--chores');
+    await page.goto(base + '?theme=night&sample'); await page.waitForSelector('.kd-card--chores');
     await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 20000 }).catch(() => {});
     const controlled = await page.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
     await ctx.setOffline(true); await page.reload().catch(() => {}); await page.waitForTimeout(800);

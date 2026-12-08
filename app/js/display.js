@@ -3,13 +3,17 @@
    A full-screen "today at a glance" page for a kitchen tablet, laptop, monitor or TV. It is its own small page:
    no app navigation, no Settings, Money or account screens are loaded here at all.
    Stage 3: real data from the Hivora account signed in on this device (js/display-data.js), refreshed every minute;
-   ticking a chore saves it like the app does. Not signed in: sample data, clearly labelled.
+   ticking a chore saves it like the app does.
+   Stage 5: not signed in → the pairing screen (js/display-pair.js): a code + QR approved on a phone, no password here.
+   A paired display then reads and writes only through the display_* database functions. "+ Add" on the shopping list
+   and on Coming up adds items (quick-add; no assistant/AI on this screen).
    Testing helpers in the address: ?theme=day|night  ?at=17:30 (pretend it's that time)  ?sample (always show sample data)
    ========================================================================== */
 import { mealFocus, MEALS, clockParts, longDate, shortTime, binMessage, resolveTheme, capList, choresSummary, atTime } from './display-logic.js';
 import { fakeData } from './display-fake.js';
-import { connect, loadAll, setChoreDone, loadWeather } from './display-data.js';
+import { connect, loadAll, setChoreDone, loadWeather, addShopping, addEvent } from './display-data.js';
 import { ymd } from './display-logic.js';
+import { getToken, forgetToken, showPairing } from './display-pair.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,6 +29,7 @@ const ICONS = {
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
 };
 const icon = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
@@ -32,7 +37,7 @@ const params = new URLSearchParams(location.search);
 const fixedAt = params.get('at');
 const now = () => (fixedAt ? atTime(fixedAt) : new Date());
 let data = fakeData(now());
-let conn = null;                 // { client, user } when this device is signed in to Hivora
+let conn = null;                 // { kind: 'account', client, user } signed in here, or { kind: 'token', token } a paired display
 let status = { kind: 'sample' }; // sample | live | stale | saving-failed
 let lastOk = null;               // when real data last arrived
 const undo = new Map();          // chore id -> the chore as it was before a tick on this screen (so a second tap can undo it)
@@ -59,8 +64,9 @@ function headerHtml(d) {
     </div>
     ${bin ? `<div class="kd-bin" role="status">${icon('bin', 'ic kd-bin__ic')}<span><strong>${esc(bin.title)}</strong>${bin.sub ? `<small>${esc(bin.sub)}</small>` : ''}</span></div>` : ''}`;
 }
-function card(id, ic, title, inner, side = '') {
-  return `<section class="kd-card kd-card--${id}" aria-labelledby="kd-${id}-h"><h2 id="kd-${id}-h">${icon(ic)}<span>${esc(title)}</span>${side ? `<small>${side}</small>` : ''}</h2>${inner}</section>`;
+function card(id, ic, title, inner, side = '', add = '') {
+  const btn = add ? `<button type="button" class="kd-add" data-add="${add}" aria-label="Add to ${add === 'shop' ? 'the shopping list' : 'the calendar'}">${icon('plus')}Add</button>` : '';
+  return `<section class="kd-card kd-card--${id}" aria-labelledby="kd-${id}-h"><h2 id="kd-${id}-h">${icon(ic)}<span>${esc(title)}</span>${side ? `<small>${side}</small>` : ''}${btn}</h2>${inner}</section>`;
 }
 function mealsHtml(d) {
   const focus = mealFocus(d); const meals = data.meals || {};
@@ -88,7 +94,7 @@ function upcomingHtml() {
   const { shown } = capList(data.upcoming, 3);
   const body = shown.length ? `<ul class="kd-list kd-up">${shown.map((u) => `<li><span class="kd-up__t">${esc(u.day ? `${u.day} ${shortTime(u.time)}` : shortTime(u.time))}</span><span class="kd-up__l">${esc(u.label)}</span></li>`).join('')}</ul>`
     : '<p class="kd-empty">Nothing else today.</p>';
-  return card('up', 'cal', 'Coming up', body);
+  return card('up', 'cal', 'Coming up', body, '', 'event');
 }
 function shoppingHtml() {
   const items = data.shopping || []; const left = items.filter((i) => !i.got).length;
@@ -96,7 +102,7 @@ function shoppingHtml() {
   const { shown, more } = capList(sorted, 7);
   const body = shown.length ? `<ul class="kd-list kd-shop">${shown.map((i) => `<li class="${i.got ? 'is-got' : ''}"><span class="kd-dot" aria-hidden="true"></span>${esc(i.name)}${i.got ? '<span class="sr-only"> (got it)</span>' : ''}</li>`).join('')}</ul>${more ? `<p class="kd-more">+${more} more</p>` : ''}`
     : '<p class="kd-empty">The list is empty.</p>';
-  return card('shop', 'cart', 'Shopping list', body, left ? `${left} to get` : '');
+  return card('shop', 'cart', 'Shopping list', body, left ? `${left} to get` : '', 'shop');
 }
 function helpersHtml() {
   const kids = data.helpers;
@@ -115,7 +121,7 @@ function render() {
   $('#kdGrid').innerHTML = `<div class="kd-col kd-col--meals">${mealsHtml(d)}</div>
     <div class="kd-col">${choresHtml()}${upcomingHtml()}</div>
     <div class="kd-col">${shoppingHtml()}${helpersHtml()}</div>`;
-  $('#kdPlace').textContent = data.place || 'Our kitchen';
+  $('#kdPlace').textContent = (data.device && data.device.name) || data.place || 'Our kitchen';
   $('#kdStatus').innerHTML = statusHtml();
 }
 function statusHtml() {
@@ -123,7 +129,8 @@ function statusHtml() {
   if (status.kind === 'live') return '<span class="kd-live" aria-hidden="true"></span>Live · updated just now';
   if (status.kind === 'stale') return lastOk ? `<span class="kd-live is-off" aria-hidden="true"></span>Can’t reach Hivora · showing ${at}, trying again` : '<span class="kd-live is-off" aria-hidden="true"></span>Connecting to Hivora…';
   if (status.kind === 'save') return '<span class="kd-live is-warn" aria-hidden="true"></span>Couldn’t save that tick. Try again.';
-  return '<span class="kd-live is-off" aria-hidden="true"></span>Sample data · sign in to Hivora on this device to see yours';
+  if (status.kind === 'pairing') return '';
+  return '<span class="kd-live is-off" aria-hidden="true"></span>Sample data';
 }
 
 /* ---------- real data ---------- */
@@ -134,9 +141,18 @@ async function refresh() {
     const real = await loadAll(conn, now());
     data = { ...data, ...real, place: data.place, weather: data.weather };
     lastOk = new Date(); status = { kind: 'live' };
-  } catch (_) { status = { kind: 'stale' }; }
-  finally { loading = false; }
+  } catch (e) {
+    if (e && e.message === 'not_paired' && conn.kind === 'token') { loading = false; unpaired(); return; }
+    status = { kind: 'stale' };
+  } finally { loading = false; }
   render();
+}
+/* Removed in Settings › Paired displays (or never finished pairing): forget the secret and show the pairing screen again. */
+function unpaired() {
+  forgetToken(); conn = null; started = false; timers.forEach(clearInterval); timers = [];
+  data = { ...fakeData(now()), chores: [], upcoming: [], shopping: [], bin: null, weather: null, device: null };
+  status = { kind: 'pairing' }; render();
+  showPairing($('#kdPair'), (t) => start({ kind: 'token', token: t }));
 }
 async function refreshWeather() {
   if (!conn) return;
@@ -150,7 +166,7 @@ function tick() {
   if (key !== lastMin) {
     lastMin = key; const c = $('#kdClock'); if (c) c.innerHTML = clockHtml(d);
     const day = d.toDateString(); const f = mealFocus(d);
-    if (day !== lastDay || f !== lastFocus) { lastDay = day; lastFocus = f; if (!conn && !fixedAt) data = fakeData(d); render(); }
+    if (day !== lastDay || f !== lastFocus) { lastDay = day; lastFocus = f; if (status.kind === 'sample' && !fixedAt) data = fakeData(d); render(); }
   }
 }
 
@@ -162,6 +178,7 @@ document.addEventListener('click', async (e) => {
   const want = !c.done;
   c.done = want; render(); refocus(c.id);
   if (!conn) return;                                         // sample data: this screen only
+  if (status.kind === 'pairing') return;
   const item = (data.household || []).find((x) => x.id === c.id); if (!item) return;
   try {
     const prev = undo.get(c.id);
@@ -208,23 +225,93 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
 applyTheme();
 if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
 render(); syncFs(); tick(); setInterval(tick, 1000);
+let started = false; let timers = [];
+function start(c) {
+  if (started || !c) return; started = true; conn = { kind: 'account', ...c };
+  if (status.kind === 'pairing') { data = { ...data, chores: [], upcoming: [], shopping: [], bin: null, weather: null }; status = { kind: 'stale' }; render(); }
+  refresh().then(refreshWeather);
+  timers.push(setInterval(refresh, 60 * 1000));               // Stage 4 swaps this for live updates
+  timers.push(setInterval(refreshWeather, 30 * 60 * 1000));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && conn) refresh(); });
+window.addEventListener('online', () => { if (conn) refresh(); });
 if (!params.has('sample')) {
-  // Signed in on this device? (The sign-in is remembered under daymate:auth; reaching Supabase needs the internet.)
+  // 1. A paired display (its secret is kept on this device).  2. Signed in to Hivora on this device.  3. Neither: pair it.
   let signedIn = false; try { signedIn = !!localStorage.getItem('daymate:auth'); } catch (_) { /* private mode */ }
-  let started = false;
-  const start = (c) => {
-    if (started || !c) return; started = true; conn = c;
-    refresh().then(refreshWeather);
-    setInterval(refresh, 60 * 1000);                          // Stage 4 swaps this for live updates
-    setInterval(refreshWeather, 30 * 60 * 1000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-    window.addEventListener('online', refresh);
-  };
+  const token = getToken();
   const tryConnect = () => (window.__hivoraDisplayConn ? Promise.resolve(window.__hivoraDisplayConn) : connect()).then(start);
-  if (signedIn || window.__hivoraDisplayConn) {
-    data = { ...data, chores: [], upcoming: [], shopping: [], bin: null, weather: null };   // never mix sample items with real ones
+  data = { ...data, chores: [], upcoming: [], shopping: [], bin: null, weather: null };     // never mix sample items with real ones
+  if (token) { status = { kind: 'stale' }; render(); start({ kind: 'token', token }); }
+  else if (signedIn || window.__hivoraDisplayConn) {
     status = { kind: 'stale' }; render();
     tryConnect().then(() => { if (!started) { const t = setInterval(() => { if (started) clearInterval(t); else tryConnect(); }, 60 * 1000); window.addEventListener('online', tryConnect); } });
-  } else { render(); }
+  } else { status = { kind: 'pairing' }; render(); showPairing($('#kdPair'), (t) => start({ kind: 'token', token: t })); }
 }
+/* ---------- quick add: "+ Add" on the shopping list and on Coming up ---------- */
+const SHOP_QUICK = ['Milk', 'Bread', 'Eggs', 'Butter', 'Bananas', 'Toilet roll'];
+const sheet = { kind: '', added: [], msg: '', day: 0, busy: false, opener: null };
+const dayChoices = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(now()); d.setDate(d.getDate() + i); return { i, date: ymd(d), label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) }; });
+function sheetHtml() {
+  if (sheet.kind === 'shop') {
+    return `<h2 id="kdSheetH">Add to the shopping list</h2>
+      <form class="kd-form" data-form="shop"><input class="kd-input" id="kdAddName" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="What do you need?" aria-label="Item"><button class="kd-go" type="submit">Add</button></form>
+      <div class="kd-chips" aria-label="Quick add">${SHOP_QUICK.map((q) => `<button type="button" class="kd-chip" data-quick="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <p class="kd-sheet__msg" role="status">${esc(sheet.msg)}</p>
+      <div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>Done</button></div>`;
+  }
+  const days = dayChoices();
+  return `<h2 id="kdSheetH">Add to the calendar</h2>
+    <form class="kd-form kd-form--event" data-form="event">
+      <input class="kd-input" id="kdAddTitle" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="What’s happening?" aria-label="What’s happening">
+      <div class="kd-chips" role="radiogroup" aria-label="Day">${days.map((d) => `<button type="button" class="kd-chip${d.i === sheet.day ? ' is-on' : ''}" role="radio" aria-checked="${d.i === sheet.day}" data-day="${d.i}">${esc(d.label)}</button>`).join('')}</div>
+      <label class="kd-time"><span>Time</span><input class="kd-input kd-input--time" id="kdAddTime" type="time" aria-label="Time (leave empty for all day)"><small>Leave empty for all day</small></label>
+      <button class="kd-go" type="submit">Add</button>
+    </form>
+    <p class="kd-sheet__msg" role="status">${esc(sheet.msg)}</p>
+    <div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>Cancel</button></div>`;
+}
+function openSheet(kind, opener) {
+  Object.assign(sheet, { kind, added: [], msg: '', day: 0, busy: false, opener });
+  const host = $('#kdSheet'); host.innerHTML = `<div class="kd-sheet__box" role="dialog" aria-modal="true" aria-labelledby="kdSheetH">${sheetHtml()}</div>`; host.hidden = false;
+  const f = host.querySelector('.kd-input'); if (f) f.focus();
+}
+function closeSheet() { const host = $('#kdSheet'); host.hidden = true; host.innerHTML = ''; const o = sheet.opener && document.querySelector(`[data-add="${sheet.kind}"]`); sheet.kind = ''; if (o) o.focus(); }
+function sheetMsg(m, err = false) { sheet.msg = m; const el = document.querySelector('.kd-sheet__msg'); if (el) { el.textContent = m; el.classList.toggle('is-err', err); } }
+async function addShopItem(name) {
+  const nm = String(name || '').replace(/\s+/g, ' ').trim(); if (!nm || sheet.busy) return false;
+  sheet.busy = true;
+  try {
+    if (conn) { await addShopping(conn, nm); refresh(); }
+    else { data.shopping = [{ id: `s${Date.now()}`, name: nm, got: false }, ...(data.shopping || [])]; render(); }
+    sheet.added.push(nm); sheetMsg(`Added: ${sheet.added.join(', ')}`); return true;
+  } catch (_) { sheetMsg(`Couldn’t add ${nm}. Check the connection and try again.`, true); return false; }
+  finally { sheet.busy = false; }
+}
+async function addEventItem() {
+  const t = $('#kdAddTitle'); const title = t ? t.value.replace(/\s+/g, ' ').trim() : '';
+  if (!title) { sheetMsg('Type what’s happening first.', true); if (t) t.focus(); return; }
+  if (sheet.busy) return; sheet.busy = true;
+  const d = dayChoices()[sheet.day]; const time = ($('#kdAddTime') || {}).value || '';
+  try {
+    if (conn) { await addEvent(conn, { title, date: d.date, time }); refresh(); }
+    else { data.upcoming = [{ id: `u${Date.now()}`, day: d.i === 0 ? '' : d.label, time, label: title }, ...(data.upcoming || [])]; render(); }
+    closeSheet();
+  } catch (_) { sheet.busy = false; sheetMsg('Couldn’t add that. Check the connection and try again.', true); }
+  finally { sheet.busy = false; }
+}
+document.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-add]'); if (add) { openSheet(add.dataset.add, add); return; }
+  if (!sheet.kind) return;
+  if (e.target.closest('[data-sheet-close]') || e.target.id === 'kdSheet') { closeSheet(); return; }
+  const q = e.target.closest('[data-quick]'); if (q) { addShopItem(q.dataset.quick); return; }
+  const day = e.target.closest('[data-day]');
+  if (day) { sheet.day = Number(day.dataset.day); document.querySelectorAll('[data-day]').forEach((b) => { const on = b === day; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); }); }
+});
+document.addEventListener('submit', async (e) => {
+  const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
+  if (f.dataset.form === 'shop') { const i = $('#kdAddName'); if (await addShopItem(i.value)) { i.value = ''; i.focus(); } }
+  else addEventItem();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.kind) closeSheet(); });
+
 window.HivoraDisplay = { get data() { return data; }, render };   // for tests

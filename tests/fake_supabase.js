@@ -3,11 +3,11 @@
 window.makeFakeBackend = () => {
   const tables = {};
   ['tasks', 'appointments', 'reminders', 'shopping_items', 'shopping_lists', 'routines', 'household_info', 'wellbeing_entries', 'memories', 'notifications'].forEach((t) => { tables[t] = []; });
-  const settings = { profiles: [], user_preferences: [], notification_preferences: [], entitlements: [] };
+  const settings = { profiles: [], user_preferences: [], notification_preferences: [], entitlements: [], display_devices: [] };   // display_devices rows carry user_id = owner_id here
   let tick = Date.parse('2030-01-01T00:00:00Z');
   const stamp = () => new Date((tick += 1000)).toISOString();
   const circles = { members: [], invites: {}, tries: {}, seq: 0 };       // members: [{cid, uid}]
-  const be = { tables, settings, circles, offline: false, rejectTitle: null, failTable: null, calls: [], seedUser(uid, plan = 'free') {
+  const be = { tables, settings, circles, displayCodes: {}, noDisplays: false, offline: false, rejectTitle: null, failTable: null, calls: [], seedUser(uid, plan = 'free') {
     settings.profiles.push({ id: uid, display_name: '', timezone: 'Europe/London', updated_at: stamp() });
     settings.user_preferences.push({ user_id: uid, onboarded: false, premium_interest: false, memory_collection_paused: true });
     settings.notification_preferences.push({ user_id: uid, push_enabled: false, tasks_enabled: true, appointments_enabled: true, reminders_enabled: true, bills_enabled: true, lead_minutes: [0], default_time: '09:00:00', morning_summary_enabled: false, morning_summary_time: '08:00:00' });
@@ -39,6 +39,7 @@ window.makeFakeBackend = () => {
         be.calls.push(`${this.op}:${this.t}`);
         if (be.offline) return netErr();
         if (be.failTable === this.t && this.op !== 'select') return { data: null, error: { message: 'simulated server error', code: '500' } };
+        if (be.noDisplays && this.t === 'display_devices') return { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.display_devices'" } };
         const store = tables[this.t] || settings[this.t];
         if (!store) return { data: null, error: { message: 'no such table ' + this.t } };
         const own = (r) => ((this.t === 'shopping_items' || (this.t === 'household_info' && (['note', 'date', 'chore'].includes(r.category) || (be.eventsBills && r.category === 'amount') || (be.incomeShare && r.category === 'income'))) || (be.eventsBills && (this.t === 'appointments' || this.t === 'reminders'))) && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
@@ -84,6 +85,16 @@ window.makeFakeBackend = () => {
     const rpc = async (name, args = {}) => {
       be.calls.push(`rpc:${name}`);
       if (be.offline) return netErr();
+      if (name === 'display_pair_approve') {
+        if (be.noDisplays) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.display_pair_approve' } };
+        const code = String(args.p_code || '').replace(/\D/g, '');
+        if (!be.displayCodes[code]) return { data: { ok: false, error: 'invalid_code' }, error: null };
+        if (settings.display_devices.filter((d) => d.owner_id === uid).length >= 5) return { data: { ok: false, error: 'too_many_displays' }, error: null };
+        delete be.displayCodes[code];
+        const id = 'dev-' + (++circles.seq);
+        settings.display_devices.push({ id, user_id: uid, owner_id: uid, name: String(args.p_name || '').trim().slice(0, 40) || 'Kitchen display', night_start: 1320, night_end: 360, created_at: stamp(), last_seen_at: null });
+        return { data: { ok: true, id }, error: null };
+      }
       if (be.noCircles) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + name } };
       const cid = myCircle();
       const names = (c) => circles.members.filter((m) => m.cid === c).map((m) => ({ user_id: m.uid, name: (settings.profiles.find((p) => p.id === m.uid) || {}).display_name || 'Your partner', me: m.uid === uid }));
