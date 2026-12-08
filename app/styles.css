@@ -2379,3 +2379,10 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .kd-dev__night label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 500; color: var(--muted); }
 .kd-dev__night .input { width: 11em; flex: none; }
 .kd-dev__night label { min-width: 0; }
+.hh-kd__prem { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.92rem; font-weight: 600; }
+.hh-kd__prem svg { flex: none; width: 18px; height: 18px; color: var(--gold, #d9a520); margin-top: 1px; }
+.kd-guide { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--inset); }
+.kd-guide summary { font-weight: 700; cursor: pointer; }
+.kd-guide h4 { margin: 12px 0 4px; font-size: 0.92rem; }
+.kd-guide ol { margin: 0; padding-left: 1.3em; font-size: 0.9rem; line-height: 1.45; color: var(--muted); }
+.kd-guide ol strong { color: var(--text); }

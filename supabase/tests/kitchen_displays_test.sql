@@ -7,6 +7,10 @@ insert into auth.users (id, email) values
   ('aaaaaaaa-0000-4000-8000-00000000000a', 'amy@example.com'),
   ('bbbbbbbb-0000-4000-8000-00000000000b', 'ben@example.com'),
   ('cccccccc-0000-4000-8000-00000000000c', 'cat@example.com') on conflict do nothing;
+-- Everyone Premium here, so these checks hold with or without migration 027 (which adds the Premium rule; tested in kitchen_displays_027_test.sql).
+insert into public.entitlements (user_id, plan, status, source)
+  select u, 'premium', 'active', 'manual' from unnest(array['aaaaaaaa-0000-4000-8000-00000000000a', 'bbbbbbbb-0000-4000-8000-00000000000b', 'cccccccc-0000-4000-8000-00000000000c']::uuid[]) u
+  on conflict (user_id) do update set plan = 'premium', status = 'active', source = 'manual', current_period_end = null;
 
 do $t$
 declare

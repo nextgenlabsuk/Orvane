@@ -88,6 +88,9 @@ window.makeFakeBackend = () => {
       if (name === 'display_pair_approve') {
         if (be.noDisplays) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.display_pair_approve' } };
         const code = String(args.p_code || '').replace(/\D/g, '');
+        const own = settings.entitlements.find((e) => e.user_id === uid); const partner = circles.members.find((m) => m.cid === cid && m.uid !== uid);
+        const prem = (u) => { const e = settings.entitlements.find((x) => x.user_id === u); return !!(e && e.plan === 'premium'); };
+        if (be.displaysPremium !== false && !(prem(uid) || (partner && prem(partner.uid)))) return { data: { ok: false, error: 'premium_required' }, error: null };
         if (!be.displayCodes[code]) return { data: { ok: false, error: 'invalid_code' }, error: null };
         if (settings.display_devices.filter((d) => d.owner_id === uid).length >= 5) return { data: { ok: false, error: 'too_many_displays' }, error: null };
         delete be.displayCodes[code];

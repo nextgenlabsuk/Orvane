@@ -135,5 +135,19 @@ export function selectShopping(items) {
   const live = (items || []).filter((i) => i && i.name);
   const by = (a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
   return [...live.filter((i) => !i.checked).sort(by), ...live.filter((i) => i.checked).sort(by)]
-    .map((i) => ({ id: i.id, name: i.quantity ? `${i.name} (${i.quantity})` : i.name, got: !!i.checked }));
+    .map((i) => ({ id: i.id, ownerId: i.ownerId || '', name: i.quantity ? `${i.name} (${i.quantity})` : i.name, got: !!i.checked }));
+}
+
+/** The left-hand column of a "Coming up" line: "", "Tomorrow" or "Wed", then the time, or "All day". */
+export function upWhen(u) {
+  const t = shortTime(u.time);
+  if (t) return u.day ? `${u.day} ${t}` : t;
+  return u.day || 'All day';
+}
+
+/** Is it night-clock time? start/end are minutes after midnight (end may be after midnight, e.g. 22:00 → 06:00). */
+export function isNight(d, start = 1320, end = 360) {
+  const m = d.getHours() * 60 + d.getMinutes();
+  if (start === end) return false;
+  return start < end ? m >= start && m < end : m >= start || m < end;
 }
