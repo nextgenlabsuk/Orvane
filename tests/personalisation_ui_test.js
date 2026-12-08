@@ -6,7 +6,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const server = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); (f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res)); });
 const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : '  ← ' + d}`); };
-const PALS = ['default', 'ocean', 'midnight', 'sunset', 'forest', 'lavender', 'rose', 'minimal'];
+const PALS = ['default', 'ocean', 'midnight', 'jade', 'forest', 'lavender', 'sage', 'minimal'];   // free themes (Warm and Bold need Premium, tested below)
 async function boot(browser, base, o = {}) {
   const ctx = await browser.newContext({ viewport: o.vp || { width: 390, height: 844 }, hasTouch: !!o.touch, colorScheme: o.scheme || 'light' });
   const reqs = []; await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication|open-meteo|postcodes\.io/, (r) => r.abort());
@@ -67,9 +67,10 @@ async function dragTouch(page, fromId, toId) {
     await go(page, '#/more/appearance');
     const txt = await page.textContent('#view-more');
     ok('page is titled Personalisation with the 6 requested sections', /Personalisation/.test(await page.textContent('.sp-head h2')) && ['Theme', 'Accent colour', 'Background', 'Dashboard widgets', 'Widget layout', 'Reset customisation'].every((s) => new RegExp(s, 'i').test(txt)), txt.slice(0, 200));
-    ok('all 17 presets + the default are offered', (await page.$$('.pal')).length === 18 && ['Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Minimal', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage', 'Electric Blue', 'Berry Pop', 'Tropical', 'Ember', 'Citrus'].every((n) => txt.includes(n)));
+    ok('all 18 presets + the default are offered, in 4 groups with a live preview', (await page.$$('.pal')).length === 19 && (await page.$$('.pal-group')).length === 4 && !!(await page.$('#lookLive')) && ['Jade', 'Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Minimal', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage', 'Electric Blue', 'Berry Pop', 'Tropical', 'Ember', 'Citrus'].every((n) => txt.includes(n)));
     ok('Automatic / Light / Dark offered', (await page.$$('input[name="lookmode"]')).length === 3);
-    ok('no premium paywall or upgrade prompt on the page', !(await page.$('#view-more [data-action="open-premium"]')) && !/Premium|Upgrade/i.test(txt));
+    ok('no upgrade buttons on the page; Warm and Bold are tagged Premium', !(await page.$('#view-more [data-action="open-premium"]')) && !/Upgrade/i.test(txt) && (await page.$$('.pal-group__tag')).length === 2 && (await page.$$('.pal.is-locked')).length === 8);
+    ok('starter layouts are offered', (await page.$$('[data-action="hw-starter"]')).length === 3);
     ok('stock look: no overrides set', (await cssVar(page, '--page-bg')) === '' && (await attr(page, 'palette')) !== 'ocean');
 
     // preview → cancel leaves nothing behind
@@ -77,6 +78,12 @@ async function dragTouch(page, fromId, toId) {
     ok('tapping a theme previews it live (bar shown, nothing saved)', await page.isVisible('#lookPreviewBar') && (await attr(page, 'palette')) === 'sunset' && !(await P(page)).palette && /Sunset/.test(await page.textContent('#lookPreviewTxt')));
     await page.click('[data-action="look-cancel"]'); await wait(page, 300);
     ok('Cancel restores the previous look', !(await page.isVisible('#lookPreviewBar')) && (await attr(page, 'palette')) === 'default' && (await cssVar(page, '--page-bg')) === '');
+    // a Premium theme: free users can try it, but the bar offers Premium instead of Apply, and nothing is saved
+    await page.click('[data-action="look-palette"][data-id="berry"]'); await wait(page, 300);
+    ok('free: a Premium theme still previews, with Get Premium in place of Apply', (await attr(page, 'palette')) === 'berry' && !!(await page.$('#lookPreviewBar [data-action="look-unlock"]')) && !(await page.$('#lookPreviewBar [data-action="look-apply"]')) && /Premium/.test(await page.textContent('#lookPreviewTxt')));
+    await page.click('[data-action="look-unlock"]'); await wait(page, 500);
+    ok('free: Get Premium opens the Premium screen and saves nothing', await page.isVisible('#m-premium') && !(await P(page)).palette && (await attr(page, 'palette')) === 'default');
+    await page.keyboard.press('Escape'); await wait(page, 400); await go(page, '#/more/appearance');
 
     // every preset, both variants: apply, persist, readable
     for (const id of PALS.slice(1)) for (const mode of ['light', 'dark']) {
@@ -137,7 +144,7 @@ async function dragTouch(page, fromId, toId) {
   {
     const { ctx, page, errors } = await boot(browser, base);
     await go(page, '#/more/appearance');
-    await page.click('[data-action="look-palette"][data-id="rose"]'); await page.click('[data-action="look-apply"]'); await wait(page, 250);
+    await page.click('[data-action="look-palette"][data-id="lavender"]'); await page.click('[data-action="look-apply"]'); await wait(page, 250);
     await page.click('[data-action="look-accent"][data-v="#8a62f0"]'); await page.click('[data-action="look-bg"][data-id="aurora"]'); await wait(page, 300);
     await page.click('[data-action="look-reset-theme"]'); await wait(page, 350);
     const s = await P(page); ok('"Back to the Hivora theme" clears theme, accent and background', s.palette === 'default' && s.accent === '' && s.bg === 'default' && (await cssVar(page, '--page-bg')) === '' && (await attr(page, 'bg')) === 'default');
@@ -153,7 +160,9 @@ async function dragTouch(page, fromId, toId) {
       await go(page, '#/more/appearance');
       const locked = await page.evaluate(() => document.querySelectorAll('#view-more .sp-body [disabled], #view-more .sp-body [aria-disabled="true"], #view-more .sp-body .feature--premium').length);
       const prompts = await page.evaluate(() => [...document.querySelectorAll('#view-more .sp-body [data-action="open-premium"]')].length);
-      ok(`${label}: every theme, accent and background is available (nothing locked)`, (await page.$$('.pal')).length === 18 && (await page.$$('.bgopt')).length === 8 && locked <= 1, String(locked));
+      const tags = (await page.$$('.pal.is-locked')).length;
+      ok(`${label}: all 19 themes and every built-in background are listed; ${label === 'free' ? '8 tagged Premium' : 'none locked'}`, (await page.$$('.pal')).length === 19 && (await page.$$('.bgopt')).length >= 10 && locked <= 1 && tags === (label === 'free' ? 8 : 0), `${locked} ${tags}`);
+      if (label === 'premium') { await page.click('[data-action="look-palette"][data-id="sunset"]'); await wait(page, 250); await page.click('[data-action="look-apply"]'); await wait(page, 300); ok('premium: a Warm theme applies and saves', (await P(page)).palette === 'sunset'); }
       ok(`${label}: no upgrade prompt inside Personalisation`, prompts === 0);
     }
     ok('no page errors (reset/plan)', errors.length === 0, errors.join('|')); await ctx.close();

@@ -80,6 +80,7 @@ const BENEFITS = [
   { key: 'ad-free', icon: 'shield', title: 'No adverts, anywhere', text: 'Premium removes every advert from Hivora.', live: true },
   { key: 'ai-messages', icon: 'sparkles', title: 'A more generous AI assistant', text: '15 messages a day instead of 5, and it can see 30 days of your plans instead of 7.', live: true },
   { key: 'smart-reminders', icon: 'bell', title: 'Enhanced reminders', text: 'Be reminded more than once — up to four times before something is due.', live: true },
+  { key: 'themes-all', icon: 'image', title: 'Every theme', text: 'All 19 themes, including the Warm and Bold ones, and your own photo behind Home.', live: true },
   { key: 'ai-memory', icon: 'sparkles', title: 'Long-term AI memory', text: 'Hivora suggests things worth remembering, for you to approve.', live: false },
   { key: 'morning-briefing', icon: 'clock', title: 'Morning briefings', text: 'A daily summary of your day, sent to your phone.', live: false },
 ];
@@ -90,6 +91,7 @@ const COMPARE = [
   ['Adverts', 'Yes', 'None'],
   ['AI messages per day', '5', '15'],
   ['AI sees your plans', '7 days', '30 days'],
+  ['Themes', '11', 'All 19 + your photo'],
   ['Reminder times', 'One', 'Up to four'],
   ['Tasks, planner, shopping, household', 'Included', 'Included'],
 ];

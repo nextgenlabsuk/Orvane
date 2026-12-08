@@ -7,7 +7,7 @@
   <title>Hivora — Your Life, Better Organised.</title>
   <meta name="description" content="Hivora brings everyday life together in one place. Less forgetting. Less stress. More time for life.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#08141a">
+  <meta name="theme-color" content="#060a2a">
   <meta name="color-scheme" content="dark">
 
   <!-- PWA preparation -->
@@ -24,11 +24,11 @@
   <script>/* Apply the saved appearance before first paint (no flash). Kept in step by js/theme.js. */
     (function () { try { var p = localStorage.getItem('daymate:theme'); var l = p === 'light' || (p === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
       var r = document.documentElement; r.dataset.theme = l ? 'light' : 'dark';
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', l ? '#f2f7f5' : '#08141a'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', l ? 'light' : 'dark');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', l ? '#eaf1ff' : '#060a2a'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', l ? 'light' : 'dark');
       var k = JSON.parse(localStorage.getItem('daymate:look') || 'null'); if (k && k.css) { var c = k.css[l ? 'light' : 'dark'] || {}; for (var n in c) r.style.setProperty(n, c[n]); r.dataset.palette = k.p; r.dataset.bg = k.bg; if (c['--navy-900']) document.querySelector('meta[name="theme-color"]').setAttribute('content', c['--navy-900']); } } catch (e) { document.documentElement.dataset.theme = 'dark'; } })();
   </script>
   <style>/* Opening screen: shown from the very first paint, fades out once the app is ready. */
-    .splash { position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 22px; background: var(--navy-900, #08141a); transition: opacity .35s ease, visibility .35s; }
+    .splash { position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 22px; background: var(--navy-900, #060a2a); transition: opacity .35s ease, visibility .35s; }
     .splash.is-gone { opacity: 0; visibility: hidden; pointer-events: none; }
     .splash img { width: min(62vw, 240px); height: auto; animation: splashIn .6s ease both; }
     .splash__bar { width: 84px; height: 3px; border-radius: 3px; background: rgba(127,127,127,.25); overflow: hidden; }
@@ -214,8 +214,8 @@
                     <svg viewBox="0 0 80 80" aria-hidden="true">
                       <defs>
                         <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0" stop-color="#7fe3d0"/>
-                          <stop offset="1" stop-color="#2bb39a"/>
+                          <stop offset="0" stop-color="#91b6ff"/>
+                          <stop offset="1" stop-color="#4a86ff"/>
                         </linearGradient>
                       </defs>
                       <circle class="ring__track" cx="40" cy="40" r="34"/>

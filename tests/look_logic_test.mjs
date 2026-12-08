@@ -3,10 +3,19 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`);
 
 // every theme in the brief exists, with a light and a dark variant (the stock one is the existing design)
-eq(L.PALETTE_IDS, ['default', 'ocean', 'midnight', 'sunset', 'forest', 'lavender', 'rose', 'minimal', 'obsidian', 'graphite', 'northern', 'copper', 'sage', 'electric', 'berry', 'tropical', 'ember', 'citrus'], 'palettes');
+eq(L.PALETTE_IDS, ['default', 'jade', 'ocean', 'midnight', 'sunset', 'forest', 'lavender', 'rose', 'minimal', 'obsidian', 'graphite', 'northern', 'copper', 'sage', 'electric', 'berry', 'tropical', 'ember', 'citrus'], 'palettes');
 ['Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage', 'Minimal', 'Electric Blue', 'Berry Pop', 'Tropical', 'Ember', 'Citrus'].forEach((n) => ok(Object.values(L.PALETTES).some((p) => p.name === n), `theme named ${n}`));
 L.PALETTE_IDS.filter((p) => p !== 'default').forEach((p) => ok(L.PALETTES[p].light && L.PALETTES[p].dark, `${p} has light + dark`));
-eq(L.BG_IDS, ['default', 'clouds', 'mountains', 'ocean', 'forest', 'aurora', 'sunset', 'plain', 'custom'], 'backgrounds');
+{ const all = L.THEME_GROUPS.flatMap((g) => g.ids); ok(all.length === L.PALETTE_IDS.length && L.PALETTE_IDS.every((id) => all.filter((x) => x === id).length === 1), 'every theme is in exactly one group'); }
+ok(L.THEME_GROUPS[0].ids[0] === 'default', 'Recommended starts with the Hivora theme');
+ok(/navy/i.test(L.PALETTES.default.note) && L.PALETTES.default.accent === '#2f6bff', 'Hivora default is navy and blue (brand rule)');
+for (const p of L.PALETTE_IDS.filter((x) => x !== 'default')) for (const v of ['light', 'dark']) { const t = L.buildTokens({ palette: p }, v); for (const k of ['--ov-1', '--ov-2', '--ov-3']) { const c = L.hexToRgb(t[k]); ok(L.contrast(c, [255, 255, 255]) >= 4.5 && L.contrast(c, [227, 234, 255]) >= 4.5 && L.contrast(c, [255, 217, 138]) >= 4.5, `${p}/${v} ${k} keeps the Today card text readable`); } }
+{ const [, s0] = L.toHsl([60, 100, 160]); const [, s1] = L.toHsl(L.vivid([60, 100, 160])); ok(s1 > s0, 'vivid() raises saturation'); }
+eq(L.BG_IDS, ['default', 'clouds', 'mountains', 'ocean', 'forest', 'aurora', 'sunset', 'honeycomb', 'stars', 'winter', 'plain', 'custom'], 'backgrounds');
+ok(L.inSeason('winter', new Date(2026, 11, 8)) && L.inSeason('winter', new Date(2027, 0, 6)) && !L.inSeason('winter', new Date(2027, 0, 7)) && !L.inSeason('winter', new Date(2026, 6, 1)) && L.inSeason('clouds', new Date(2026, 6, 1)), 'Winter is offered 1 Dec – 6 Jan only');
+for (const id of ['honeycomb', 'stars', 'winter']) for (const v of ['light', 'dark']) ok(L.sceneSize(id, v) > 300 && L.sceneSize(id, v) < 4000, `${id}/${v} scene is small (${L.sceneSize(id, v)} chars)`);
+eq(L.PALETTE_IDS.filter(L.isPremiumTheme), ['sunset', 'rose', 'obsidian', 'copper', 'berry', 'tropical', 'ember', 'citrus'], 'Premium themes = Warm + Bold');
+ok(L.FREE_THEME_COUNT === 11 && !L.isPremiumTheme('default') && L.isPremiumBg('custom') && !L.isPremiumBg('honeycomb'), 'Free keeps 11 themes and every built-in background');
 
 // normalising is forgiving and safe
 eq(L.normaliseLook(null), L.DEFAULT_LOOK, 'null → default'); eq(L.normaliseLook('x'), L.DEFAULT_LOOK, 'junk → default');

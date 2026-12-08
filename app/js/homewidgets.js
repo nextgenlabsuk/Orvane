@@ -6,7 +6,7 @@
    Editing (press and hold, resize handles, drag and drop, keyboard) is the shared grid editor in grideditor.js,
    the same one every other page uses (pagewidgets.js).
    ========================================================================== */
-import { WIDGETS, meta, normaliseLayout, defaultLayout, sizeOf as sizeIn, isHidden, hide, show, isDefaultLayout, isTall as tallIn } from './widgets-logic.js';
+import { WIDGETS, meta, normaliseLayout, defaultLayout, sizeOf as sizeIn, isHidden, hide, show, isDefaultLayout, isTall as tallIn, STARTERS, starterLayout } from './widgets-logic.js';
 import * as HomeLogic from './widgets-logic.js';
 import { createGridEditor } from './grideditor.js';
 import { getPref, setPref } from './prefs.js';
@@ -125,6 +125,11 @@ export function initHomeWidgets(DM) {
     'hw-edit': () => editor.enter(),
     'hw-toggle': (el) => { const id = el.dataset.id; if (!meta(id) || editor.isEditing()) return; const s = editor.saved; setSaved(isHidden(s, id) ? show(s, id) : hide(s, id)); },
     'hw-edit-from-settings': () => { window.location.hash = '#/home'; setTimeout(() => editor.enter(), 450); },
+    'hw-starter': async (el) => {
+      const st = STARTERS.find((x) => x.id === el.dataset.id); const l = st && starterLayout(st.id); if (!l) return;
+      const yes = await confirmDialog({ title: `Use “${st.name}”?`, message: 'This replaces your Home layout. You can still move, resize and hide widgets afterwards, or reset to the default.', okLabel: 'Use this layout' }); if (!yes) return;
+      setSaved(l); UI.toast(`Home set to ${st.name}`);
+    },
     'hw-reset-saved': async () => {
       const yes = await confirmDialog({ title: 'Reset your dashboard layout?', message: 'Widgets go back to their default order, sizes and visibility. Your theme isn’t changed.', okLabel: 'Reset layout' }); if (!yes) return;
       setSaved(defaultLayout()); UI.toast('Dashboard reset');
@@ -155,6 +160,9 @@ export function widgetsSettingsHtml(DM) {
   const list = WIDGETS.filter((w) => !started || document.querySelector(`#homeWidgets [data-wid="${w.id}"]`));
   return `<h3 class="group-title">Dashboard widgets</h3><div class="rows">${list.map(sw).join('')}</div>
     <p class="field__hint">Choose what appears on Home. Only widgets that show your real data are listed.</p>
+    <h3 class="group-title">Starter layouts</h3>
+    <ul class="starters">${STARTERS.map((st) => `<li><button type="button" class="starter" data-action="hw-starter" data-id="${st.id}"><span class="starter__mini" aria-hidden="true">${st.order.slice(0, 5).map((id) => `<i class="${['shopping', 'household', 'weather'].includes(id) && st.sizes[id] === 'm' ? 'is-half' : ''}">${icon((meta(id) || {}).icon || 'grid')}</i>`).join('')}</span><span class="starter__txt"><strong>${esc(st.name)}</strong><small>${esc(st.desc)}</small></span></button></li>`).join('')}</ul>
+    <p class="field__hint">A starting point you can still change. It replaces your current Home layout.</p>
     <h3 class="group-title">Widget layout</h3>
     <div class="rows"><button type="button" class="row" data-action="hw-edit-from-settings"><span class="row__icon">${icon('sliders')}</span><span class="row__text"><strong>Edit dashboard</strong><small>Resize, move, hide and add widgets. Tip: press and hold any widget on Home</small></span>${icon('chevron', 'row__chev')}</button>
     <button type="button" class="row" data-action="hw-reset-saved"${isDefaultLayout(l) ? ' disabled' : ''}><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Reset layout</strong><small>${isDefaultLayout(l) ? 'Already the default layout' : 'Back to the default order and sizes'}</small></span></button></div>`;

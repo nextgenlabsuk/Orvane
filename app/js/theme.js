@@ -5,7 +5,7 @@
    and the Settings control.
    ========================================================================== */
 const KEY = 'daymate:theme';
-const COLORS = { light: '#f2f7f5', dark: '#08141a' };
+const COLORS = { light: '#eaf1ff', dark: '#060a2a' };
 const read = () => { try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' || v === 'auto' ? v : 'dark'; } catch (_) { return 'dark'; } };
 const write = (v) => { try { localStorage.setItem(KEY, v); } catch (_) { /* applies for this visit only */ } };
 const prefersLight = () => !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);

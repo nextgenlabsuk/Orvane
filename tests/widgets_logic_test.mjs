@@ -106,4 +106,8 @@ eq(W.moveTo(W.defaultLayout(), 'household', 0), W.defaultLayout(), 'hidden widge
 const legacy = { order: ['tasks', 'overview', 'weather', 'quick', 'ask', 'schedule', 'upcoming', 'shopping', 'summary', 'household', 'wellbeing', 'routines', 'notes'], hidden: ['upcoming', 'household', 'routines', 'notes'], sizes: { schedule: 's', wellbeing: 'm' } };
 l = W.normaliseLayout(legacy); eq(l.order, legacy.order, 'old order kept'); eq(l.hidden, legacy.hidden, 'old hidden kept'); eq(l.sizes, legacy.sizes, 'old sizes kept'); ok(!('tall' in l), 'no tall key added');
 l = W.setTall(l, 'tasks', true); ok(JSON.stringify(l).length < 900, 'layout with tall stays small');
+// starter layouts (0.37.0)
+for (const st of W.STARTERS) { const sl = W.starterLayout(st.id); ok(sl && W.visibleIds(sl).join() === st.order.join(), `${st.id}: shows exactly its widgets, in order`); ok(sl.order.length === W.IDS.length, `${st.id}: every widget is still in the layout (hidden ones can be added back)`); eq(W.normaliseLayout(sl), sl, `${st.id}: already normal`); }
+ok(W.starterLayout('nope') === null, 'unknown starter -> null');
+ok(new Set(W.WIDGETS.map((w) => w.icon)).size >= 10, 'widgets have their own icons');
 console.log(`widgets_logic: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
