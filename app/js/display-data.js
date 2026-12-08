@@ -12,7 +12,7 @@ import { CONFIG } from './config.js';
 import { fromRow, toRow } from './mapping.js';
 import { completeChore, reopenChore } from './household-logic.js';
 import { condition, forecastUrl } from './weather.js';
-import { ymd, selectChores, findBin, selectUpcoming, selectShopping } from './display-logic.js';
+import { ymd, selectChores, findBin, selectUpcoming, selectShopping, selectMeals } from './display-logic.js';
 
 const live = (q) => q.is('deleted_at', null);
 
@@ -47,6 +47,9 @@ function shape(rows, now) {
   const reminders = [...(rows.appointments || []).map((row) => fromRow('appointments', row)), ...(rows.reminders || []).filter((r) => r.category !== 'bill').map((row) => fromRow('reminders', row))];
   const shopping = (rows.shopping || []).map((row) => ({ ...fromRow('shopping_items', row), ownerId: row.user_id }));
   const p = rows.home;
+  // Meals: only once the database has the meal planner (rows.meals present); before that the tile says "coming soon".
+  const planned = Array.isArray(rows.meals) ? rows.meals.map((row) => fromRow('meals', { ...row, day: row.day })).filter((m) => m.kind === 'plan') : null;
+  const mealBits = planned ? selectMeals(planned, today) : { meals: null, tomorrow: null };
   return {
     live: true,
     household,                                   // kept for ticking
@@ -54,7 +57,8 @@ function shape(rows, now) {
     bin: findBin(household, reminders, today),
     upcoming: selectUpcoming(reminders, now, 3),
     shopping: selectShopping(shopping),
-    meals: null, helpers: null,                  // not built yet: placeholder tiles
+    meals: mealBits.meals, tomorrow: mealBits.tomorrow,
+    helpers: null,                               // Little Helpers isn't built yet: placeholder
     home: p && typeof p.lat === 'number' ? { lat: p.lat, lon: p.lon, name: p.name || '' } : null,
     device: rows.device || null,
   };
@@ -73,16 +77,20 @@ export async function loadAll(conn, now = new Date()) {
   // Kitchen Display is Premium (a Premium partner covers both). Older databases without the check just carry on.
   try { const p = await client.rpc('is_premium', { p_user: user.id }); if (p && !p.error && p.data === false) throw new Error('not_premium'); }
   catch (e) { if (e && e.message === 'not_premium') throw e; }
-  const [hh, appts, rems, shop, prefs] = await Promise.all([
+  const from = new Date(now); from.setDate(from.getDate() - 1); const to = new Date(now); to.setDate(to.getDate() + 2);
+  // Meals need migration 029; a database without them just means "no meal planner yet" (never a failed refresh).
+  const mealsQ = (async () => { try { return await client.from('meals').select('*').eq('kind', 'plan').gte('day', ymd(from)).lte('day', ymd(to)).is('deleted_at', null); } catch (_) { return { error: true }; } })();
+  const [hh, appts, rems, shop, prefs, ml] = await Promise.all([
     live(client.from('household_info').select('*').eq('category', 'chore')),
     live(client.from('appointments').select('*')),
     live(client.from('reminders').select('*').neq('category', 'bill')),
     live(client.from('shopping_items').select('*')),
     client.from('user_preferences').select('home_name,home_lat,home_lon').eq('user_id', user.id).maybeSingle(),
+    mealsQ,
   ]);
   for (const r of [hh, appts, rems, shop]) if (r.error) throw r.error;
   const p = prefs && !prefs.error ? prefs.data : null;
-  return shape({ chores: hh.data, appointments: appts.data, reminders: rems.data, shopping: shop.data,
+  return shape({ chores: hh.data, appointments: appts.data, reminders: rems.data, shopping: shop.data, meals: ml && !ml.error ? ml.data : undefined,
     home: p ? { name: p.home_name, lat: p.home_lat, lon: p.home_lon } : null }, now);
 }
 

@@ -38,7 +38,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
   }
   { const { ctx, page } = await open(1280, 800, '?theme=night&at=07:42');
     ok('morning: breakfast is the big tile', /now\s*·\s*breakfast/i.test(await page.innerText('.kd-meal.is-focus')));
-    ok('meal planner not built: one small tile says so', /Meal plans are coming/.test(await page.innerText('.kd-card--meals')) && (await page.$$('.kd-meal')).length === 1 && /coming soon/i.test(await page.innerText('.kd-card--meals h2')));
+    ok('meals: breakfast big in the morning, then lunch and dinner, with tomorrow’s dinner', /Porridge/.test(await page.innerText('.kd-meal.is-focus')) && (await page.$$('.kd-meal')).length === 3 && /Tomorrow\s*Fish pie/i.test(await page.innerText('.kd-card--meals')) && !/coming soon/i.test(await page.innerText('.kd-card--meals h2')));
     ok('clock shows 7:42 am', (await page.innerText('#kdClock')).replace(/\s+/g, ' ').trim() === '7:42 am');
     ok('bin card: bin day tomorrow', /Bin day tomorrow/.test(await page.innerText('.kd-bin')));
     ok('3 coming up, shopping shows 5 to get, Little Helpers placeholder', (await page.$$('.kd-up li')).length === 3 && /5 to get/.test(await page.innerText('.kd-card--shop h2')) && /coming soon/i.test(await page.innerText('.kd-card--kids')));

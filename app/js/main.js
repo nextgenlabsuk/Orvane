@@ -25,6 +25,7 @@ import { initShoplists } from './shoplists.js';
 import { initShopping } from './shopping.js';
 import { initSharing } from './sharing.js';
 import { initDisplays } from './displays.js';
+import { initMeals } from './meals.js';
 import { initIcsImport } from './ics-import.js';
 import { initHousehold } from './household.js';
 import { initMoney } from './money.js';
@@ -69,5 +70,6 @@ ready().then((DM) => {
   try { initIcsImport(DM); } catch (err) { console.error('[Hivora] Calendar import failed to start:', err); }
   try { initSharing(DM); } catch (err) { console.error('[Hivora] Sharing failed to start:', err); }
   try { initDisplays(DM); } catch (err) { console.error('[Hivora] Kitchen displays failed to start:', err); }
+  try { initMeals(DM); } catch (err) { console.error('[Hivora] Meal planner failed to start:', err); }
   try { initAuth(DM); } catch (err) { console.error('[Hivora] Accounts failed to start:', err); }
 }).catch((err) => console.error('[Hivora] Part 2 failed to start:', err));

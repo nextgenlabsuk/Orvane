@@ -15,11 +15,12 @@ import { KINDS, encode, decode, normalise } from './household-logic.js';
 import { normalise as wbNormalise } from './wellbeing-logic.js';
 import { normaliseList as listNormalise } from './shoplists-logic.js';
 import { normalise as routineNormalise } from './routines-logic.js';
+import { normalise as mealNormalise } from './meals-logic.js';
 const iso = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
 
 /** Household kinds that are shared with a partner automatically. Pay (income) and bill amounts are shared one item at a time, never automatically; budgets and spending are never shared. */
 export const SHARED_KINDS = ['note', 'date', 'chore'];
-export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'wellbeing', 'memories', 'notifications'];
+export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'wellbeing', 'memories', 'notifications'];
 
 export function tableFor(col, item) {
   switch (col) {
@@ -29,6 +30,7 @@ export function tableFor(col, item) {
     case 'shoplists': return 'shopping_lists';
     case 'routines': return 'routines';
     case 'household': return 'household_info';
+    case 'meals': return 'meals';
     case 'wellbeing': return 'wellbeing_entries';
     case 'memories': return 'memories';
     case 'notifications': return 'notifications';
@@ -37,7 +39,7 @@ export function tableFor(col, item) {
 }
 
 export function colFor(tbl) {
-  const c = { tasks: 'tasks', appointments: 'reminders', reminders: 'reminders', shopping_items: 'shopping', shopping_lists: 'shoplists', routines: 'routines', household_info: 'household', wellbeing_entries: 'wellbeing', memories: 'memories', notifications: 'notifications' }[tbl];
+  const c = { tasks: 'tasks', appointments: 'reminders', reminders: 'reminders', shopping_items: 'shopping', shopping_lists: 'shoplists', routines: 'routines', household_info: 'household', meals: 'meals', wellbeing_entries: 'wellbeing', memories: 'memories', notifications: 'notifications' }[tbl];
   if (!c) throw new Error(`Unknown table ${tbl}`);
   return c;
 }
@@ -70,6 +72,9 @@ export function toRow(col, item, userId, ctx = {}) {
       return { ...base, name: item.name, repeat: item.repeat, days: item.days, remind_time: item.time || null, steps: item.steps, log: item.log || {}, paused: !!item.paused, ...stamps };
     case 'household':
       return { ...base, label: item.title, category: item.kind, value: encode(item), ...(ctx.circleId && SHARED_KINDS.includes(item.kind) ? { circle_id: ctx.circleId } : {}), ...(item.kind === 'income' ? shareOne(item, ctx.incomeShare, ctx) : {}), ...stamps };
+    case 'meals':   // shared with my partner like the shopping list
+      return { ...base, kind: item.kind, title: item.title, note: item.note || '', day: item.kind === 'plan' ? item.date : null, slot: item.kind === 'plan' ? item.slot : null,
+        ingredients: item.kind === 'recipe' ? (item.ingredients || []) : [], recipe_id: isUuid(item.recipeId) ? item.recipeId : null, ...(ctx.circleId ? { circle_id: ctx.circleId } : {}), ...stamps };
     case 'wellbeing':
       return { ...base, day: item.day, kind: item.kind, ref: item.ref || '', value: item.value | 0, text: item.text || '', ...stamps };
     case 'memories':
@@ -111,6 +116,11 @@ export function fromRow(tbl, row) {
       const kind = KINDS.includes(row.category) ? row.category : 'note';
       const rec = normalise({ kind, title: row.label, ...decode(kind, row.value || '') }) || { kind: 'note', title: String(row.label || '').slice(0, 80) || 'Note', text: String(row.value || '').slice(0, 500) };
       return { ...common, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}), ...rec };
+    }
+    case 'meals': {
+      const rec = mealNormalise({ kind: row.kind, title: row.title, note: row.note, date: typeof row.day === 'string' ? row.day.slice(0, 10) : '', slot: row.slot, ingredients: row.ingredients, recipeId: row.recipe_id || '' })
+        || { kind: 'recipe', title: String(row.title || 'Meal').slice(0, 80) || 'Meal', note: '', ingredients: [], invalid: true };
+      return { ...common, ...rec, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}) };
     }
     case 'wellbeing_entries': {
       const day = typeof row.day === 'string' ? row.day.slice(0, 10) : '';

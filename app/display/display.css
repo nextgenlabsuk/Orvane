@@ -305,3 +305,32 @@ html[data-kd="sage"] {
 .kd-theme strong { font-size: 1.35rem; }
 .kd-theme small { font-size: 1.1rem; color: var(--muted); font-weight: 600; }
 .kd-sheet__box--wide { width: min(100%, 76rem); }
+
+/* ---------- 0.44.0: real meals ---------- */
+.kd-col--a .kd-card--meals:has(.kd-meals--live) { flex: 1.35; }
+.kd-meals--live { flex: 1; min-height: 0; }
+.kd-meals--live .kd-meal:not(.is-focus) { flex: 0.8; }
+.kd-meal.is-past:not(.is-focus) .kd-meal__dish { color: var(--muted); text-decoration: line-through; font-weight: 500; }
+.kd-tomorrow { margin: 0; display: flex; align-items: center; gap: 0.8rem; min-width: 0; font-size: 1.3rem; font-weight: 600; }
+.kd-tomorrow__tag { flex: none; padding: 0.25rem 0.7rem; border-radius: 99px; background: var(--gold); color: var(--gold-ink); font-size: 1rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+.kd-tomorrow__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 999.98px), (max-aspect-ratio: 1/1) { .kd-meals.kd-meals--live { flex-direction: row; } .kd-meals--live .kd-meal { min-width: 0; } }
+@media (max-width: 560px) { .kd-meals.kd-meals--live { flex-direction: column; } }
+.kd-col, .kd-card { min-width: 0; }
+.kd-col.kd-col--a:has(.kd-meals--live) > .kd-card.kd-card--meals { flex: 1; }
+.kd-col.kd-col--a:has(.kd-meals--live) > .kd-card.kd-card--up { flex: none; }
+.kd-meals--live .kd-meal { overflow: hidden; }
+.kd-meals--live .kd-meal.is-focus .kd-meal__dish { font-size: 2.5rem; }
+.kd-meals--live .kd-meal { justify-content: center; padding: 0.75rem 1.25rem; }
+.kd-meals--live .kd-meal:not(.is-focus) { flex: none; }
+.kd-meals--live .kd-meal.is-focus { flex: 1; min-height: 7.5rem; padding: 1rem 1.4rem; }
+.kd-meals--live .kd-meal.is-past:not(.is-focus) { flex-direction: row; align-items: baseline; gap: 0.8rem; padding: 0.55rem 1.25rem; }
+.kd-meals--live .kd-meal.is-past:not(.is-focus) .kd-meal__note { display: none; }
+.kd-meals--live .kd-meal.is-past:not(.is-focus) .kd-meal__dish { font-size: 1.35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.kd-meals--live .kd-meal.is-past:not(.is-focus) .kd-meal__when { flex: none; }
+.kd-meals--live .kd-meal.is-past:not(.is-focus) { justify-content: flex-start; }
+/* the meals that aren't the big one: one compact line each, so the card fits a 1280×800 tablet */
+.kd-meals--live .kd-meal:not(.is-focus) { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 0.8rem; padding: 0.55rem 1.25rem; }
+.kd-meals--live .kd-meal:not(.is-focus) .kd-meal__note { display: none; }
+.kd-meals--live .kd-meal:not(.is-focus) .kd-meal__when { flex: none; }
+.kd-meals--live .kd-meal:not(.is-focus) .kd-meal__dish { font-size: 1.35rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -581,6 +581,42 @@
     </section>
   </div>
 
+  <!-- Meal planner: add or change a meal -->
+  <div class="modal" id="m-meal" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="mealSheetTitle">
+      <div class="sheet__head">
+        <span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar">
+          <div><p class="meal-when" id="mealWhen">Wed 9 · Dinner</p><h2 id="mealSheetTitle">Add a meal</h2></div>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <form class="sheet__form" id="mealForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field">
+            <label class="field__label" for="mealTitle" id="mealTitleLabel">What’s for dinner?</label>
+            <input class="input" id="mealTitle" type="text" maxlength="80" autocomplete="off" enterkeyhint="done">
+            <p class="field__error" id="mealTitleError" role="alert"></p>
+          </div>
+          <div class="field" id="mealRecipesField" hidden>
+            <p class="field__label" id="mealRecipesLabel">Your meals · tap to reuse</p>
+            <div class="meal-chips" id="mealRecipes" role="group" aria-labelledby="mealRecipesLabel"></div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="mealNote">Note (optional)</label>
+            <input class="input" id="mealNote" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Defrost the fish tonight">
+          </div>
+          <div class="meal-ingr" id="mealIngrBox"></div>
+        </div>
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--danger" id="mealDelete" data-action="meal-delete" hidden>Remove</button>
+          <button type="submit" class="btn btn--primary" id="mealSave">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
   <!-- Bill amount -->
   <div class="modal" id="m-money" hidden>
     <div class="modal__scrim" data-action="close-modal"></div>

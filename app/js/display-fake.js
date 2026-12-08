@@ -1,7 +1,7 @@
 /* ==========================================================================
    Hivora — Kitchen Display: made-up sample data (Stage 2 only).
    Stage 3 replaces this with the household's real chores, shopping and reminders.
-   Meals and Little Helpers stay null until those features exist, so the display shows its placeholder tiles.
+   Little Helpers stays null until it exists, so the display shows its placeholder.
    ========================================================================== */
 export function fakeData(now = new Date()) {
   const evening = now.getHours() >= 16;
@@ -9,7 +9,8 @@ export function fakeData(now = new Date()) {
     place: 'Our kitchen',
     weather: evening ? { temp: 4, text: 'Clear tonight', icon: 'moon' } : { temp: 6, text: 'Cloudy', icon: 'cloud' },
     bin: { day: 'tomorrow', label: 'Recycling (blue bin)' },
-    meals: null,          // no meal planner yet → placeholder tiles
+    meals: { breakfast: { title: 'Porridge & berries', note: '' }, lunch: { title: 'Ham sandwiches', note: 'Packed for school' }, dinner: { title: 'Spag bol', note: 'Sam’s at Nana’s' } },
+    tomorrow: { title: 'Fish pie', note: 'Defrost the fish tonight' },
     helpers: null,        // no Little Helpers yet → placeholder card
     chores: [
       { id: 'c1', title: 'Empty the dishwasher', who: 'Sam', done: true },

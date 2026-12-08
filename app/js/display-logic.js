@@ -4,6 +4,7 @@
    ========================================================================== */
 import { onOrAfter, addDays } from './recur.js';
 import { choreStatus } from './household-logic.js';
+import { dayPlan } from './meals-logic.js';
 
 /** Which meal gets the big tile: breakfast until 11am, lunch until 4pm, then dinner (the dinner plan shows from 4pm). */
 export function mealFocus(date) {
@@ -167,4 +168,13 @@ export function isNight(d, start = 1320, end = 360) {
   const m = d.getHours() * 60 + d.getMinutes();
   if (start === end) return false;
   return start < end ? m >= start && m < end : m >= start || m < end;
+}
+
+/** Today's meals for the display ({ breakfast, lunch, dinner }, each { title, note } or null) and tomorrow's dinner. */
+export function selectMeals(meals, today) {
+  const p = dayPlan(meals, today);
+  const pick = (m) => (m ? { title: m.title, note: m.note || '' } : null);
+  const [y, mo, d] = today.split('-').map(Number); const t = new Date(y, mo - 1, d + 1);
+  const tomorrow = dayPlan(meals, ymd(t)).dinner;
+  return { meals: { breakfast: pick(p.breakfast), lunch: pick(p.lunch), dinner: pick(p.dinner) }, tomorrow: pick(tomorrow) };
 }
