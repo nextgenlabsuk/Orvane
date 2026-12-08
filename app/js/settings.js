@@ -14,6 +14,7 @@ import { lookSettingsHtml, lookSummary } from './look.js';
 import { widgetsSettingsHtml } from './homewidgets.js';
 import { pagesSettingsHtml } from './pagewidgets.js';
 import { NOTES } from './whatsnew.js';
+import { admin, checkAdmin, loadStats, adminHtml } from './admin.js';
 
 const FAQ = [
   ['Is my data private?', 'Your planner is saved on your device and, when you sign in, to your private account. Only you can read it. Orvane AI sends your message and your upcoming planner items to Google Gemini to answer; nothing is sent until you press Send.'],
@@ -35,6 +36,7 @@ export function initSettingsHub(DM) {
     appearance:    { title: 'Personalisation', icon: 'grid', desc: 'Themes, colours, backgrounds and your Home dashboard' },
     privacy:       { title: 'Privacy & Data', icon: 'shield', desc: 'Analytics, permissions, backup, sync and erasing data' },
     help:          { title: 'Help & About', icon: 'info', desc: 'FAQs, contact, version and what’s new' },
+    admin:         { title: 'Admin', icon: 'chart', desc: 'Orvane at a glance. Totals only, never anyone’s data.' },
   };
   /* what search looks through */
   const INDEX = [
@@ -72,7 +74,7 @@ export function initSettingsHub(DM) {
   /* Pages that were merged: old links, search results and tests still land in the right place. */
   const ALIAS = { weather: 'ai', data: 'privacy' };
   const hub = { q: '' };
-  const page = () => { const m = /^#\/more\/([a-z]+)/.exec(window.location.hash); const k = m && (ALIAS[m[1]] || m[1]); return k && PAGES[k] ? k : ''; };
+  const page = () => { const m = /^#\/more\/([a-z]+)/.exec(window.location.hash); const k = m && (ALIAS[m[1]] || m[1]); return k && PAGES[k] && (k !== 'admin' || admin.is) ? k : ''; };
   const go = (p) => { window.location.hash = p ? `#/more/${p}` : '#/more'; };
 
   const row = (o) => {
@@ -176,6 +178,7 @@ export function initSettingsHub(DM) {
         ${row({ action: 'reset-data', icon: 'trash', title: 'Erase all data', sub: 'Removes everything on this device and in your account', danger: true, chev: false })}
       </div><p class="fine">Erasing always asks you to confirm first.</p>`;
     },
+    admin() { if (!admin.stats && !admin.loading && !admin.error) setTimeout(() => loadStats(redraw), 0); return adminHtml(esc, icon); },
     ai(info) { return `${content.aiOnly(info)}<h3 class="group-title">Weather &amp; location</h3>${content.weatherOnly()}`; },
     privacy(info) { return `${content.privacyOnly()}<h3 class="group-title">Your data</h3>${content.dataOnly(info)}`; },
     help(info) {
@@ -261,6 +264,8 @@ export function initSettingsHub(DM) {
         ${row({ action: 'sign-out', icon: 'lock', title: 'Sign out', sub: 'Removes your data from this device. It stays safe in your account.', chev: false })}
         ${row({ action: 'delete-account', icon: 'trash', title: 'Delete my account', sub: 'Permanently removes your account and all its data', danger: true, chev: false })}`) : ''}
 
+      ${Account.user && admin.is ? group('Owner', pageRow('admin', { sub: 'Users, Premium and what people use' })) : ''}
+
       ${info.roadmap.length ? `<h3 class="group-title">What’s coming next</h3><ul class="features">${info.roadmap.map((r) => `<li class="feature"><span class="feature__icon">${icon(r.icon)}</span><span class="feature__text"><strong>${esc(r.title)}</strong><small>${esc(r.text)}</small></span><span class="feature__side"><span class="badge">Soon</span></span></li>`).join('')}</ul>` : ''}
       <p class="about"><strong>Orvane</strong><br>${esc(DM.APP.tagline)}<br>Version ${esc(DM.APP.version)} · Part ${esc(DM.APP.stage)}</p></div>`;
   }
@@ -274,6 +279,7 @@ export function initSettingsHub(DM) {
   function draw() {
     const host = document.getElementById('view-more');
     if (!host || DM.route !== 'more') return;
+    checkAdmin(Account.user ? Account.user.id : null, redraw);
     const info = DM.moreInfo(); const p = page();
     const scroll = window.scrollY;
     host.innerHTML = p ? subpage(p, info) : landing(info);
@@ -281,6 +287,8 @@ export function initSettingsHub(DM) {
     if (hub.keep) { window.scrollTo(0, scroll); hub.keep = false; }
     window.dispatchEvent(new CustomEvent('daymate:hub-drawn'));
   }
+
+  function redraw() { if (DM.route === 'more') { hub.keep = true; draw(); } }
 
   DM.setMoreRenderer((host) => { if (host !== document.getElementById('view-more')) return false; draw(); return true; });
   window.addEventListener('hashchange', () => { if (DM.route === 'more') { hub.q = ''; draw(); window.scrollTo(0, 0); } });
@@ -295,6 +303,7 @@ export function initSettingsHub(DM) {
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-action="toggle-analytics"]')) setTimeout(() => { hub.keep = true; draw(); }, 50); });
 
   DM.registerActions({
+    'admin-refresh': () => loadStats(redraw),
     'hub-back': () => { if (window.history.length > 1) window.history.back(); else go(''); },
     'hub-theme': (el) => { setThemePref(el.dataset.v); hub.keep = true; draw(); },
     'hub-pref': (el) => { const k = el.dataset.k; if (k) setPref(k, !getPref(k)); },
