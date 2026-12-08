@@ -39,6 +39,7 @@ const STUB = `export function createClient() { const q = () => { const o = new P
     ok(`${route}: strip shown at the bottom`, s && s.route === route && s.shown && s.belowView, JSON.stringify(s));
     if (route === 'home') {
       ok('feedback link has the in-app subject', s.fb.startsWith('mailto:') && decodeURIComponent(s.fb).includes(`subject=Hivora ${version} feedback`), s.fb);
+      ok('feedback email starts with a template', decodeURIComponent(s.fb).includes("What I'd change or add:") && decodeURIComponent(s.fb).includes(`(Hivora ${version} · `), s.fb);
       ok('problem link has subject + template', decodeURIComponent(s.pr).includes(`Hivora ${version} — problem report`) && decodeURIComponent(s.pr).includes('What happened:'), s.pr);
     }
   }
@@ -69,13 +70,15 @@ const STUB = `export function createClient() { const q = () => { const o = new P
   const went = await page.evaluate(() => window.__went);
   const g = went[0] || ''; const gu = (() => { try { return new URL(g); } catch (_) { return null; } })();
   ok('Gmail opens a compose with our address, subject and template', !!gu && gu.host === 'mail.google.com' && gu.searchParams.get('to') === 'Luke.haycock93@gmail.com'
-    && gu.searchParams.get('su') === `Hivora ${version} — problem report` && (gu.searchParams.get('body') || '').startsWith('What happened:'), g);
+    && gu.searchParams.get('su') === `Hivora ${version} — problem report` && (gu.searchParams.get('body') || '').startsWith('Hi Hivora team,') && gu.searchParams.get('body').includes('What happened:'), g);
   ok('chooser closes after picking', await page.evaluate(() => !document.getElementById('m-mailpick').classList.contains('is-open')));
 
   // Settings > Help & About rows use the same chooser.
   await page.evaluate(() => { location.hash = '#/more/help'; }); await page.waitForTimeout(600);
   const helpLink = await page.$('#view-more a[href^="mailto:"]');
   if (helpLink) { await helpLink.click(); await page.waitForTimeout(500); }
+  const helpHrefs = await page.evaluate(() => [...document.querySelectorAll('#view-more a[href^="mailto:"]')].map((a) => decodeURIComponent(a.getAttribute('href'))));
+  ok('Help & About: all three emails have templates', helpHrefs.length === 3 && helpHrefs.every((h) => h.includes('body=Hi Hivora team,')) && helpHrefs.some((h) => h.includes('I need help with:')), JSON.stringify(helpHrefs));
   ok('Help & About email rows open the chooser too', !!helpLink && await page.evaluate(() => document.getElementById('m-mailpick').classList.contains('is-open')));
   await page.evaluate(() => DAYMATE.Modal.close('m-mailpick')); await page.waitForTimeout(300);
 

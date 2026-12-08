@@ -15,6 +15,7 @@ import { widgetsSettingsHtml } from './homewidgets.js';
 import { pagesSettingsHtml } from './pagewidgets.js';
 import { NOTES } from './whatsnew.js';
 import { admin, checkAdmin, loadStats, adminHtml } from './admin.js';
+import { feedbackLinks } from './feedbackfoot.js';
 
 const FAQ = [
   ['Is my data private?', 'Your planner is saved on your device and, when you sign in, to your private account. Only you can read it. Hivora AI sends your message and your upcoming planner items to Google Gemini to answer; nothing is sent until you press Send.'],
@@ -182,13 +183,12 @@ export function initSettingsHub(DM) {
     ai(info) { return `${content.aiOnly(info)}<h3 class="group-title">Weather &amp; location</h3>${content.weatherOnly()}`; },
     privacy(info) { return `${content.privacyOnly()}<h3 class="group-title">Your data</h3>${content.dataOnly(info)}`; },
     help(info) {
-      const subj = encodeURIComponent(`Hivora ${DM.APP.version} — problem report`);
-      const body = encodeURIComponent(`What happened:\n\n\nWhat I expected:\n\n\n(Version ${DM.APP.version}, ${navigator.userAgent})`);
+      const fb = mail ? feedbackLinks(mail, DM.APP.version, navigator.userAgent) : {};
       return `<div class="rows">
-        ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent('Hivora support')}`, ext: true, icon: 'mail', title: 'Contact support', sub: mail }) : ''}
-        ${mail ? row({ href: `mailto:${mail}?subject=${subj}&body=${body}`, ext: true, icon: 'flag', title: 'Report a problem', sub: 'Opens an email with your version filled in' }) : ''}
+        ${mail ? row({ href: fb.support, ext: true, icon: 'mail', title: 'Contact support', sub: mail }) : ''}
+        ${mail ? row({ href: fb.problem, ext: true, icon: 'flag', title: 'Report a problem', sub: 'Opens an email with a few questions to fill in' }) : ''}
         ${row({ action: 'copy-diagnostics', icon: 'copy', title: 'Copy diagnostics', sub: 'Technical details only, to paste into an email. Nothing is sent.', chev: false })}
-        ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent(`Hivora ${DM.APP.version} feedback`)}`, ext: true, icon: 'sparkles', title: 'Send feedback', sub: 'Ideas and things you’d change' }) : ''}
+        ${mail ? row({ href: fb.feedback, ext: true, icon: 'sparkles', title: 'Send feedback', sub: 'Ideas and things you’d change' }) : ''}
         ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
         ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Hivora', sub: 'Add it to your Home Screen like an app' })}
       </div>

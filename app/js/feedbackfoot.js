@@ -2,16 +2,33 @@
    0.37.2: "Send feedback" strip at the bottom of every page (same two emails as Settings > Help & About, so feedback
            lands in the same Gmail labels). Hidden on the Assistant page and when no contact email is set.
    0.37.3: any link to the contact address (this strip and the Help & About rows) opens a small chooser instead:
-           Gmail first, then "Other email app" (the phone's default mail app) and "Copy email address". */
+           Gmail first, then "Other email app" (the phone's default mail app) and "Copy email address".
+           Every email starts with a short template to fill in (feedbackLinks). */
 import { CONFIG } from './config.js';
 
 const HIDE_ON = new Set(['assistant']);
 
+/** Short, readable device name for the email footer, e.g. "iPhone" or "Android". */
+export function deviceLabel(ua = '') {
+  if (/iphone/i.test(ua)) return 'iPhone';
+  if (/ipad/i.test(ua) || (/macintosh/i.test(ua) && /mobile/i.test(ua))) return 'iPad';
+  if (/android/i.test(ua)) return 'Android';
+  if (/windows/i.test(ua)) return 'Windows';
+  if (/macintosh|mac os/i.test(ua)) return 'Mac';
+  return 'Other device';
+}
+
+/** The three support emails, each with a subject the Gmail filters sort on and a starter message to fill in. */
 export function feedbackLinks(mail, version, ua) {
-  const feedback = `mailto:${mail}?subject=${encodeURIComponent(`Hivora ${version} feedback`)}`;
-  const problem = `mailto:${mail}?subject=${encodeURIComponent(`Hivora ${version} — problem report`)}`
-    + `&body=${encodeURIComponent(`What happened:\n\n\nWhat I expected:\n\n\n(Version ${version}, ${ua})`)}`;
-  return { feedback, problem };
+  const tag = `(Hivora ${version} · ${deviceLabel(ua)})`;
+  const link = (subject, body) => `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return {
+    feedback: link(`Hivora ${version} feedback`,
+      `Hi Hivora team,\n\nWhat I like:\n\n\nWhat I'd change or add:\n\n\nAnything else:\n\n\n${tag}`),
+    problem: link(`Hivora ${version} — problem report`,
+      `Hi Hivora team,\n\nWhat happened:\n\n\nWhat I was trying to do:\n\n\nDoes it happen every time? (yes / sometimes / just once)\n\n\n${tag}\n${ua}`),
+    support: link('Hivora support', `Hi Hivora team,\n\nI need help with:\n\n\n${tag}`),
+  };
 }
 
 /** Splits a mailto: link into { to, subject, body }. */
