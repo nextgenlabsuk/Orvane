@@ -6,7 +6,7 @@
    IMPORTANT: bump VERSION every time you deploy changed files. That creates
    a fresh cache and tells installed copies of the app that an update exists.
    ========================================================================== */
-const VERSION = 'v0.39.0';
+const VERSION = 'v0.39.1';
 const CACHE = `daymate-app-${VERSION}`;
 
 const APP_SHELL = [
@@ -149,7 +149,12 @@ self.addEventListener('fetch', (event) => {
       // The kitchen display is its own page (./display/); everything else is the app.
       const key = stripQuery(req.url).replace(/\/display\/?$/, '/display/index.html');
       const page = /\/display\/(index\.html)?$/.test(key) ? './display/index.html' : './index.html';
-      return (await cache.match(key)) || (await cache.match(page)) || fetch(req);
+      const hit = await cache.match(key); if (hit) return hit;
+      // A page this version doesn't know (e.g. one added in a later release): try the internet first, so it can't be
+      // swapped for the app's main page. Offline, or if the site says it doesn't exist, fall back to the cached page.
+      const net = await fetch(req).catch(() => null);
+      if (net && net.ok) return net;
+      return (await cache.match(page)) || fetch(req);
     })());
     return;
   }

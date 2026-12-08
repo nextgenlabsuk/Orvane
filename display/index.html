@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hivora Kitchen Display</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#060a2a">
+  <link rel="icon" type="image/svg+xml" href="../app/icons/favicon.svg">
+  <style>
+    html, body { margin: 0; height: 100%; background: #060a2a; color: #c3cdee; font: 600 20px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { display: grid; place-items: center; text-align: center; }
+    img { width: 64px; height: 64px; }
+    a { color: #9cbcff; }
+  </style>
+  <script>
+    /* Hivora — kitchen display launcher (/display/, outside the app's service-worker scope).
+       Why it exists: a device that used Hivora before 0.39.0 has an older offline copy of the app that doesn't know the
+       display page, and it would show the app's main page at /app/display/ instead (unstyled). This page sits outside
+       that offline copy, so it always loads. It brings the offline copy up to date (or, if that can't finish, removes it;
+       the app puts it back next time), then opens the real display. */
+    (function () {
+      var target = '../app/display/' + location.search;
+      var go = function () { location.replace(target); };
+      var timeout = setTimeout(go, 12000);               // never get stuck here
+      if (!('serviceWorker' in navigator) || !window.caches) { clearTimeout(timeout); return go(); }
+      var appScope = new URL('../app/', location.href).href;
+      var displayUrl = new URL('../app/display/index.html', location.href).href;
+      var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+      var settled = function (w, ms) {                    // resolves once a worker has finished installing (or failed)
+        return new Promise(function (r) {
+          if (!w || w.state === 'installed' || w.state === 'activated' || w.state === 'redundant') return r();
+          var t = setTimeout(r, ms); w.addEventListener('statechange', function () { if (w.state !== 'installing') { clearTimeout(t); r(); } });
+        });
+      };
+      var activated = function (w, ms) {
+        return new Promise(function (r) {
+          if (!w || w.state === 'activated' || w.state === 'redundant') return r();
+          var t = setTimeout(r, ms); w.addEventListener('statechange', function () { if (w.state === 'activated' || w.state === 'redundant') { clearTimeout(t); r(); } });
+        });
+      };
+      var cachedDisplay = function () {                   // does any Hivora offline copy on this device have the display page?
+        return caches.keys().then(function (keys) {
+          return Promise.all(keys.filter(function (k) { return k.indexOf('daymate-app-') === 0; }).map(function (k) {
+            return caches.open(k).then(function (c) { return c.match(displayUrl); }).then(function (r) { return !!r; });
+          }));
+        }).then(function (list) { return list.indexOf(true) !== -1; }).catch(function () { return false; });
+      };
+      navigator.serviceWorker.getRegistration(appScope).then(function (reg) {
+        if (!reg || !reg.active) return;                  // nothing installed: the display page sets everything up itself
+        return reg.update().catch(function () {})
+          .then(function () { return settled(reg.installing, 8000); })
+          .then(function () { if (reg.waiting) { var w = reg.waiting; w.postMessage({ type: 'SKIP_WAITING' }); return activated(w, 4000); } })
+          .then(function () { return wait(150); })
+          .then(cachedDisplay)
+          .then(function (ok) { if (reg.waiting || !ok) return reg.unregister(); });   // still old: remove it, so it can't hijack the page
+      }).catch(function () {}).then(function () { clearTimeout(timeout); go(); });
+    })();
+  </script>
+</head>
+<body>
+  <main>
+    <img src="../app/icons/favicon.svg" alt="">
+    <p>Opening the kitchen display…</p>
+    <p><a href="../app/display/">Tap here if nothing happens</a></p>
+  </main>
+</body>
+</html>
