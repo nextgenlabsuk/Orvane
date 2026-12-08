@@ -76,6 +76,7 @@ const PAGES = [
       { id: 'chores', title: 'Chores', desc: 'Recurring jobs', icon: 'check', sel: '[aria-labelledby="hh-h-chore"]', sizes: LIST, tall: true },
       { id: 'dates', title: 'Key dates', desc: 'MOTs, renewals, birthdays', icon: 'calendar', sel: '[aria-labelledby="hh-h-date"]', sizes: LIST, tall: true },
       { id: 'notes', title: 'Home notes', desc: 'Bin days, wifi, handy numbers', icon: 'list', sel: '[aria-labelledby="hh-h-note"]', sizes: LIST, tall: true },
+      { id: 'display', title: 'Kitchen display', desc: 'Your day on a kitchen tablet, laptop or TV', icon: 'device', sel: '.hh-kd', sizes: LIST },
     ] },
 ];
 PAGES.forEach((p) => { p.widgets.forEach((w) => { w.def = true; }); p.logic = createLogic(p.widgets); });

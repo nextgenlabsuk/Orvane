@@ -39,6 +39,7 @@ export function initSettingsHub(DM) {
     navigation:    { title: 'Navigation', icon: 'device', desc: 'How you move between pages on your phone' },
     privacy:       { title: 'Privacy & Data', icon: 'shield', desc: 'Analytics, permissions, backup, sync and erasing data' },
     help:          { title: 'Help & About', icon: 'info', desc: 'FAQs, contact, version and what’s new' },
+    displays:      { title: 'Paired displays', icon: 'device', desc: 'Kitchen displays showing your day: rename, night clock, remove' },
     admin:         { title: 'Admin', icon: 'chart', desc: 'Hivora at a glance. Totals only, never anyone’s data.' },
   };
   /* what search looks through */
@@ -68,6 +69,7 @@ export function initSettingsHub(DM) {
     ['data', 'Import a calendar', 'import calendar ics ical events google apple outlook file'],
     ['data', 'Erase all data', 'erase delete reset clear data'],
     ['data', 'Sync status', 'sync status cloud account offline'],
+    ['displays', 'Paired displays', 'kitchen display tablet tv screen pair paired remove revoke night clock rename fully kiosk'],
     ['help', 'Check for updates', 'update version check latest install'],
     ['help', 'Copy diagnostics', 'diagnostics debug log error report problem support technical details'],
     ['help', 'Contact support', 'help support contact email feedback report problem bug'],
@@ -96,6 +98,7 @@ export function initSettingsHub(DM) {
 
   /* ---------- the pages ---------- */
   const content = {
+    displays() { return '<div id="displaysPage"><p class="fine" role="status">Checking…</p></div>'; },
     account(info) {
       const name = Store.state.settings.name; const email = Account.user ? Account.user.email : '';
       const nameField = `<label class="field"><span class="field__label">Display name</span><input class="input" id="acctName" maxlength="30" autocomplete="nickname" placeholder="What should Hivora call you?" value="${esc(name)}"></label>`;
@@ -258,7 +261,8 @@ export function initSettingsHub(DM) {
         ${row({ href: '#/money', icon: 'wallet', tint: 'green', title: 'Money', value: 'Early preview' })}
         ${row({ href: '#/assistant', icon: 'sparkles', tint: 'violet', title: 'Ask Hivora', value: Account.user ? '' : 'Sign in to chat' })}
         ${row({ href: '#/memory', icon: 'list', tint: 'violet', title: 'Memory', value: String(Store.state.memories.length) })}
-        ${row({ href: '#/notifications', icon: 'bell', tint: 'red', title: 'Notification centre', badge: info.unread ? String(info.unread) : '' })}`)}
+        ${row({ href: '#/notifications', icon: 'bell', tint: 'red', title: 'Notification centre', badge: info.unread ? String(info.unread) : '' })}
+        ${Account.user ? row({ href: '#/more/displays', icon: 'device', tint: 'blue', title: 'Paired displays', valueId: 'displaysCount', value: ' ' }) : ''}`)}
 
       ${group('Preferences', `${pageRow('appearance', { tint: 'blue' })}${pageRow('navigation', { tint: 'blue' })}${pageRow('notifications', { tint: 'orange' })}${pageRow('ai', { tint: 'cyan', icon: 'sun' })}`)}
 

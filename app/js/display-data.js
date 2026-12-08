@@ -2,10 +2,13 @@
    Hivora — Kitchen Display: real household data (Stage 3).
    Reads straight from Supabase with the account that is signed in to Hivora on this device, under the same database
    rules as the app (so a partner's shared chores, shopping and events come through, and nothing else).
-   Stage 5 swaps the signed-in account for a limited display pass; nothing else here needs to change.
-   Only reads, plus one write: ticking a chore (same fields and rules as ticking it in the app).
+   Stage 5: a paired display (no sign-in) uses its own secret instead, through the display_* database functions
+   (supabase/migrations/026_kitchen_displays.sql). They return only what this screen needs.
+   Two kinds of connection, same results:  { kind: 'account', client, user }  or  { kind: 'token', token }.
+   Writes: ticking a chore, adding a shopping item, adding a calendar event. Nothing else.
    ========================================================================== */
 import { getClient, isConfigured } from './supabase.js';
+import { CONFIG } from './config.js';
 import { fromRow, toRow } from './mapping.js';
 import { completeChore, reopenChore } from './household-logic.js';
 import { condition, forecastUrl } from './weather.js';
@@ -24,21 +27,26 @@ export async function connect() {
   } catch (_) { return null; }
 }
 
-/** Everything the display needs, in one go. Throws if the network fails (the caller keeps what it had). */
-export async function loadAll({ client, user }, now = new Date()) {
+/** Call one of the display_* database functions over plain HTTPS (no Supabase library needed on a paired display).
+    Throws Error('unavailable') if the database doesn't have it yet, Error('offline') if it can't be reached. */
+export async function rpc(name, args) {
+  let r;
+  try {
+    const key = CONFIG.supabaseAnonKey.trim();
+    r = await fetch(`${CONFIG.supabaseUrl.trim()}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args), cache: 'no-store' });
+  } catch (_) { throw new Error('offline'); }
+  if (r.status === 404) throw new Error('unavailable');
+  if (!r.ok) throw new Error('offline');
+  return r.json();
+}
+
+/** Turn database rows into what the screen shows. */
+function shape(rows, now) {
   const today = ymd(now);
-  const [hh, appts, rems, shop, prefs] = await Promise.all([
-    live(client.from('household_info').select('*').eq('category', 'chore')),
-    live(client.from('appointments').select('*')),
-    live(client.from('reminders').select('*').neq('category', 'bill')),
-    live(client.from('shopping_items').select('*')),
-    client.from('user_preferences').select('home_name,home_lat,home_lon').eq('user_id', user.id).maybeSingle(),
-  ]);
-  for (const r of [hh, appts, rems, shop]) if (r.error) throw r.error;
-  const household = (hh.data || []).map((row) => ({ ...fromRow('household_info', row), ownerId: row.user_id }));
-  const reminders = [...(appts.data || []).map((row) => fromRow('appointments', row)), ...(rems.data || []).map((row) => fromRow('reminders', row))];
-  const shopping = (shop.data || []).map((row) => fromRow('shopping_items', row));
-  const p = prefs && !prefs.error ? prefs.data : null;
+  const household = (rows.chores || []).map((row) => ({ ...fromRow('household_info', row), ownerId: row.user_id }));
+  const reminders = [...(rows.appointments || []).map((row) => fromRow('appointments', row)), ...(rows.reminders || []).filter((r) => r.category !== 'bill').map((row) => fromRow('reminders', row))];
+  const shopping = (rows.shopping || []).map((row) => fromRow('shopping_items', row));
+  const p = rows.home;
   return {
     live: true,
     household,                                   // kept for ticking
@@ -47,14 +55,43 @@ export async function loadAll({ client, user }, now = new Date()) {
     upcoming: selectUpcoming(reminders, now, 3),
     shopping: selectShopping(shopping),
     meals: null, helpers: null,                  // not built yet: placeholder tiles
-    home: p && typeof p.home_lat === 'number' ? { lat: p.home_lat, lon: p.home_lon, name: p.home_name || '' } : null,
+    home: p && typeof p.lat === 'number' ? { lat: p.lat, lon: p.lon, name: p.name || '' } : null,
+    device: rows.device || null,
   };
 }
 
+/** Everything the display needs, in one go. Throws if the network fails (the caller keeps what it had);
+    Error('not_paired') if this display has been removed in Settings. */
+export async function loadAll(conn, now = new Date()) {
+  if (conn.kind === 'token') {
+    const r = await rpc('display_data', { p_token: conn.token });
+    if (!r || !r.ok) throw new Error(r && r.error === 'not_paired' ? 'not_paired' : 'offline');
+    return shape(r, now);
+  }
+  const { client, user } = conn;
+  const [hh, appts, rems, shop, prefs] = await Promise.all([
+    live(client.from('household_info').select('*').eq('category', 'chore')),
+    live(client.from('appointments').select('*')),
+    live(client.from('reminders').select('*').neq('category', 'bill')),
+    live(client.from('shopping_items').select('*')),
+    client.from('user_preferences').select('home_name,home_lat,home_lon').eq('user_id', user.id).maybeSingle(),
+  ]);
+  for (const r of [hh, appts, rems, shop]) if (r.error) throw r.error;
+  const p = prefs && !prefs.error ? prefs.data : null;
+  return shape({ chores: hh.data, appointments: appts.data, reminders: rems.data, shopping: shop.data,
+    home: p ? { name: p.home_name, lat: p.home_lat, lon: p.home_lon } : null }, now);
+}
+
 /** Tick (or untick) a chore, exactly as the app does. Returns the updated chore. `prev` undoes a tick made on this screen. */
-export async function setChoreDone({ client, user }, chore, done, today, prev) {
+export async function setChoreDone(conn, chore, done, today, prev) {
   const patch = done ? completeChore(chore, today) : reopenChore(chore, prev || {});
   const next = { ...chore, ...patch, updatedAt: new Date().toISOString() };
+  if (conn.kind === 'token') {
+    const r = await rpc('display_set_chore', { p_token: conn.token, p_owner: chore.ownerId, p_id: chore.id, p_value: toRow('household', next, chore.ownerId, {}).value });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'not-saved');
+    return next;
+  }
+  const { client, user } = conn;
   const owner = chore.ownerId || user.id;
   const row = toRow('household', next, owner, {});
   delete row.user_id; delete row.id; delete row.circle_id; delete row.created_at; delete row.deleted_at;   // never change who owns it or where it's shared
@@ -62,6 +99,36 @@ export async function setChoreDone({ client, user }, chore, done, today, prev) {
   if (error) throw error;
   if (!data || !data.length) throw new Error('not-saved');   // no row changed: someone changed it first, or it was removed
   return next;
+}
+
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+const tidy = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/** Add to the shopping list (the shared one if this person shares a list). */
+export async function addShopping(conn, name) {
+  const nm = tidy(name, 80); if (!nm) throw new Error('empty');
+  if (conn.kind === 'token') {
+    const r = await rpc('display_add_shopping', { p_token: conn.token, p_name: nm });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'not-saved');
+    return;
+  }
+  const { client, user } = conn;
+  const c = await client.from('circle_members').select('circle_id').eq('user_id', user.id).maybeSingle();
+  const { error } = await client.from('shopping_items').insert({ user_id: user.id, id: uuid(), name: nm, circle_id: (c && c.data && c.data.circle_id) || null });
+  if (error) throw error;
+}
+
+/** Add a calendar event (private to the person, as when added in the app). time '' = all day. */
+export async function addEvent(conn, { title, date, time }) {
+  const t = tidy(title, 120); if (!t) throw new Error('empty');
+  if (conn.kind === 'token') {
+    const r = await rpc('display_add_event', { p_token: conn.token, p_title: t, p_date: date, p_time: time || null });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'not-saved');
+    return;
+  }
+  const { client, user } = conn;
+  const { error } = await client.from('appointments').insert({ user_id: user.id, id: uuid(), title: t, appt_date: date, appt_time: time || null });
+  if (error) throw error;
 }
 
 /** Current weather for the home location saved in Hivora (or the one saved on this device). Null if unknown or offline. */
