@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.37.3', title: 'Feedback, your way', lines: ['Send feedback and Report a problem now let you pick Gmail, another email app, or just copy our address.', 'Each email starts with a few quick questions, so you know what to write.'] },
   { v: '0.37.2', title: 'Tell us what you think', lines: ['Every page now ends with Send feedback and Report a problem buttons, so ideas and bugs are one tap away.'] },
   { v: '0.37.1', title: 'See what you type', lines: ['On iPhone the keyboard no longer covers the box you’re typing in, like your email when signing in.'] },
   { v: '0.37.0', title: 'A brighter Hivora', lines: ['Deep navy and electric blue, and every theme is more colourful. Miss the old look? Pick Jade.', 'Themes come in groups with a live preview. Warm and Bold themes are part of Premium.', 'A new honeycomb icon, plus new backgrounds (Honeycomb, Night sky, Winter) and starter layouts for Home.'] },

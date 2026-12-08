@@ -39,6 +39,7 @@ const STUB = `export function createClient() { const q = () => { const o = new P
     ok(`${route}: strip shown at the bottom`, s && s.route === route && s.shown && s.belowView, JSON.stringify(s));
     if (route === 'home') {
       ok('feedback link has the in-app subject', s.fb.startsWith('mailto:') && decodeURIComponent(s.fb).includes(`subject=Hivora ${version} feedback`), s.fb);
+      ok('feedback email starts with a template', decodeURIComponent(s.fb).includes("What I'd change or add:") && decodeURIComponent(s.fb).includes(`(Hivora ${version} · `), s.fb);
       ok('problem link has subject + template', decodeURIComponent(s.pr).includes(`Hivora ${version} — problem report`) && decodeURIComponent(s.pr).includes('What happened:'), s.pr);
     }
   }
@@ -55,6 +56,38 @@ const STUB = `export function createClient() { const q = () => { const o = new P
 
   await page.evaluate(() => { location.hash = '#/assistant'; }); await page.waitForTimeout(500);
   ok('assistant: strip hidden', await page.evaluate(() => DAYMATE.route !== 'assistant' || document.getElementById('feedbackFoot').hidden));
+
+  // 0.37.3: tapping a feedback button opens the chooser, Gmail first.
+  await page.evaluate(() => { location.hash = '#/home'; window.__went = []; window.__hivoraMailGo = (u) => window.__went.push(u); }); await page.waitForTimeout(400);
+  await page.evaluate(() => document.querySelector('#feedbackFoot [data-fb="problem"]').scrollIntoView());
+  await page.click('#feedbackFoot [data-fb="problem"]'); await page.waitForTimeout(500);
+  const pick = await page.evaluate(() => { const m = document.getElementById('m-mailpick'); const btns = [...m.querySelectorAll('.sheet__actions > *')].map((b) => b.textContent.trim());
+    return { open: m.classList.contains('is-open'), btns, other: document.getElementById('mailPickOther').getAttribute('href'), still: location.hash }; });
+  ok('chooser opens instead of the mail app', pick.open && pick.still === '#/home', JSON.stringify(pick));
+  ok('Gmail is the first choice', pick.btns[0] === 'Open in Gmail' && pick.btns[1] === 'Other email app' && pick.btns[2] === 'Copy email address', JSON.stringify(pick.btns));
+  ok('Other email app keeps the original email', pick.other.startsWith('mailto:') && decodeURIComponent(pick.other).includes('problem report'));
+  await page.click('#mailPickGmail'); await page.waitForTimeout(400);
+  const went = await page.evaluate(() => window.__went);
+  const g = went[0] || ''; const gu = (() => { try { return new URL(g); } catch (_) { return null; } })();
+  ok('Gmail opens a compose with our address, subject and template', !!gu && gu.host === 'mail.google.com' && gu.searchParams.get('to') === 'Luke.haycock93@gmail.com'
+    && gu.searchParams.get('su') === `Hivora ${version} — problem report` && (gu.searchParams.get('body') || '').startsWith('Hi Hivora team,') && gu.searchParams.get('body').includes('What happened:'), g);
+  ok('chooser closes after picking', await page.evaluate(() => !document.getElementById('m-mailpick').classList.contains('is-open')));
+
+  // Settings > Help & About rows use the same chooser.
+  await page.evaluate(() => { location.hash = '#/more/help'; }); await page.waitForTimeout(600);
+  const helpLink = await page.$('#view-more a[href^="mailto:"]');
+  if (helpLink) { await helpLink.click(); await page.waitForTimeout(500); }
+  const helpHrefs = await page.evaluate(() => [...document.querySelectorAll('#view-more a[href^="mailto:"]')].map((a) => decodeURIComponent(a.getAttribute('href'))));
+  ok('Help & About: all three emails have templates', helpHrefs.length === 3 && helpHrefs.every((h) => h.includes('body=Hi Hivora team,')) && helpHrefs.some((h) => h.includes('I need help with:')), JSON.stringify(helpHrefs));
+  ok('Help & About email rows open the chooser too', !!helpLink && await page.evaluate(() => document.getElementById('m-mailpick').classList.contains('is-open')));
+  await page.evaluate(() => DAYMATE.Modal.close('m-mailpick')); await page.waitForTimeout(300);
+
+  // Where Gmail goes on each phone.
+  const targets = await page.evaluate(async () => { const m = await import('./js/feedbackfoot.js'); const p = { to: 'a@b.com', subject: 'Hi there', body: 'x' };
+    return { ios: m.gmailTargets(p, 'ios'), android: m.gmailTargets(p, 'android'), parsed: m.parseMailto('mailto:a@b.com?subject=Hivora%200.37.3%20%E2%80%94%20x&body=a%0Ab') }; });
+  ok('iPhone: Gmail app link', targets.ios.app.startsWith('googlegmail:///co?to=a%40b.com&subject=Hi%20there'), targets.ios.app);
+  ok('Android: Gmail app intent with web fallback', targets.android.app.includes('package=com.google.android.gm') && targets.android.app.includes('browser_fallback_url=https%3A%2F%2Fmail.google.com'), targets.android.app);
+  ok('mailto is read back correctly', targets.parsed.to === 'a@b.com' && targets.parsed.subject === 'Hivora 0.37.3 — x' && targets.parsed.body === 'a\nb', JSON.stringify(targets.parsed));
   ok('no page errors', errors.length === 0, errors.join(' | '));
 
   await browser.close(); server.close();
