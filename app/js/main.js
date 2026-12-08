@@ -29,6 +29,7 @@ import { initHousehold } from './household.js';
 import { initMoney } from './money.js';
 import { initOrb } from './orb.js';
 import { initWellbeing } from './wellbeing.js';
+import { initFeedbackFoot } from './feedbackfoot.js';
 
 const ready = () => (window.DAYMATE ? Promise.resolve(window.DAYMATE)
   : new Promise((resolve) => window.addEventListener('daymate:ready', () => resolve(window.DAYMATE), { once: true })));
@@ -52,6 +53,7 @@ ready().then((DM) => {
   try { initAvatar(DM); } catch (err) { console.error('[Hivora] Profile photo failed to start:', err); }
   try { initSettingsHub(DM); } catch (err) { console.error('[Hivora] Settings hub failed to start:', err); }
   try { initWellbeing(DM); } catch (err) { console.error('[Hivora] Wellbeing failed to start:', err); }
+  try { initFeedbackFoot(DM); } catch (err) { console.error('[Hivora] Feedback strip failed to start:', err); }
   try { initHousehold(DM); } catch (err) { console.error('[Hivora] Household failed to start:', err); }
   try { initOrb(DM); } catch (err) { console.error('[Hivora] Orb failed to start:', err); }
   try { initMoney(DM); } catch (err) { console.error('[Hivora] Money failed to start:', err); }
