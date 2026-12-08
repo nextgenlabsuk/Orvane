@@ -7,7 +7,8 @@
 @font-face { font-family: "Hivora Display"; src: url("../assets/fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
 
 :root {
-  font-size: clamp(11px, min(1.04vw, 1.72vh), 40px);
+  --kd-scale: 1;   /* text size chosen on the display (footer › Theme): 0.84 smaller, 1 normal, 1.15 bigger */
+  font-size: clamp(9px, calc(min(1.04vw, 1.72vh) * var(--kd-scale)), 46px);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --display: "Hivora Display", var(--font);
   --gap: 1.5rem;
@@ -123,7 +124,7 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
 
 /* Narrow or portrait screens (small laptop windows, a tablet turned upright): two columns, and the page may scroll. */
 @media (max-width: 999.98px), (max-aspect-ratio: 1/1) {
-  :root { font-size: clamp(11px, 1.75vw, 18px); }
+  :root { font-size: clamp(9px, calc(1.75vw * var(--kd-scale)), 21px); }
   body { overflow: auto; }
   .kd { height: auto; min-height: 100vh; }
   .kd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -334,3 +335,21 @@ html[data-kd="sage"] {
 .kd-meals--live .kd-meal:not(.is-focus) .kd-meal__note { display: none; }
 .kd-meals--live .kd-meal:not(.is-focus) .kd-meal__when { flex: none; }
 .kd-meals--live .kd-meal:not(.is-focus) .kd-meal__dish { font-size: 1.35rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+html[data-kd-size="s"] { --kd-scale: 0.84; }
+html[data-kd-size="l"] { --kd-scale: 1.15; }
+/* 0.45.0: "Tomorrow" is a proper tile, readable from across the kitchen */
+.kd-tomorrow { margin: 0; display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 1.1rem; border-radius: 1.2rem; background: var(--chip); font-size: 1.6rem; font-weight: 650; line-height: 1.25; }
+.kd-tomorrow__tag { font-size: 1.05rem; padding: 0.3rem 0.75rem; }
+.kd-tomorrow__t { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.kd-tomorrow__t small { display: block; font-size: 1.2rem; font-weight: 600; color: var(--muted); }
+.kd-sizes { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.kd-sizes .kd-chip { min-width: 8rem; }
+
+/* 0.45.0: the meals card takes the height it needs; Coming up gets the rest and scrolls if it must */
+.kd-col.kd-col--a:has(.kd-meals--live) > .kd-card.kd-card--meals { flex: none; }
+.kd-col.kd-col--a:has(.kd-meals--live) > .kd-card.kd-card--up { flex: 1; min-height: 0; }
+.kd-meals--live { flex: none; }
+.kd-meals--live .kd-meal.is-focus { flex: none; min-height: 0; }
+.kd-scroll--up { margin: 0; padding: 0; }
+html[data-kd-size="l"] .kd-meals--live .kd-meal.is-past:not(.is-focus) { display: none; }

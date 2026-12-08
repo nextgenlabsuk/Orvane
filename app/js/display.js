@@ -45,6 +45,11 @@ const undo = new Map();          // chore id -> the chore as it was before a tic
 
 /* ---------- look ---------- */
 const LOOK_KEY = 'hivora:display-look';   // the theme chosen on this display (footer › Theme)
+const SIZE_KEY = 'hivora:display-size';   // text size chosen on this display: s | m | l
+const SIZES = [['s', 'Smaller', 'Fits more on'], ['m', 'Normal', ''], ['l', 'Bigger', 'Easier from across the room']];
+const savedSize = () => { try { const v = localStorage.getItem(SIZE_KEY); return ['s', 'l'].includes(v) ? v : 'm'; } catch (_) { return window.__kdSize || 'm'; } };
+function applySize() { const v = params.get('size') || savedSize(); if (v === 's' || v === 'l') document.documentElement.dataset.kdSize = v; else delete document.documentElement.dataset.kdSize; }
+function setSize(v) { try { if (v === 'm') localStorage.removeItem(SIZE_KEY); else localStorage.setItem(SIZE_KEY, v); } catch (_) { window.__kdSize = v; } applySize(); }
 const savedLook = () => { try { const l = localStorage.getItem(LOOK_KEY); return THEME_IDS.includes(l) ? l : 'auto'; } catch (_) { return 'auto'; } };
 function applyTheme() {
   let saved = null; try { saved = localStorage.getItem('daymate:theme'); } catch (_) { /* private mode */ }
@@ -95,7 +100,7 @@ function mealsHtml(d) {
   const order = MEALS.map(([k]) => k); const fi = order.indexOf(focus);
   const sorted = [tiles[fi], ...tiles.filter((_, i) => i !== fi)];
   const tm = data.tomorrow;
-  const tomorrow = tm ? `<p class="kd-tomorrow"><span class="kd-tomorrow__tag">Tomorrow</span><span class="kd-tomorrow__t">${esc(tm.title)}${tm.note ? ` · ${esc(tm.note)}` : ''}</span></p>` : '';
+  const tomorrow = tm ? `<p class="kd-tomorrow"><span class="kd-tomorrow__tag">Tomorrow</span><span class="kd-tomorrow__t">${esc(tm.title)}${tm.note ? `<small>${esc(tm.note)}</small>` : ''}</span></p>` : '';
   return card('meals', 'meal', 'Today’s meals', `<div class="kd-meals kd-meals--live">${sorted.join('')}</div>${tomorrow}`);
 }
 function choresHtml() {
@@ -107,7 +112,7 @@ function choresHtml() {
 }
 function upcomingHtml() {
   const { shown } = capList(data.upcoming, 5);
-  const body = shown.length ? `<ul class="kd-list kd-up">${shown.map((u) => `<li><span class="kd-up__t">${esc(upWhen(u))}</span><span class="kd-up__l">${esc(u.label)}</span></li>`).join('')}</ul>`
+  const body = shown.length ? `<div class="kd-scroll kd-scroll--up"><ul class="kd-list kd-up">${shown.map((u) => `<li><span class="kd-up__t">${esc(upWhen(u))}</span><span class="kd-up__l">${esc(u.label)}</span></li>`).join('')}</ul></div>`
     : '<p class="kd-empty">Nothing else today.</p>';
   return card('up', 'cal', 'Coming up', body, '', 'event');
 }
@@ -334,7 +339,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
 }
 
-applyTheme();
+applyTheme(); applySize();
 if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
 render(); syncFs(); tick(); setInterval(tick, 1000);
 let started = false; let timers = [];
@@ -368,7 +373,11 @@ const dayChoices = () => Array.from({ length: 7 }, (_, i) => { const d = new Dat
 function sheetHtml() {
   if (sheet.kind === 'theme') {
     const cur = (() => { try { return localStorage.getItem(LOOK_KEY) || window.__kdLook || 'auto'; } catch (_) { return window.__kdLook || 'auto'; } })();
-    return `<h2 id="kdSheetH">Theme for this display</h2>
+    const size = savedSize();
+    return `<h2 id="kdSheetH">Theme and size for this display</h2>
+      <p class="kd-sub">Text size</p>
+      <div class="kd-sizes" role="radiogroup" aria-label="Text size">${SIZES.map(([k, n, sub]) => `<button type="button" class="kd-chip${k === size ? ' is-on' : ''}" role="radio" aria-checked="${k === size}" data-size="${k}" title="${esc(sub)}">${esc(n)}</button>`).join('')}</div>
+      <p class="kd-sub">Theme</p>
       <div class="kd-themes" role="radiogroup" aria-label="Theme">${DISPLAY_THEMES.map((t) => `<button type="button" class="kd-theme" role="radio" aria-checked="${t.id === cur}" data-look="${t.id}">
         <span class="kd-theme__sw" style="background:${t.bg}" aria-hidden="true"><span class="kd-theme__card" style="background:${t.card}"></span><span class="kd-theme__dot" style="background:${t.accent}"></span></span>
         <strong>${esc(t.name)}</strong><small>${esc(t.sub)}</small></button>`).join('')}</div>
@@ -427,6 +436,8 @@ document.addEventListener('click', (e) => {
   if (!sheet.kind) return;
   if (e.target.closest('[data-sheet-close]') || e.target.id === 'kdSheet') { closeSheet(); return; }
   const q = e.target.closest('[data-quick]'); if (q) { addShopItem(q.dataset.quick); return; }
+  const sz = e.target.closest('[data-size]');
+  if (sz) { setSize(sz.dataset.size); document.querySelectorAll('[data-size]').forEach((b) => { const on = b === sz; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); }); return; }
   const lk = e.target.closest('[data-look]');
   if (lk) { setLook(lk.dataset.look); document.querySelectorAll('[data-look]').forEach((b) => b.setAttribute('aria-checked', String(b === lk))); return; }
   const day = e.target.closest('[data-day]');

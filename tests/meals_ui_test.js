@@ -42,7 +42,15 @@ const state = (page) => page.evaluate(() => ({ meals: window.DAYMATE.Store.state
     ok('+ Add dinner opens the sheet: "What’s for dinner?", Premium ingredients box', /What’s for dinner\?/.test(await txt(page, '#m-meal')) && !!(await page.$('#mealIngr')) && (await page.isChecked('#mealToList')));
     await page.click('#mealSave'); await page.waitForTimeout(100);
     ok('saving without a meal asks for one', /Type a meal/.test(await txt(page, '#mealTitleError')));
-    await page.fill('#mealTitle', 'Fish pie'); await page.fill('#mealNote', 'Defrost the fish tonight'); await page.fill('#mealIngr', 'Fish pie mix\nPotatoes\nmilk\n\nPotatoes');
+    await page.fill('#mealTitle', 'Fish pie'); await page.fill('#mealNote', 'Defrost the fish tonight');
+    ok('ingredients start as one box with an add button', (await page.$$('#mealIngr .meal-ingr__in')).length === 1 && !!(await page.$('[data-action="meal-ingr-add"]')));
+    await page.fill('#mealIngr .meal-ingr__in', 'Fish pie mix'); await page.press('#mealIngr .meal-ingr__in', 'Enter');
+    ok('Enter adds the next box and moves to it', (await page.$$('#mealIngr .meal-ingr__in')).length === 2 && (await page.evaluate(() => document.activeElement === document.querySelectorAll('#mealIngr .meal-ingr__in')[1])));
+    await page.keyboard.type('Potatoes');
+    await page.click('[data-action="meal-ingr-add"]'); await page.keyboard.type('milk');
+    await page.click('[data-action="meal-ingr-add"]'); await page.keyboard.type('Oops');
+    await page.click('#mealIngr .meal-ingr__row:nth-child(4) [data-action="meal-ingr-remove"]');
+    ok('+ adds a box; × takes one out', JSON.stringify(await page.$$eval('#mealIngr .meal-ingr__in', (els) => els.map((e) => e.value))) === '["Fish pie mix","Potatoes","milk"]');
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/meal-sheet.png` });
     await page.click('#mealSave'); await page.waitForTimeout(300);
     let s = await state(page);
@@ -60,7 +68,7 @@ const state = (page) => page.evaluate(() => ({ meals: window.DAYMATE.Store.state
     await page.click('#hhMeals [data-action="meal-add"][data-slot="dinner"]');
     ok('Your meals: Fish pie is one tap', !!(await page.$('#mealRecipes [data-action="meal-pick"]')) && !(await page.isHidden('#mealRecipesField')));
     await page.click('#mealRecipes [data-action="meal-pick"]');
-    ok('…which fills in the meal and its ingredients', (await page.inputValue('#mealTitle')) === 'Fish pie' && (await page.inputValue('#mealIngr')).split('\n').length === 3);
+    ok('…which fills in the meal and its ingredients', (await page.inputValue('#mealTitle')) === 'Fish pie' && (await page.$$eval('#mealIngr .meal-ingr__in', (els) => els.map((e) => e.value).join())) === 'Fish pie mix,Potatoes,milk');
     await page.uncheck('#mealToList'); await page.click('#mealSave'); await page.waitForTimeout(300);
     s = await state(page);
     ok('saved for tomorrow too, still one saved meal, nothing added to the list (box unticked)', s.meals.filter((m) => m.kind === 'plan').length === 2 && s.meals.filter((m) => m.kind === 'recipe').length === 1 && s.shop.length === 3);
