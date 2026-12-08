@@ -13,7 +13,10 @@ import { SYNC_COLLECTIONS, tableFor, colFor, toRow, fromRow, stampOf, settingsTo
 
 const OVERLAP_MS = 2 * 60 * 1000;
 const PAGE = 500;
-const PULL_TABLES = ['tasks', 'appointments', 'reminders', 'shopping_items', 'shopping_lists', 'routines', 'household_info', 'wellbeing_entries', 'memories'];
+const PULL_TABLES = ['tasks', 'appointments', 'reminders', 'shopping_items', 'shopping_lists', 'routines', 'household_info', 'meals', 'wellbeing_entries', 'memories'];
+/** Tables a database may not have yet (added by a later migration). Until it does, their changes wait on this device. */
+const NEWER_TABLES = new Set(['meals']);
+const isMissingTable = (err) => /PGRST205|42P01|could not find the table|does not exist/i.test(`${err && err.code} ${err && err.message}`);
 const PRIVATE_TEXT_COLS = new Set(['memories']);   // wipe content when deleting
 
 const isNetworkError = (err) => !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed/i.test(String(err && err.message));
@@ -29,7 +32,8 @@ export function createSync({ client, user, DM }) {
   let stopped = false, running = null, rerun = false, pushTimer = null, pollTimer = null, retryTimer = null, retryMs = 0;
   let unsub = null;
   const quarantined = [];
-  const SHARED_COLS = ['shopping', 'household', 'reminders'];   // collections whose rows can be shared with my partner
+  const SHARED_COLS = ['shopping', 'household', 'reminders', 'meals'];   // collections whose rows can be shared with my partner
+  const missing = new Set();            // tables this database doesn't have yet (see NEWER_TABLES)
   /** What I may change on a row my partner owns (never who owns it, which circle it is in, or when it was created). */
   const foreignPatch = (col, it) => {
     const r = toRow(col, it, user.id, {});
@@ -67,6 +71,11 @@ export function createSync({ client, user, DM }) {
     for (const col of SHARED_COLS) {
       const stale = (Store.state[col] || []).filter((i) => isForeign(i, user.id) && (!id || i.circleId !== id));
       if (stale.length) Store.applyRemote(stale.map((i) => ({ col, id: i.id, remove: true })));
+    }
+    // Meals are shared like the shopping list: once in a circle, my meals that aren't in it yet are sent again with it.
+    if (id) {
+      const dirty = Store.state.sync.dirty.meals;
+      (Store.state.meals || []).filter((m) => !isForeign(m, user.id) && m.circleId !== id).forEach((m) => { Store.patchQuiet('meals', m.id, { circleId: id }); if (!dirty.includes(m.id)) dirty.push(m.id); });
     }
     return id;
   }
@@ -224,7 +233,9 @@ export function createSync({ client, user, DM }) {
     const batch = {};
     const next = { ...c, _householdSchema: HOUSEHOLD_SCHEMA };
     for (const tbl of PULL_TABLES) {
-      const rows = await fetchTable(tbl, c[tbl]);
+      let rows;
+      try { rows = await fetchTable(tbl, c[tbl]); missing.delete(tbl); }
+      catch (err) { if (NEWER_TABLES.has(tbl) && isMissingTable(err)) { missing.add(tbl); continue; } throw err; }
       batch[tbl] = rows;
       if (rows.length) next[tbl] = rows[rows.length - 1].synced_at;
     }
@@ -266,6 +277,7 @@ export function createSync({ client, user, DM }) {
         const item = st[col].find((x) => x.id === id);
         if (!item) { mark(col, [id]); continue; }       // deleted meanwhile; tombstone covers it
         const tbl = tableFor(col, item);
+        if (missing.has(tbl)) continue;                  // the database can't take these yet: they wait here
         if (col === 'reminders' && item.tbl && item.tbl !== tbl && !isForeign(item, user.id)) moves.push({ id, from: item.tbl, updatedAt: item.updatedAt });
         const key = `${col}|${tbl}`;
         if (!groups.has(key)) groups.set(key, { col, tbl, items: [] });
@@ -289,10 +301,14 @@ export function createSync({ client, user, DM }) {
         }
       }
       for (const part of chunk(items, 100)) {
+        if (missing.has(tbl)) break;
         const rows = part.map((it) => toRow(col, it, user.id, { circleId, eventsBills, incomeShare }));
-        const res = col === 'notifications'
-          ? await upsertSafely(tbl, rows, 'user_id,dedupe_key', { ignoreDuplicates: true })
-          : await upsertSafely(tbl, rows, 'user_id,id');
+        let res;
+        try {
+          res = col === 'notifications'
+            ? await upsertSafely(tbl, rows, 'user_id,dedupe_key', { ignoreDuplicates: true })
+            : await upsertSafely(tbl, rows, 'user_id,id');
+        } catch (err) { if (NEWER_TABLES.has(tbl) && isMissingTable(err)) { missing.add(tbl); break; } throw err; }
         if (col === 'notifications') {   // read / dismissed state on rows that may already exist
           for (const it of part.filter((n) => n.readAt || n.dismissedAt)) {
             const { error } = await client.from('notifications').update({ read_at: it.readAt || null, dismissed_at: it.dismissedAt || null }).eq('id', it.id);
@@ -307,7 +323,9 @@ export function createSync({ client, user, DM }) {
 
     // 2. deletions
     const byTable = new Map();
+    const waiting = [];
     for (const t of st.sync.tombstones) {
+      if (missing.has(tableFor(t.col, {}))) { waiting.push(t); continue; }
       const tables = t.tbl ? [t.tbl] : t.col === 'reminders' ? ['reminders', 'appointments'] : [tableFor(t.col, {})];
       tables.forEach((tbl) => { if (!byTable.has(tbl)) byTable.set(tbl, []); byTable.get(tbl).push(t); });
     }
@@ -322,10 +340,11 @@ export function createSync({ client, user, DM }) {
           if (PRIVATE_TEXT_COLS.has(tbl)) { patch.content = '·'; patch.title = ''; }   // don't leave deleted memories readable
           ({ error } = await client.from(tbl).update(patch).in('id', ids));
         }
+        if (error && NEWER_TABLES.has(tbl) && isMissingTable(error)) { missing.add(tbl); waiting.push(...part); continue; }
         if (error) { if (isNetworkError(error)) throw error; console.warn('[Hivora] Delete not applied:', tbl, error.message); }
       }
     }
-    done.tombstones = st.sync.tombstones.slice();
+    done.tombstones = st.sync.tombstones.filter((t) => !waiting.includes(t));
 
     // 3. settings
     if (st.sync.settingsDirty) {

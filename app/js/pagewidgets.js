@@ -73,6 +73,7 @@ const PAGES = [
   { key: 'household', name: 'Household', view: 'household', container: '.hh', pinEnd: '.group-title, .features',
     widgets: [
       { id: 'overview', title: 'Your home', desc: 'Chores due, dates and the shopping list', icon: 'home', sel: '.hh-over', sizes: LIST },
+      { id: 'meals', title: 'Meals', desc: 'Breakfast, lunch and dinner for the week', icon: 'calendar', sel: '.hh-meals', sizes: LIST, tall: true },
       { id: 'chores', title: 'Chores', desc: 'Recurring jobs', icon: 'check', sel: '[aria-labelledby="hh-h-chore"]', sizes: LIST, tall: true },
       { id: 'dates', title: 'Key dates', desc: 'MOTs, renewals, birthdays', icon: 'calendar', sel: '[aria-labelledby="hh-h-date"]', sizes: LIST, tall: true },
       { id: 'notes', title: 'Home notes', desc: 'Bin days, wifi, handy numbers', icon: 'list', sel: '[aria-labelledby="hh-h-note"]', sizes: LIST, tall: true },

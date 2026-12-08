@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.43.0',
+    version: '0.44.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -82,7 +82,7 @@
     'outlook':            { tier: 'premium', icon: 'calendar-check', title: 'Microsoft Outlook integration', text: 'Bring your Outlook mail and calendar into one place.' },
     'smart-reminders':    { tier: 'premium', icon: 'bolt',           title: 'Advanced smart reminders',     text: 'Repeating, location-aware reminders that nudge until done.' },
     'budgeting':          { tier: 'premium', icon: 'chart',          title: 'Budgeting & bill management',  text: 'Set budgets, track spending and never miss a bill.' },
-    'meal-planning':      { tier: 'premium', icon: 'utensils',       title: 'Meal planning',                text: 'Weekly meal plans that build your shopping list.' },
+    'meal-planning':      { tier: 'premium', icon: 'utensils',       title: 'Meals that fill your shopping list', text: 'Save ingredients with your meals and add what you need to the shopping list in one tap.' },
     'household-advanced': { tier: 'premium', icon: 'sofa',           title: 'Advanced household management', text: 'Shared homes, chore rotas and maintenance schedules.' },
     'smart-scheduling':   { tier: 'premium', icon: 'clock',          title: 'Intelligent daily scheduling', text: 'A suggested plan for your day, built around your commitments.' },
     'morning-briefing':   { tier: 'premium', icon: 'bell',           title: 'Personalised morning briefings', text: 'A daily push summary of your tasks, appointments and bills.' },
@@ -188,7 +188,7 @@
   ];
   const MEMORY_KEYS = MEMORY_CATEGORIES.map((c) => c.key);
   const NOTIF_TYPES = ['task', 'appointment', 'reminder', 'bill', 'missed', 'summary', 'system', 'evening', 'date', 'chore'];
-  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'wellbeing', 'memories', 'notifications'];
+  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'wellbeing', 'memories', 'notifications'];
   const REMINDER_KINDS = ['reminder', 'event', 'bill'];
 
   /* ======================================================================
@@ -246,6 +246,19 @@
       items.push({ id: typeof it.id === 'string' && it.id ? it.id : uid(), name: n, quantity: cleanText(it.quantity, 30), category: SHOP_CAT_KEYS.includes(it.category) ? it.category : 'other' });
     });
     return { name, items };
+  }
+  /** Meal planner sanitiser. Mirrors normalise() in js/meals-logic.js, which can't be imported here. */
+  function mealNormalise(m) {
+    if (!m || typeof m !== 'object') return null;
+    const title = cleanText(m.title, 80); if (!title) return null;
+    const note = cleanText(m.note, 200);
+    if (m.kind === 'recipe') {
+      const ingredients = []; const seen = new Set();
+      (Array.isArray(m.ingredients) ? m.ingredients : []).forEach((x) => { const t = cleanText(x, 60); const k = t.toLowerCase(); if (t && !seen.has(k) && ingredients.length < 30) { seen.add(k); ingredients.push(t); } });
+      return { kind: 'recipe', title, note, ingredients };
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(m.date || '')) || !['breakfast', 'lunch', 'dinner'].includes(m.slot)) return null;
+    return { kind: 'plan', title, note, date: m.date, slot: m.slot, recipeId: typeof m.recipeId === 'string' ? m.recipeId.slice(0, 64) : '' };
   }
   /** Wellbeing routine sanitiser. Mirrors js/routines-logic.js, which can't be imported here. */
   function routineNormalise(r) {
@@ -355,7 +368,7 @@
     let tracking = false;               // true while signed in: record dirty ids + tombstones for sync
     const subs = new Set();
 
-    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], shoplists: [], routines: [], household: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
+    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], shoplists: [], routines: [], household: [], meals: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
 
     function blank() {
       return {
@@ -367,6 +380,7 @@
         shoplists: [],
         routines: [],
         household: [],
+        meals: [],
         wellbeing: [],
         memories: [],
         notifications: [],
@@ -507,6 +521,12 @@
         raw.routines.forEach((r) => {
           const rec = routineNormalise(r);
           if (rec) s.routines.push({ id: id(r.id), ...rec, createdAt: stamp(r.createdAt), updatedAt: stamp(r.updatedAt) });
+        });
+      }
+      if (Array.isArray(raw.meals)) {
+        raw.meals.forEach((m) => {
+          const rec = mealNormalise(m);
+          if (rec) s.meals.push({ id: id(m.id), ...rec, createdAt: stamp(m.createdAt), updatedAt: stamp(m.updatedAt), ...shareBits(m) });
         });
       }
       if (Array.isArray(raw.memories)) {
@@ -1104,7 +1124,7 @@
   const SAVE_SNOOZE_MS = 2 * 24 * 3600 * 1000;
   function localItemCount() {
     let n = 0;
-    for (const col of ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'wellbeing', 'memories']) {
+    for (const col of ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'wellbeing', 'memories']) {
       const list = Store.state[col]; if (Array.isArray(list)) n += list.filter((x) => x && !x.deletedAt).length;
     }
     return n;

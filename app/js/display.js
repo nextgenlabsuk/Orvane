@@ -82,18 +82,21 @@ function mealsHtml(d) {
     const name = (MEALS.find(([k]) => k === focus) || [, 'Dinner'])[1];
     return card('meals', 'meal', 'Today’s meals', `<div class="kd-meals kd-meals--soon"><div class="kd-meal is-focus is-soon"><span class="kd-meal__when">${focus === 'dinner' ? 'Tonight · ' : 'Now · '}${name}</span><strong class="kd-meal__dish">Meal plans are coming to Hivora</strong></div></div>`, '<span class="kd-soon">Coming soon</span>');
   }
+  const order0 = MEALS.map(([k]) => k);
   const tiles = MEALS.map(([k, name]) => {
-    const m = meals[k]; const big = k === focus;
-    const dish = m && m.title ? esc(m.title) : 'Nothing planned yet';
-    const note = m && m.note ? esc(m.note) : (m ? '' : 'Add meals on your phone');
-    return `<div class="kd-meal${big ? ' is-focus' : ''}${m ? '' : ' is-empty'}">
+    const m = meals[k]; const big = k === focus; const past = order0.indexOf(k) < order0.indexOf(focus);
+    const dish = m && m.title ? esc(m.title) : 'Nothing planned';
+    const note = m && m.note ? esc(m.note) : (m || past ? '' : 'Add it on your phone');
+    return `<div class="kd-meal${big ? ' is-focus' : ''}${m ? '' : ' is-empty'}${past ? ' is-past' : ''}">
       <span class="kd-meal__when">${big ? (focus === 'dinner' ? 'Tonight · ' : 'Now · ') : ''}${name}</span>
       <strong class="kd-meal__dish">${dish}</strong>${note ? `<span class="kd-meal__note">${note}</span>` : ''}</div>`;
   });
   // the focus tile goes first so it is always the big one at the top
   const order = MEALS.map(([k]) => k); const fi = order.indexOf(focus);
   const sorted = [tiles[fi], ...tiles.filter((_, i) => i !== fi)];
-  return card('meals', 'meal', 'Today’s meals', `<div class="kd-meals">${sorted.join('')}</div>`, data.meals ? '' : '<span class="kd-soon">Coming soon</span>');
+  const tm = data.tomorrow;
+  const tomorrow = tm ? `<p class="kd-tomorrow"><span class="kd-tomorrow__tag">Tomorrow</span><span class="kd-tomorrow__t">${esc(tm.title)}${tm.note ? ` · ${esc(tm.note)}` : ''}</span></p>` : '';
+  return card('meals', 'meal', 'Today’s meals', `<div class="kd-meals kd-meals--live">${sorted.join('')}</div>${tomorrow}`);
 }
 function choresHtml() {
   const shown = data.chores || [], more = 0;

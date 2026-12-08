@@ -1,0 +1,3 @@
+-- Undo migration 029: removes the meal planner table (and every planned and saved meal in it), then puts back the
+-- 027/028 display functions without meals. Run 027_kitchen_display_more.sql's display_data and display_version again after this.
+drop table if exists public.meals;
