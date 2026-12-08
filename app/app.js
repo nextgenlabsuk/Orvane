@@ -44,7 +44,7 @@
   const APP = {
     name: 'Orvane',
     tagline: 'Your Life, Better Organised.',
-    version: '0.34.2',
+    version: '0.35.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -281,6 +281,7 @@
       const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && /^[a-z]{1,20}$/.test(x)).slice(0, 40) : []);
       const sizes = {}; if (l.sizes && typeof l.sizes === 'object') Object.keys(l.sizes).slice(0, 40).forEach((k) => { if (/^[a-z]{1,20}$/.test(k) && ['s', 'm', 'l'].includes(l.sizes[k])) sizes[k] = l.sizes[k]; });
       out.layout = { order: ids(l.order), hidden: ids(l.hidden), sizes };
+      if (Array.isArray(l.tall) && l.tall.length) out.layout.tall = ids(l.tall);                    // widgets two rows high (Home grid)
     }
     if (Number.isInteger(p.payDay) && p.payDay >= 1 && p.payDay <= 31) out.payDay = p.payDay;   // Money: the day the money month starts (1 = calendar month)
     return JSON.stringify(out).length <= 3000 ? out : {};

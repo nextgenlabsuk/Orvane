@@ -62,8 +62,8 @@ async function boot(browser, vp, theme, seed = true) {
       ok(`${tag}: widget settings hide weather, schedule and shopping`, await page.evaluate(() => ['.wxsec', '[aria-labelledby="schedHeading"]', '[aria-labelledby="shopHeading"]'].every((s) => { const e = document.querySelector(s); return !e || e.hidden || getComputedStyle(e).display === 'none'; })));
       const promo = await page.textContent('.promo'); ok(`${tag}: Premium card no longer says "coming soon"`, !/coming soon/i.test(promo), promo);
       // touch target of the small header buttons
-      await page.evaluate(() => [...document.querySelectorAll('#view-home .chip-btn')].find((x) => x.getBoundingClientRect().height > 0).scrollIntoView({ block: 'center' })); await page.waitForTimeout(150);
-      const hit = await page.evaluate(() => { const c = [...document.querySelectorAll('#view-home .chip-btn')].find((x) => x.getBoundingClientRect().height > 0); const r = c.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y - 3); return r.height >= 36 && (e === c || c.contains(e)); });
+      await page.evaluate(() => [...document.querySelectorAll('#view-home .chip-btn:not([data-action="hw-edit"])')].find((x) => x.getBoundingClientRect().height > 0).scrollIntoView({ block: 'center' })); await page.waitForTimeout(150);
+      const hit = await page.evaluate(() => { const c = [...document.querySelectorAll('#view-home .chip-btn:not([data-action="hw-edit"])')].find((x) => x.getBoundingClientRect().height > 0); const r = c.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y - 3); return r.height >= 36 && (e === c || c.contains(e)); });
       ok(`${tag}: header action buttons have a 44px touch area`, hit);
     }
     ok(`${tag}: no script errors`, errors.length === 0, errors.join(' | '));

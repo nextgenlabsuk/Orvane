@@ -1,27 +1,35 @@
 /* ==========================================================================
    Orvane — Home dashboard layout: pure logic (no DOM, no storage; tests/widgets_logic_test.mjs)
-   A layout is { order: [every widget id, in display order], hidden: [ids], sizes: { id: 's'|'m'|'l' } }.
+   A layout is { order: [every widget id, in display order], hidden: [ids], sizes: { id: 's'|'m'|'l' }, tall?: [ids] }.
+   Grid (Android-style): the dashboard is a grid of 1, 2 or 4 columns depending on the width it has (colsFor).
+     Small  = 1 column, compact content       Medium = 2 columns (full width on a 2-column phone grid)
+     Large  = the full width                  Tall   = 2 rows high (widgets that list things)
+   Widgets are placed in order, left to right, top to bottom, never going back to fill a hole (CSS grid's normal
+   "sparse" flow; pack() below is the same algorithm so it can be tested). So nothing overlaps and the reading order
+   is always the saved order. Older saved layouts have no `tall`; they normalise to "nothing tall".
    Only widgets that show real Orvane data are in the registry. Widgets for features that don't exist yet
    (health & activity, a daily AI briefing, a month calendar) are deliberately not listed.
    ========================================================================== */
 export const SIZES = ['s', 'm', 'l'];
 export const SIZE_LABEL = { s: 'Small', m: 'Medium', l: 'Large' };
+const SPAN = { s: 1, m: 2 };
 
-/** icon names come from the sprite in index.html. `sizes` lists the sizes a widget really supports (it changes how much it shows). */
+/** icon names come from the sprite in index.html. `sizes` lists the sizes a widget supports: its width on the grid and how much it shows.
+ *  Small is only offered where the widget stays readable at one column. `tall` = it can be two rows high. */
 export const WIDGETS = [
-  { id: 'overview',  title: 'Daily overview',    desc: 'Today at a glance: progress, what’s left and reminders', icon: 'sparkles', def: true },
-  { id: 'weather',   title: 'Weather',           desc: 'Today’s forecast for your saved location', icon: 'target', def: true, legacy: 'showWeather' },
-  { id: 'quick',     title: 'Quick actions',     desc: 'Add a task, a reminder, shopping or open the planner', icon: 'plus', def: true },
-  { id: 'ask',       title: 'Ask Orvane AI',    desc: 'Open the assistant from Home', icon: 'sparkles', def: true },
-  { id: 'schedule',  title: 'Today’s appointments', desc: 'A timeline of today with “next up”', icon: 'calendar', def: true, legacy: 'showSchedule', sizes: ['s', 'm', 'l'] },
-  { id: 'tasks',     title: 'Tasks',             desc: 'Your task list with filters', icon: 'list', def: true },
-  { id: 'upcoming',  title: 'Upcoming reminders', desc: 'Reminders and appointments coming up', icon: 'bell', def: true },
-  { id: 'shopping',  title: 'Shopping list',     desc: 'What’s left to buy', icon: 'basket', def: true, legacy: 'showShopping', sizes: ['s', 'm', 'l'] },
-  { id: 'summary',   title: 'Daily summary',     desc: 'A short summary of your day', icon: 'chart', def: true },
-  { id: 'household', title: 'Household',         desc: 'Chores due, next key date and notes count', icon: 'home', def: false, sizes: ['m', 'l'] },
+  { id: 'overview',  title: 'Daily overview',    desc: 'Today at a glance: progress, what’s left and reminders', icon: 'sparkles', def: true, sizes: ['m', 'l'] },
+  { id: 'weather',   title: 'Weather',           desc: 'Today’s forecast for your saved location', icon: 'target', def: true, legacy: 'showWeather', sizes: ['s', 'm', 'l'] },
+  { id: 'quick',     title: 'Quick actions',     desc: 'Add a task, a reminder, shopping or open the planner', icon: 'plus', def: true, sizes: ['m', 'l'] },
+  { id: 'ask',       title: 'Ask Orvane AI',    desc: 'Open the assistant from Home', icon: 'sparkles', def: true, sizes: ['m', 'l'] },
+  { id: 'schedule',  title: 'Today’s appointments', desc: 'A timeline of today with “next up”', icon: 'calendar', def: true, legacy: 'showSchedule', sizes: ['s', 'm', 'l'], tall: true },
+  { id: 'tasks',     title: 'Tasks',             desc: 'Your task list with filters', icon: 'list', def: true, sizes: ['m', 'l'], tall: true },
+  { id: 'upcoming',  title: 'Upcoming reminders', desc: 'Reminders and appointments coming up', icon: 'bell', def: true, sizes: ['m', 'l'], tall: true },
+  { id: 'shopping',  title: 'Shopping list',     desc: 'What’s left to buy', icon: 'basket', def: true, legacy: 'showShopping', sizes: ['s', 'm', 'l'], tall: true },
+  { id: 'summary',   title: 'Daily summary',     desc: 'A short summary of your day', icon: 'chart', def: true, sizes: ['m', 'l'] },
+  { id: 'household', title: 'Household',         desc: 'Chores due, next key date and notes count', icon: 'home', def: false, sizes: ['s', 'm', 'l'], tall: true },
   { id: 'wellbeing', title: 'Wellbeing',         desc: 'Log today’s mood and water in one tap', icon: 'heart', def: false, sizes: ['m', 'l'] },
-  { id: 'routines',  title: 'Daily routines',    desc: 'Tick off today’s routines, step by step', icon: 'list', def: false },
-  { id: 'notes',     title: 'Notes',             desc: 'Your latest household notes, in full', icon: 'list', def: false, sizes: ['m', 'l'] },
+  { id: 'routines',  title: 'Daily routines',    desc: 'Tick off today’s routines, step by step', icon: 'list', def: false, sizes: ['m', 'l'], tall: true },
+  { id: 'notes',     title: 'Notes',             desc: 'Your latest household notes, in full', icon: 'list', def: false, sizes: ['s', 'm', 'l'], tall: true },
 ];
 export const IDS = WIDGETS.map((w) => w.id);
 export const meta = (id) => WIDGETS.find((w) => w.id === id) || null;
@@ -41,7 +49,10 @@ export function normaliseLayout(raw) {
   else IDS.forEach((id) => { if (!(Array.isArray(r.order) && r.order.includes(id)) && !meta(id).def) hidden.add(id); });   // new widgets start hidden
   const sizes = {};
   if (r.sizes && typeof r.sizes === 'object') Object.keys(r.sizes).forEach((id) => { const m = meta(id); if (m && m.sizes && m.sizes.includes(r.sizes[id]) && r.sizes[id] !== defaultSize()) sizes[id] = r.sizes[id]; });
-  return { order, hidden: order.filter((id) => hidden.has(id)), sizes };
+  const tall = new Set((Array.isArray(r.tall) ? r.tall : []).filter((id) => meta(id) && meta(id).tall));
+  const out = { order, hidden: order.filter((id) => hidden.has(id)), sizes };
+  if (tall.size) out.tall = order.filter((id) => tall.has(id));
+  return out;
 }
 export const sizeOf = (layout, id) => { const m = meta(id); const s = layout.sizes && layout.sizes[id]; return m && m.sizes && m.sizes.includes(s) ? s : defaultSize(); };
 export const isHidden = (layout, id) => layout.hidden.includes(id);
@@ -49,7 +60,8 @@ export const visibleIds = (layout) => layout.order.filter((id) => !layout.hidden
 export const hiddenIds = (layout) => layout.order.filter((id) => layout.hidden.includes(id));
 export const isDefaultLayout = (layout) => JSON.stringify(normaliseLayout(layout)) === JSON.stringify(defaultLayout());
 
-const clone = (l) => ({ order: l.order.slice(), hidden: l.hidden.slice(), sizes: { ...l.sizes } });
+const clone = (l) => { const c = { order: l.order.slice(), hidden: l.hidden.slice(), sizes: { ...l.sizes } }; if (l.tall && l.tall.length) c.tall = l.tall.slice(); return c; };
+export const isTall = (layout, id) => !!(layout.tall && layout.tall.includes(id) && meta(id) && meta(id).tall);
 /** Swap with the neighbouring VISIBLE widget (hidden ones keep their place in the background order). */
 export function move(layout, id, delta) {
   const vis = visibleIds(layout); const i = vis.indexOf(id); const j = i + delta;
@@ -74,3 +86,54 @@ export function setSize(layout, id, size) {
   const l = clone(layout); if (size === defaultSize()) delete l.sizes[id]; else l.sizes[id] = size; return l;
 }
 export const nextSize = (layout, id) => { const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)); return m.sizes[(i + 1) % m.sizes.length]; };
+export function setTall(layout, id, on) {
+  const m = meta(id); if (!m || !m.tall || isTall(layout, id) === !!on) return layout;
+  const l = clone(layout); const t = new Set(l.tall || []); if (on) t.add(id); else t.delete(id);
+  if (t.size) l.tall = l.order.filter((x) => t.has(x)); else delete l.tall; return l;
+}
+/** One size smaller / larger than now (null at the end of the range). */
+export function stepSize(layout, id, delta) {
+  const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)) + delta;
+  return i >= 0 && i < m.sizes.length ? m.sizes[i] : null;
+}
+
+/* ---- the grid ---- */
+/** Columns for a dashboard this many CSS pixels wide. One column below 300px (iPhone SE and zoomed-in text): nothing gets too narrow to read. */
+export const colsFor = (width) => (width >= 720 ? 4 : width >= 300 ? 2 : 1);
+/** Grid cells a widget covers: { w: columns, h: rows }. */
+export function spanOf(layout, id, cols) {
+  const s = sizeOf(layout, id); const c = Math.max(1, cols | 0);
+  return { w: s === 'l' ? c : Math.min(SPAN[s] || c, c), h: isTall(layout, id) ? 2 : 1 };
+}
+/** "2 × 1" style label of what a widget covers on this grid. */
+export const dimsLabel = (layout, id, cols) => { const d = spanOf(layout, id, cols); return `${d.w} × ${d.h}`; };
+/** The size whose width is closest to `wantCols` columns (used while dragging a resize handle). Ties keep the current size. */
+export function fitSize(layout, id, wantCols, cols) {
+  const m = meta(id); if (!m || !m.sizes) return null; const cur = sizeOf(layout, id);
+  const w = (s) => spanOf({ ...layout, sizes: { ...layout.sizes, [id]: s } }, id, cols).w;
+  let best = cur; let bestD = Math.abs(w(cur) - wantCols);
+  m.sizes.forEach((s) => { const d = Math.abs(w(s) - wantCols); if (d < bestD) { best = s; bestD = d; } });
+  return best;
+}
+/** Where each visible widget lands: [{ id, col, row, w, h }] (0-based). Same rules as CSS grid auto-placement (sparse, row by row). */
+export function pack(layout, cols, ids = visibleIds(layout)) {
+  const c = Math.max(1, cols | 0); const busy = []; const used = (r, k) => !!(busy[r] && busy[r][k]);
+  const out = []; let cr = 0, cc = 0;
+  ids.forEach((id) => {
+    const { w, h } = spanOf(layout, id, c); let r = cr, k = cc;
+    for (;;) {
+      if (k + w > c) { r++; k = 0; continue; }
+      let free = true; for (let y = r; y < r + h && free; y++) for (let x = k; x < k + w; x++) if (used(y, x)) { free = false; break; }
+      if (free) break; k++;
+    }
+    for (let y = r; y < r + h; y++) { busy[y] = busy[y] || []; for (let x = k; x < k + w; x++) busy[y][x] = true; }
+    out.push({ id, col: k, row: r, w, h }); cr = r; cc = k + w;
+  });
+  return out;
+}
+/** Move one visible widget to a new place in the visible order (used by drag and drop). */
+export function moveTo(layout, id, index) {
+  const vis = visibleIds(layout); const i = vis.indexOf(id); if (i < 0) return layout;
+  const j = Math.max(0, Math.min(vis.length - 1, index | 0)); if (i === j) return layout;
+  const next = vis.filter((x) => x !== id); next.splice(j, 0, id); return setVisibleOrder(layout, next);
+}

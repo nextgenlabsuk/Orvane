@@ -31,10 +31,17 @@ const readable = (p, sel) => p.evaluate(([sel]) => { const el = document.querySe
   let c = getComputedStyle(el).color; let bgEl = el, bg = [0, 0, 0, 0]; while (bgEl && (!rgb(getComputedStyle(bgEl).backgroundColor)[3] && rgb(getComputedStyle(bgEl).backgroundColor).length === 4 && rgb(getComputedStyle(bgEl).backgroundColor)[3] === 0)) bgEl = bgEl.parentElement;
   const bgc = bgEl ? rgb(getComputedStyle(bgEl).backgroundColor) : []; return { fg: rgb(c).slice(0, 3), bg: (bgc.length >= 3 ? bgc.slice(0, 3) : null), pageBg: rgb(getComputedStyle(document.documentElement).backgroundColor).slice(0, 3) }; }, [sel]);
 const today = (p) => p.evaluate(() => DAYMATE.helpers.todayStr());
+/** Enter edit mode the keyboard way (the button only shows when it has focus). */
+async function editMode(page) { await page.focus('[data-action="hw-edit"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(200); }
+/** Edit mode: tap a widget to select it and open its menu. */
+async function pick(page, id) { await page.evaluate((id) => document.querySelector(`#homeWidgets [data-wid="${id}"]`).scrollIntoView({ block: 'center' }), id); await page.waitForTimeout(350); await page.click(`#homeWidgets [data-wid="${id}"] .hw-sel`, { position: { x: 30, y: 30 } }); await page.waitForTimeout(150);
+  if (await page.evaluate((id) => document.getElementById('hwMenu').hidden || !document.querySelector(`[data-wid="${id}"].is-selected`), id)) { await page.click(`#homeWidgets [data-wid="${id}"] .hw-sel`, { position: { x: 30, y: 30 } }); await page.waitForTimeout(150); } }
+async function setSize(page, id, s) { await pick(page, id); await page.click('#hwMenu [data-action="hw-menu-resize"]'); await page.click(`#hwMenu [data-action="hw-setsize"][data-size="${s}"]`); await page.waitForTimeout(250); }
 async function dragTouch(page, fromId, toId) {
   const fire = (type, y, grip) => page.evaluate(([type, y, fromId]) => { const g = document.querySelector(`#homeWidgets [data-wid="${fromId}"] .hw-grip`); const x = g.getBoundingClientRect().left + 20;
     (type === 'pointerdown' ? g : document).dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0, buttons: 1 })); }, [type, y, fromId]);
   const rect = (id) => page.evaluate((id) => { const r = document.querySelector(`#homeWidgets [data-wid="${id}"]`).getBoundingClientRect(); return { top: r.top, h: r.height }; }, id);
+  await pick(page, fromId); await page.keyboard.press('Escape');
   const grip = await page.evaluate((id) => { const g = document.querySelector(`#homeWidgets [data-wid="${id}"] .hw-grip`); g.scrollIntoView({ block: 'center' }); const r = g.getBoundingClientRect(); return r.top + r.height / 2; }, fromId);
   await wait(page, 150);
   const gy = await page.evaluate((id) => { const r = document.querySelector(`#homeWidgets [data-wid="${id}"] .hw-grip`).getBoundingClientRect(); return r.top + r.height / 2; }, fromId);
@@ -165,30 +172,35 @@ async function dragTouch(page, fromId, toId) {
     await go(page, '#/home');
     ok('default Home order is unchanged for existing users', JSON.stringify(await order(page)) === JSON.stringify(['overview', 'weather', 'quick', 'ask', 'schedule', 'tasks', 'upcoming', 'shopping', 'summary']), JSON.stringify(await order(page)));
     ok('new widgets start hidden', JSON.stringify(await hiddenW(page)) === JSON.stringify(['household', 'wellbeing', 'routines', 'notes']));
-    ok('Edit dashboard button on Home', await page.isVisible('[data-action="hw-edit"]'));
+    ok('no permanent Edit dashboard button on Home (press and hold instead)', await page.evaluate(() => { const b = document.querySelector('[data-action="hw-edit"]'); return b && b.getBoundingClientRect().width <= 1; }));
+    await page.focus('[data-action="hw-edit"]'); ok('keyboard users still get a Customise dashboard button when they tab to it', await page.evaluate(() => document.querySelector('[data-action="hw-edit"]').getBoundingClientRect().width > 40));
     ok('existing widgets all still render real content', await page.evaluate(() => /Dentist|Meeting/.test(document.querySelector('[data-wid="schedule"]').textContent) && /Milk/.test(document.querySelector('[data-wid="shopping"]').textContent) && !!document.querySelector('[data-wid="tasks"] #taskList') && !!document.querySelector('[data-wid="quick"] .qa') && !!document.querySelector('[data-wid="overview"] #ovHeadline')));
     const rowsSched = () => page.evaluate(() => document.querySelectorAll('[data-wid="schedule"] .timeline__item').length);
     ok('schedule shows 6 rows at the default (Large) size, as before', (await rowsSched()) === 6);
     ok('promo/premium teaser stays outside the editable widgets', await page.evaluate(() => !document.querySelector('#homeWidgets #homePromo')));
 
     // ---- enter edit mode
-    await page.click('[data-action="hw-edit"]'); await wait(page, 500);
-    ok('edit mode: bar, handles and controls appear', await page.isVisible('#hwBar') && (await page.$$('#homeWidgets .hw-ctl:not([hidden])')).length === 9 && !(await page.isVisible('[data-action="hw-edit"]')));
+    await editMode(page); await wait(page, 500);
+    ok('edit mode: bar and a selectable layer on each widget appear', await page.isVisible('#hwBar') && (await page.$$('#homeWidgets .hw-edit:not([hidden])')).length === 9);
     ok('edit mode: widget content can’t be tapped by accident (inert)', await page.evaluate(() => document.querySelector('[data-wid="quick"] .quick').inert === true));
     ok('edit mode: floating buttons hidden so nothing overlaps the bar', await page.evaluate(() => { const q = document.querySelector('.qa-fab'); return !q || getComputedStyle(q).display === 'none'; }));
-    // ---- up / down
-    await page.click('[data-wid="tasks"] [data-action="hw-up"]'); await wait(page, 200);
-    ok('Move up works', (await order(page)).join() === 'overview,weather,quick,ask,tasks,schedule,upcoming,shopping,summary');
-    ok('focus stays on the button after moving', await page.evaluate(() => document.activeElement.dataset.action === 'hw-up' && document.activeElement.closest('[data-wid]').dataset.wid === 'tasks'));
-    await page.click('[data-wid="tasks"] [data-action="hw-down"]'); await wait(page, 200); ok('Move down works', (await order(page)).join() === 'overview,weather,quick,ask,schedule,tasks,upcoming,shopping,summary');
-    ok('first widget can’t move up, last can’t move down', await page.isDisabled('[data-wid="overview"] [data-action="hw-up"]') && await page.isDisabled('[data-wid="summary"] [data-action="hw-down"]'));
-    // ---- keyboard on the handle
-    await page.focus('[data-wid="summary"] .hw-grip'); await page.keyboard.press('ArrowUp'); await wait(page, 200);
-    ok('arrow keys on the handle reorder (keyboard alternative to dragging)', (await order(page)).slice(-2).join() === 'summary,shopping' && await page.evaluate(() => document.activeElement.classList.contains('hw-grip')));
+    // ---- up / down (Move in the widget menu)
+    await pick(page, 'tasks'); ok('tapping a widget opens its menu (Resize, Move, Hide, Done)', await page.isVisible('#hwMenu') && await page.evaluate(() => ['hw-menu-resize', 'hw-menu-move', 'hw-hide', 'hw-save'].every((a) => document.querySelector(`#hwMenu [data-action="${a}"]`))));
+    await page.click('#hwMenu [data-action="hw-menu-move"]'); await page.click('#hwMenu [data-action="hw-up"]'); await wait(page, 200);
+    ok('Move earlier works', (await order(page)).join() === 'overview,weather,quick,ask,tasks,schedule,upcoming,shopping,summary');
+    ok('focus stays on the button after moving', await page.evaluate(() => document.activeElement.dataset.action === 'hw-up' && !!document.activeElement.closest('#hwMenu')));
+    await page.click('#hwMenu [data-action="hw-down"]'); await wait(page, 200); ok('Move later works', (await order(page)).join() === 'overview,weather,quick,ask,schedule,tasks,upcoming,shopping,summary');
+    await pick(page, 'overview'); await page.click('#hwMenu [data-action="hw-menu-move"]'); const upDis = await page.isDisabled('#hwMenu [data-action="hw-up"]');
+    await pick(page, 'summary'); await page.click('#hwMenu [data-action="hw-menu-move"]');
+    ok('first widget can’t move earlier, last can’t move later', upDis && await page.isDisabled('#hwMenu [data-action="hw-down"]'));
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await wait(page, 150);
+    // ---- keyboard on the widget
+    await page.focus('[data-wid="summary"] .hw-sel'); await page.keyboard.press('ArrowUp'); await wait(page, 200);
+    ok('arrow keys on a widget reorder (keyboard alternative to dragging)', (await order(page)).slice(-2).join() === 'summary,shopping' && await page.evaluate(() => document.activeElement.classList.contains('hw-sel')));
     ok('moves are announced to screen readers', /summary|Daily summary/i.test(await page.textContent('#hwLive')), await page.textContent('#hwLive'));
-    await page.focus('[data-wid="summary"] .hw-grip'); await page.keyboard.press('ArrowDown'); await wait(page, 200);
+    await page.focus('[data-wid="summary"] .hw-sel'); await page.keyboard.press('ArrowDown'); await wait(page, 200);
     // ---- hide + library
-    await page.click('[data-wid="upcoming"] [data-action="hw-hide"]'); await wait(page, 250);
+    await pick(page, 'upcoming'); await page.click('#hwMenu [data-action="hw-hide"]'); await wait(page, 250);
     ok('Hide removes it from the dashboard', !(await order(page)).includes('upcoming') && (await hiddenW(page)).includes('upcoming'));
     await page.click('[data-action="hw-library"]'); await wait(page, 500);
     const lib = await page.textContent('#hwLibBody');
@@ -198,26 +210,28 @@ async function dragTouch(page, fromId, toId) {
     await page.keyboard.press('Escape'); await wait(page, 500);
     ok('Restore + Add put widgets at the end, in the order added', (await order(page)).slice(-6).join() === 'summary,upcoming,wellbeing,notes,routines,household', (await order(page)).join());
     // ---- sizes
-    await page.click('[data-wid="schedule"] [data-action="hw-size"]'); await wait(page, 300);
-    ok('Size button cycles Large → Small and the widget shows less', /Small/.test(await page.textContent('[data-wid="schedule"] [data-action="hw-size"]')) && (await rowsSched()) === 2, String(await rowsSched()));
-    await page.click('[data-wid="schedule"] [data-action="hw-size"]'); await wait(page, 300); ok('Medium shows 4 rows', (await rowsSched()) === 4);
-    await page.click('[data-wid="shopping"] [data-action="hw-size"]'); await wait(page, 300);
+    await setSize(page, 'schedule', 's');
+    ok('Resize › Small: the widget shows less and the menu shows its size', /Small · 1 × 1/.test(await page.textContent('#hwMenu')) && (await rowsSched()) === 2, String(await rowsSched()));
+    await setSize(page, 'schedule', 'm'); ok('Medium shows 4 rows', (await rowsSched()) === 4);
+    await setSize(page, 'shopping', 's');
     ok('shopping Small shows only the count (no item rows)', await page.evaluate(() => document.querySelectorAll('[data-wid="shopping"] .shopmini li').length === 0 && /6 more items|6 items|6/.test(document.querySelector('[data-wid="shopping"]').textContent)));
-    ok('widgets without sizes have no size button', !(await page.$('[data-wid="tasks"] [data-action="hw-size"]')) && !!(await page.$('[data-wid="household"] [data-action="hw-size"]')));
+    await pick(page, 'tasks'); await page.click('#hwMenu [data-action="hw-menu-resize"]');
+    ok('sizes a widget can’t use are offered but disabled (Tasks has no Small)', await page.isDisabled('#hwMenu [data-size="s"]') && !(await page.isDisabled('#hwMenu [data-size="m"]')));
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     // ---- preview
-    await page.click('#hwPreview'); await wait(page, 250);
-    ok('Preview hides the editing controls', await page.evaluate(() => getComputedStyle(document.querySelector('.hw-ctl')).display === 'none') && /Keep editing/.test(await page.textContent('#hwPreview')));
+    await pick(page, 'schedule'); await page.click('#hwPreview'); await wait(page, 250);
+    ok('Preview hides the editing controls', await page.evaluate(() => document.getElementById('hwMenu').hidden && getComputedStyle(document.querySelector('[data-wid="schedule"] .hw-dims')).display === 'none') && /Keep editing/.test(await page.textContent('#hwPreview')));
     await page.click('#hwPreview'); await wait(page, 200);
     // ---- cancel discards
     const before = (await order(page)).join();
     await page.click('[data-action="hw-cancel"]'); await wait(page, 400);
     ok('Cancel discards every change', (await order(page)).join() === 'overview,weather,quick,ask,schedule,tasks,upcoming,shopping,summary' && (await rowsSched()) === 6 && !(await page.isVisible('#hwBar')) && !(await P(page)).layout, before);
     // ---- save
-    await page.click('[data-action="hw-edit"]'); await wait(page, 400);
-    await page.click('[data-wid="tasks"] [data-action="hw-up"]'); await page.click('[data-wid="upcoming"] [data-action="hw-hide"]');
+    await editMode(page); await wait(page, 400);
+    await pick(page, 'tasks'); await page.click('#hwMenu [data-action="hw-menu-move"]'); await page.click('#hwMenu [data-action="hw-up"]'); await pick(page, 'upcoming'); await page.click('#hwMenu [data-action="hw-hide"]');
     await page.click('[data-action="hw-library"]'); await wait(page, 400); await page.click('[data-action="hw-lib-add"][data-id="wellbeing"]'); await page.click('[data-action="hw-lib-add"][data-id="routines"]'); await page.click('[data-action="hw-lib-add"][data-id="notes"]'); await wait(page, 200); await page.keyboard.press('Escape'); await wait(page, 500);
-    await page.click('[data-wid="schedule"] [data-action="hw-size"]'); await wait(page, 200);
-    await page.click('[data-action="hw-save"]'); await wait(page, 500);
+    await setSize(page, 'schedule', 's'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await page.click('#hwBar [data-action="hw-save"]'); await wait(page, 500);
     const L1 = (await P(page)).layout;
     ok('Save writes the layout to settings and leaves edit mode', !!L1 && L1.hidden.includes('upcoming') && L1.sizes.schedule === 's' && /Dashboard saved/.test(await toast(page)) && !(await page.isVisible('#hwBar')));
     ok('layout is small', JSON.stringify(L1).length < 700, String(JSON.stringify(L1).length));
@@ -261,15 +275,15 @@ async function dragTouch(page, fromId, toId) {
   /* ============ TOUCH DRAG + MOBILE/DESKTOP LAYOUT ============ */
   {
     const { ctx, page, errors } = await boot(browser, base, { touch: true });
-    await go(page, '#/home'); await page.click('[data-action="hw-edit"]'); await wait(page, 500);
-    ok('touch device: handles are at least 44px', await page.evaluate(() => [...document.querySelectorAll('.hw-grip, .hw-btn')].filter((b) => b.offsetParent).every((b) => { const r = b.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; })));
+    await go(page, '#/home'); await editMode(page); await wait(page, 500); await pick(page, 'weather'); await page.keyboard.press('Escape'); await wait(page, 150);
+    ok('touch device: grip and menu buttons are at least 44px', await page.evaluate(() => [...document.querySelectorAll('.hw-grip, .hw-mi')].filter((b) => b.offsetParent).every((b) => { const r = b.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; })));
     ok('handle disables browser scroll gestures so touch-drag works', await page.evaluate(() => getComputedStyle(document.querySelector('.hw-grip')).touchAction === 'none'));
     await dragTouch(page, 'weather', 'schedule');
     ok('touch drag moves a widget down', (await order(page)).join() === 'overview,quick,ask,weather,schedule,tasks,upcoming,shopping,summary' || (await order(page)).indexOf('weather') > 3, (await order(page)).join());
     await dragTouch(page, 'summary', 'overview');
     ok('touch drag moves a widget to the top', (await order(page))[0] === 'summary', (await order(page)).join());
     ok('drag is announced', /Daily summary|summary/i.test(await page.textContent('#hwLive')));
-    ok('drag result is not saved until Save', !(await P(page)).layout); await page.click('[data-action="hw-save"]'); await wait(page, 400);
+    ok('drag result is not saved until Save', !(await P(page)).layout); await page.click('#hwBar [data-action="hw-save"]'); await wait(page, 400);
     ok('dragged order is saved', (await P(page)).layout.order[0] === 'summary' && (await order(page))[0] === 'summary');
     await page.reload(); await page.waitForFunction(() => window.DAYMATE); await wait(page, 800); await go(page, '#/home'); ok('dragged order survives a refresh', (await order(page))[0] === 'summary');
     ok('no page errors (touch)', errors.length === 0, errors.join('|')); await ctx.close();
@@ -280,21 +294,24 @@ async function dragTouch(page, fromId, toId) {
     await go(page, '#/more/appearance'); ok(`${name}: Personalisation page has no horizontal scroll`, await noHScroll(page));
     ok(`${name}: theme cards fit the screen`, await page.evaluate(() => [...document.querySelectorAll('.pal, .bgopt')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; })));
     await go(page, '#/home');
-    await page.click('[data-action="hw-edit"]'); await wait(page, 400); await page.click('[data-action="hw-library"]'); await wait(page, 400);
+    await editMode(page); await wait(page, 400); await page.click('[data-action="hw-library"]'); await wait(page, 400);
     for (const id of ['household', 'wellbeing', 'routines', 'notes']) await page.click(`[data-action="hw-lib-add"][data-id="${id}"]`);
     await page.keyboard.press('Escape'); await wait(page, 500);
     ok(`${name}: edit mode has no horizontal scroll`, await noHScroll(page));
     const overlap = await page.evaluate(() => { const r = [...document.querySelectorAll('#homeWidgets > .hw-item:not([hidden])')].map((e) => e.getBoundingClientRect()); let bad = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i], b = r[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad++; } return bad; });
     ok(`${name}: widgets never overlap each other`, overlap === 0, String(overlap));
-    ok(`${name}: controls fit inside each widget (no clipping)`, await page.evaluate(() => [...document.querySelectorAll('.hw-ctl:not([hidden])')].every((c) => c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().right <= innerWidth + 1)));
+    await pick(page, 'notes');
+    ok(`${name}: the widget menu fits on screen`, await page.evaluate(() => { const r = document.getElementById('hwMenu').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1; }));
+    await page.keyboard.press('Escape');
     const barOver = await page.evaluate(() => { const b = document.getElementById('hwBar').getBoundingClientRect(); const n = document.getElementById('orbBtn').getBoundingClientRect(); return innerWidth >= 900 ? true : b.bottom <= n.top + 1; });
     ok(`${name}: edit bar sits clear of the navigation`, barOver);
-    await page.click('[data-action="hw-save"]'); await wait(page, 400);
+    await page.click('#hwBar [data-action="hw-save"]'); await wait(page, 400);
     ok(`${name}: saved layout has no horizontal scroll`, await noHScroll(page));
     if (vp.width >= 900) {
-      await page.click('[data-action="hw-edit"]'); await wait(page, 400); await page.click('[data-wid="household"] [data-action="hw-size"]'); await page.click('[data-wid="wellbeing"] [data-action="hw-size"]'); await wait(page, 300);
-      const cols = await page.evaluate(() => { const a = document.querySelector('[data-wid="household"]').getBoundingClientRect(), b = document.querySelector('[data-wid="wellbeing"]').getBoundingClientRect(); return { sameRow: Math.abs(a.top - b.top) < 6, a: Math.round(a.width), b: Math.round(b.width), full: Math.round(document.querySelector('[data-wid="tasks"]').getBoundingClientRect().width) }; });
-      ok('desktop: two Medium widgets sit side by side, Large ones span the full width', cols.sameRow && cols.a < cols.full * 0.6, JSON.stringify(cols)); await page.click('[data-action="hw-cancel"]'); await wait(page, 300);
+      await editMode(page); await wait(page, 400); await setSize(page, 'household', 's'); await setSize(page, 'notes', 's'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+      await page.focus('[data-wid="notes"] .hw-sel'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await wait(page, 300);
+      const cols = await page.evaluate(() => { const a = document.querySelector('[data-wid="household"]').getBoundingClientRect(), b = document.querySelector('[data-wid="notes"]').getBoundingClientRect(); return { sameRow: Math.abs(a.top - b.top) < 6, a: Math.round(a.width), b: Math.round(b.width), full: Math.round(document.querySelector('[data-wid="tasks"]').getBoundingClientRect().width) }; });
+      ok('desktop: two Small widgets sit side by side, Large ones span the full width', cols.sameRow && cols.a < cols.full * 0.6, JSON.stringify(cols)); await page.click('[data-action="hw-cancel"]'); await wait(page, 300);
     }
     ok(`${name}: no page errors`, errors.length === 0, errors.join('|')); await ctx.close();
   }
