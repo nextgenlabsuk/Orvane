@@ -28,6 +28,7 @@ import { initIcsImport } from './ics-import.js';
 import { initHousehold } from './household.js';
 import { initMoney } from './money.js';
 import { initOrb } from './orb.js';
+import { initNavMenu } from './navmenu.js';
 import { initWellbeing } from './wellbeing.js';
 import { initFeedbackFoot } from './feedbackfoot.js';
 
@@ -56,6 +57,7 @@ ready().then((DM) => {
   try { initFeedbackFoot(DM); } catch (err) { console.error('[Hivora] Feedback strip failed to start:', err); }
   try { initHousehold(DM); } catch (err) { console.error('[Hivora] Household failed to start:', err); }
   try { initOrb(DM); } catch (err) { console.error('[Hivora] Orb failed to start:', err); }
+  try { initNavMenu(DM); } catch (err) { console.error('[Hivora] Menu failed to start:', err); }
   try { initMoney(DM); } catch (err) { console.error('[Hivora] Money failed to start:', err); }
   try { initShopping(DM); } catch (err) { console.error('[Hivora] Shopping upgrade failed to start:', err); }
   try { initShoplists(DM); } catch (err) { console.error('[Hivora] Saved lists failed to start:', err); }

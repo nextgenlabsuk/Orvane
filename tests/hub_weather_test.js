@@ -95,7 +95,8 @@ let base;
   ({ ctx, page, errors } = await boot(browser));
   await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(400);
   const landing = await page.textContent('#view-more');
-  for (const t of ['Account details', 'Notifications', 'AI & Weather', 'Personalisation', 'Privacy & Data', 'Help & About']) ok(`hub: category "${t}" listed`, landing.includes(t));
+  ok('hub: profile row links to Account details', !!(await page.$('#view-more a.sp-profile[href="#/more/account"][aria-label="Account details"]')));
+  for (const t of ['Notifications', 'AI & Weather', 'Personalisation', 'Navigation', 'Privacy & Data', 'Help & About']) ok(`hub: category "${t}" listed`, landing.includes(t));
   for (const t of ['Notification centre', 'Ask Hivora', 'Memory', 'Check for updates', 'Download a backup', 'Hivora Premium', 'Set up your profile'].map((x) => x)) ok(`hub: existing option kept — ${t}`, landing.includes(t) || (t === 'Set up your profile' && /Alex/.test(landing)));
   ok('hub: sync status line kept', !!(await page.$('#view-more .sync-line')));
   const pages = { account: 'open-settings', notifications: 'open-notify-prefs', ai: 'hub-memory-suggest', weather: 'weather-locate', appearance: 'look-palette', privacy: 'Privacy policy', data: 'export-data', help: 'Contact support' };
@@ -139,7 +140,7 @@ let base;
   /* back navigation */
   await page.fill('#hubSearch', ''); await page.click('a[href="#/more/help"]'); await page.waitForTimeout(250);
   await page.click('[data-action="hub-back"]'); await page.waitForTimeout(300);
-  ok('Back returns to the settings list', !!(await page.$('#view-more .promo')) && !(await page.$('#view-more .sp-back')));
+  ok('Back returns to the settings list', !!(await page.$('#view-more .sp-home [data-action="open-premium"]')) && !(await page.$('#view-more .sp-back')));
   ok('no script errors (hub)', errors.length === 0, errors.join('|'));
   await ctx.close();
 

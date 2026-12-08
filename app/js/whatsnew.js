@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.38.0', title: 'Your way around', lines: ['New: pick how you get around. Keep the Orb, or switch to a ☰ Menu in Settings › Navigation.', 'Settings is tidier: grouped like your iPhone’s, one line per setting.'] },
   { v: '0.37.3', title: 'Feedback, your way', lines: ['Send feedback and Report a problem now let you pick Gmail, another email app, or just copy our address.', 'Each email starts with a few quick questions, so you know what to write.'] },
   { v: '0.37.2', title: 'Tell us what you think', lines: ['Every page now ends with Send feedback and Report a problem buttons, so ideas and bugs are one tap away.'] },
   { v: '0.37.1', title: 'See what you type', lines: ['On iPhone the keyboard no longer covers the box you’re typing in, like your email when signing in.'] },

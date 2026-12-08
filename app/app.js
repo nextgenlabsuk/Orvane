@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.37.3',
+    version: '0.38.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -275,7 +275,7 @@
   function personalisationNormalise(p) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) return {};
     const out = {};
-    ['mode', 'palette', 'bg'].forEach((k) => { if (typeof p[k] === 'string' && /^[a-z]{1,20}$/.test(p[k])) out[k] = p[k]; });
+    ['mode', 'palette', 'bg', 'nav'].forEach((k) => { if (typeof p[k] === 'string' && /^[a-z]{1,20}$/.test(p[k])) out[k] = p[k]; });   // nav: phone navigation style (js/navmenu.js)
     if (typeof p.accent === 'string' && (p.accent === '' || /^#[0-9a-fA-F]{6}$/.test(p.accent))) out.accent = p.accent.toLowerCase();
     const l = p.layout;
     if (l && typeof l === 'object' && !Array.isArray(l)) {
