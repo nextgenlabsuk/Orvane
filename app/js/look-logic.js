@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Orvane — Personalisation: pure logic (no DOM, no storage; tests/look_logic_test.mjs)
+   Hivora — Personalisation: pure logic (no DOM, no storage; tests/look_logic_test.mjs)
    A "look" is { mode: 'auto'|'light'|'dark', palette, accent: ''|'#rrggbb', bg }.
    buildTokens(look, variant) turns it into a flat map of CSS custom properties that are applied on <html>; every pair that
    carries text (text/page, muted/card, accent-text/page, on-accent/accent, text over a background scene) is nudged until it
    reaches WCAG AA (4.5:1), so a theme or a custom accent can't make something unreadable.
    ========================================================================== */
 export const PALETTES = {
-  default:  { name: 'Orvane', note: 'The original jade and ink', accent: '#2bb39a' },
+  default:  { name: 'Hivora', note: 'The original jade and ink', accent: '#2bb39a' },
   ocean:    { name: 'Ocean Blue', note: 'Clean blue, light and airy', accent: '#0b7fd6', dark: { top: '#06263d', bottom: '#041a2b', tint: '150,205,255', accent: '#4bb4ff' }, light: { top: '#eaf6ff', bottom: '#d6ebff', ink: '#082a45', accent: '#0b6fc0' } },
   midnight: { name: 'Midnight', note: 'Deep navy and dark blue', accent: '#6f8cff', dark: { top: '#070d26', bottom: '#030616', tint: '140,160,255', accent: '#7b95ff' }, light: { top: '#eef0fb', bottom: '#dfe3f6', ink: '#12183a', accent: '#3a4fd0' } },
   sunset:   { name: 'Sunset', note: 'Warm orange, peach and cream', accent: '#e8641e', dark: { top: '#2a1410', bottom: '#190b0a', tint: '255,190,150', accent: '#ff8f55' }, light: { top: '#fff4ea', bottom: '#ffe1cc', ink: '#431c0c', accent: '#c4480f' } },

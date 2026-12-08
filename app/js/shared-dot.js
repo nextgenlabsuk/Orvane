@@ -1,4 +1,4 @@
-/* Orvane — the little green dot that marks an item you share with your partner (shopping, chores, key dates, notes). */
+/* Hivora — the little green dot that marks an item you share with your partner (shopping, chores, key dates, notes). */
 export function makeSharedDot(DM) {
   const { Account } = DM; const { esc } = DM.helpers;
   /** HTML for the dot, or '' when the item is not shared (or the person is no longer in a circle). */

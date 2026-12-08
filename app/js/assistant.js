@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Orvane AI (full screen + floating chat)
+   Hivora — Hivora AI (full screen + floating chat)
 
    • Needs an account (the AI runs on the server, never in the browser — the
      provider key is a server secret) and the person's one-time agreement.
@@ -151,7 +151,7 @@ export function initAssistant(DM) {
 
   async function clearAllConversations() {
     if (!session.client || !Account.user) { UI.toast('Sign in to manage your AI chats.'); return; }
-    const yes = await confirmDialog({ title: 'Delete all AI chats?', message: 'Every conversation with Orvane AI is permanently removed from your account. Tasks you added from them stay in your planner.', okLabel: 'Delete all' });
+    const yes = await confirmDialog({ title: 'Delete all AI chats?', message: 'Every conversation with Hivora AI is permanently removed from your account. Tasks you added from them stay in your planner.', okLabel: 'Delete all' });
     if (!yes) return;
     const { error } = await session.client.from('ai_conversations').delete().not('id', 'is', null);
     if (error) { UI.toast('Couldn’t delete your chats. Try again.'); return; }
@@ -547,7 +547,7 @@ export function initAssistant(DM) {
     return `
       <section class="card ai-consent">
         <div class="empty__art">${icon('sparkles')}</div>
-        <h2>Before you chat with Orvane AI</h2>
+        <h2>Before you chat with Hivora AI</h2>
         <p>The assistant works by sending to an AI service (Google Gemini):</p>
         <ul>
           <li>what you type to it,</li>
@@ -555,7 +555,7 @@ export function initAssistant(DM) {
           <li>your household key dates and chores, the <em>titles</em> of your household notes (never their text, and never notes that look like passwords or codes), and the <em>names</em> of habits you track. Your mood, sleep, water and wellbeing notes are never sent.</li>
           <li>on Premium, the memories you’ve saved, <strong>except any marked Sensitive</strong>.</li>
         </ul>
-        <p><strong>Please note:</strong> while Orvane uses Google’s free developer tier, Google may use this content to improve its products. Don’t type anything you wouldn’t want a person at Google to read. The assistant can add and change things in your planner for you, always with an Undo, and it asks you to confirm before it deletes anything.</p>
+        <p><strong>Please note:</strong> while Hivora uses Google’s free developer tier, Google may use this content to improve its products. Don’t type anything you wouldn’t want a person at Google to read. The assistant can add and change things in your planner for you, always with an Undo, and it asks you to confirm before it deletes anything.</p>
         <p class="fine">You can delete any chat afterwards, and nothing is sent unless you press Send. <a href="../privacy.html">Privacy policy</a></p>
         <div class="ai-consent__btns"><button type="button" class="btn btn--primary" data-action="ai-consent">I understand, turn it on</button><a class="btn btn--ghost" href="#/more" data-action="ai-close">Not now</a></div>
       </section>`;
@@ -598,13 +598,13 @@ export function initAssistant(DM) {
             <li class="ai-hello"><div class="ai-hello__art">${icon('sparkles')}</div><h3>How can I help?</h3>
               <p>Tell me what you need in your own words. I can add and change events, tasks, reminders, your shopping list, household notes, key dates and chores, log water, sleep or mood (you confirm each one), and answer questions about your day.</p>
               <div class="ai-starters">${STARTERS.map((s, n) => (s.premium && ui.plan !== 'premium' ? '' : `<button type="button" class="chip" data-action="ai-starter" data-n="${n}">${esc(s.label)}</button>`)).join('')}</div></li>`}
-          ${ui.busy ? `<li class="ai-msg ai-msg--assistant"><div class="ai-bubble ai-typing" aria-label="Orvane AI is thinking"><i></i><i></i><i></i></div></li>` : ''}
+          ${ui.busy ? `<li class="ai-msg ai-msg--assistant"><div class="ai-bubble ai-typing" aria-label="Hivora AI is thinking"><i></i><i></i><i></i></div></li>` : ''}
         </ul>
         ${ui.error ? `<p class="field__error ai-error" role="alert">${esc(ui.error)}</p>` : ''}
         ${out ? `<div class="card ai-out" id="aiOut" role="status"><p><strong>You’ve used all ${ui.limit} of today’s ${ui.plan === 'premium' ? 'premium' : 'free'} AI messages.</strong> Your allowance resets ${esc(resetText())}.</p>${ui.plan !== 'premium' && Account.showUpsell() ? `<button type="button" class="btn btn--gold" data-action="open-premium" data-feature="ai-messages">${icon('sparkles')} Get more with Premium</button>` : ''}</div>` : ''}
         <form class="ai-form" id="aiForm" novalidate>
-          <label class="sr-only" for="aiInput">Message Orvane AI</label>
-          <textarea class="input" id="aiInput" rows="1" maxlength="2500" placeholder="Ask or tell Orvane AI something…" enterkeyhint="send" ${ui.busy || out ? 'disabled' : ''}></textarea>
+          <label class="sr-only" for="aiInput">Message Hivora AI</label>
+          <textarea class="input" id="aiInput" rows="1" maxlength="2500" placeholder="Ask or tell Hivora AI something…" enterkeyhint="send" ${ui.busy || out ? 'disabled' : ''}></textarea>
           <button type="submit" class="btn btn--primary ai-send" ${ui.busy || out ? 'disabled' : ''} aria-label="Send">${icon('send')}</button>
         </form>
         <p class="fine ai-note">${ui.plan === 'premium' ? 'Premium: smarter suggestions use your saved memories.' : `Free plan: ${ui.limit != null ? ui.limit : 5} AI messages a day. Premium allows more, plus memory-aware suggestions and a 30-day view.`} AI can make mistakes. Check dates.</p>`;
@@ -619,7 +619,7 @@ export function initAssistant(DM) {
 
   /* ---------------- the floating button + sheet ---------------- */
   const fab = document.createElement('button');
-  fab.type = 'button'; fab.className = 'ai-fab'; fab.id = 'aiFab'; fab.setAttribute('aria-label', 'Open Orvane AI'); fab.setAttribute('aria-haspopup', 'dialog');
+  fab.type = 'button'; fab.className = 'ai-fab'; fab.id = 'aiFab'; fab.setAttribute('aria-label', 'Open Hivora AI'); fab.setAttribute('aria-haspopup', 'dialog');
   fab.innerHTML = `<span class="ai-fab__glow" aria-hidden="true"></span>${icon('sparkles')}<span class="ai-fab__label">Ask AI</span>`;
   const sheet = document.createElement('div');
   sheet.className = 'ai-sheet'; sheet.id = 'aiSheet'; sheet.hidden = true;
@@ -628,8 +628,8 @@ export function initAssistant(DM) {
     <div class="ai-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="aiSheetTitle">
       <header class="ai-sheet__head">
         <span class="ai-sheet__logo" aria-hidden="true">${icon('sparkles')}</span>
-        <div class="ai-sheet__titles"><h2 id="aiSheetTitle">Orvane AI</h2><p>Your planning assistant</p></div>
-        <button type="button" class="icon-btn" data-action="ai-sheet-close" aria-label="Minimise Orvane AI">${icon('x')}</button>
+        <div class="ai-sheet__titles"><h2 id="aiSheetTitle">Hivora AI</h2><p>Your planning assistant</p></div>
+        <button type="button" class="icon-btn" data-action="ai-sheet-close" aria-label="Minimise Hivora AI">${icon('x')}</button>
       </header>
       <div class="ai-sheet__body" id="aiSheetBody"></div>
     </div>`;

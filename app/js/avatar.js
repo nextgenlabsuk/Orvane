@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — profile photo
+   Hivora — profile photo
    • Stored in the PRIVATE Supabase bucket `avatars`, one fixed object per person: `<user id>/avatar.jpg`.
      Storage policies only let a signed-in person read/write/delete inside their own folder.
    • The photo is shown through a short-lived signed URL (1 hour), refreshed when it nears expiry.

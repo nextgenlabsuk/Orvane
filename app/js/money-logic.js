@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Money logic (pure: no DOM, no network; unit-tested in tests/money_logic_test.mjs)
+   Hivora — Money logic (pure: no DOM, no network; unit-tested in tests/money_logic_test.mjs)
    Bills are the reminders of kind "bill". Their amounts are stored as small household_info
    records (kind "amount": title = the bill's id, value = {a: pence}), so no new table is needed.
    All money is whole pence (integers) to avoid rounding errors.
@@ -156,7 +156,7 @@ export function nextPay(items, today) {
   return best;
 }
 /** The month at a glance: money in, bills out, spending out, and what is left. Spending only counts when `withSpending` (Premium logs it). */
-/** Bill payments that fall in a month (YYYY-MM). Real bills dated in it, plus payments of a weekly / monthly / yearly bill that Orvane has not created yet:
+/** Bill payments that fall in a month (YYYY-MM). Real bills dated in it, plus payments of a weekly / monthly / yearly bill that Hivora has not created yet:
  *  finishing a repeating bill creates the next one, so only the newest bill of each series is projected forward (flagged `projected`). */
 export function billsInMonth(reminders, ym) {
   const out = [], last = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate(), series = new Map();

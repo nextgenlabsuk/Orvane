@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Personalisation (themes, accent colour, backgrounds)
+   Hivora — Personalisation (themes, accent colour, backgrounds)
    The look lives in Store.state.settings.personalisation (so it syncs with the account like the other settings and works signed
    out) and is mirrored to localStorage so the page can be painted in the right colours before any script runs (see index.html).
    Colours are CSS custom properties set on <html>; nothing here touches the Liquid Glass structure, it only changes tokens.
@@ -8,10 +8,18 @@ import { PALETTES, PALETTE_IDS, BACKGROUNDS, BG_IDS, ACCENT_SWATCHES, DEFAULT_LO
 import { getThemePref, setThemePref } from './theme.js';
 
 const KEY = 'daymate:look';
-const IMG_KEY = 'orvane:bgphoto';   // the person's own background picture: this device only, never synced or uploaded
-export const readPhoto = () => { try { return localStorage.getItem(IMG_KEY) || ''; } catch (_) { return ''; } };
+const IMG_KEY = 'hivora:bgphoto';   // the person's own background picture: this device only, never synced or uploaded
+const OLD_IMG_KEY = 'orvane:bgphoto';   // the app's previous name: carried over once so the picture survives the rename
+export const readPhoto = () => {
+  try {
+    const cur = localStorage.getItem(IMG_KEY); if (cur) return cur;
+    const old = localStorage.getItem(OLD_IMG_KEY); if (!old) return '';
+    try { localStorage.setItem(IMG_KEY, old); localStorage.removeItem(OLD_IMG_KEY); } catch (_) { /* keep reading the old copy */ }
+    return old;
+  } catch (_) { return ''; }
+};
 const savePhoto = (d) => { try { localStorage.setItem(IMG_KEY, d); return true; } catch (_) { return false; } };
-const clearPhoto = () => { try { localStorage.removeItem(IMG_KEY); } catch (_) { /* ignore */ } };
+const clearPhoto = () => { try { localStorage.removeItem(IMG_KEY); localStorage.removeItem(OLD_IMG_KEY); } catch (_) { /* ignore */ } };
 /** Shrink a picked image to a phone-sized JPEG (long side <= 1400px) so it is quick to paint and small to keep. */
 function downscale(file) {
   return new Promise((resolve, reject) => {
@@ -107,7 +115,7 @@ export function initLook(DM) {
     'look-bg': (el) => { if (BACKGROUNDS[el.dataset.id]) commit({ bg: el.dataset.id }); },
     'look-photo': () => { const i = document.getElementById('lookPhotoInput'); if (i) i.click(); },
     'look-photo-remove': () => { clearPhoto(); commit({ bg: 'default' }); DM.UI.toast('Photo removed'); },
-    'look-reset-theme': () => { commit({ palette: 'default', accent: '', bg: 'default' }); DM.UI.toast('Back to the Orvane theme'); },
+    'look-reset-theme': () => { commit({ palette: 'default', accent: '', bg: 'default' }); DM.UI.toast('Back to the Hivora theme'); },
   });
   sync();
 }
@@ -142,7 +150,7 @@ export function lookSettingsHtml(DM) {
     <div class="swatches" role="group" aria-label="Accent colour">${sw}
       <label class="swatch swatch--pick${acc && !ACCENT_SWATCHES.includes(acc) ? ' is-on' : ''}" style="--sw:${esc(acc || colour)}"><span class="sr-only">Pick any colour</span><input type="color" id="lookAccent" value="${esc(acc || colour)}"></label></div>
     <div class="rows">${acc ? `<button type="button" class="row" data-action="look-accent-reset"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Use the theme’s colour</strong><small>Remove your custom accent</small></span></button>` : ''}</div>
-    <p class="field__hint">Buttons, highlights and links use this colour. Orvane adjusts the shade a little where needed so text stays easy to read.</p>
+    <p class="field__hint">Buttons, highlights and links use this colour. Hivora adjusts the shade a little where needed so text stays easy to read.</p>
     <h3 class="group-title">Background</h3>
     <ul class="bgopts" aria-label="Backgrounds">${bgs}</ul>
     <div class="rows"><button type="button" class="row" data-action="look-photo"><span class="row__icon">${icon('image')}</span><span class="row__text"><strong>${readPhoto() ? 'Choose a different photo' : 'Use your own photo'}</strong><small>Stays on this phone only</small></span></button>${readPhoto() ? `<button type="button" class="row" data-action="look-photo-remove"><span class="row__icon">${icon('trash')}</span><span class="row__text"><strong>Remove my photo</strong></span></button>` : ''}</div>

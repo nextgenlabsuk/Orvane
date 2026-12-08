@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Import a calendar (.ics) from Settings > Data & backup.
+   Hivora — Import a calendar (.ics) from Settings > Data & backup.
    The file is read on this device and shown first; nothing is added until the person taps Import.
    ========================================================================== */
 import { parseCalendar, buildPlan, LIMITS } from './ics-logic.js';
@@ -37,12 +37,12 @@ export function initIcsImport(DM) {
   function draw() {
     const p = plan(); const body = $('#icsBody'); const go = $('#icsGo'); if (!body || !go) return;
     const notes = [];
-    if (p.duplicates) notes.push(`${pl(p.duplicates, 'event')} already in Orvane ${p.duplicates === 1 ? 'was' : 'were'} left out.`);
+    if (p.duplicates) notes.push(`${pl(p.duplicates, 'event')} already in Hivora ${p.duplicates === 1 ? 'was' : 'were'} left out.`);
     if (p.cancelled) notes.push(`${pl(p.cancelled, 'cancelled event')} left out.`);
     if (p.past && !includePast) notes.push(`${pl(p.past, 'past event')} left out.`);
     if (p.expanded) notes.push(`${pl(p.expanded, 'repeating event')} written out as separate dates for the next year.`);
     if (p.unsupported) notes.push(`${pl(p.unsupported, 'repeat')} too unusual to copy (like “second Tuesday”), so only the first date came in.`);
-    if (p.tzUnknown) notes.push(`${pl(p.tzUnknown, 'time')} in a time zone Orvane doesn’t know, so the clock time is used as written.`);
+    if (p.tzUnknown) notes.push(`${pl(p.tzUnknown, 'time')} in a time zone Hivora doesn’t know, so the clock time is used as written.`);
     if (p.truncated) notes.push(`Very long files are cut off at ${LIMITS.events} events.`);
     const list = p.items.slice(0, 6).map((i) => `<li class="ics__item"><strong>${esc(i.title)}</strong><small>${esc(nice(i.date))}${i.time ? ' · ' + esc(i.time) : ' · all day'}${i.repeat ? ' · repeats ' + esc(i.repeat) : ''}</small></li>`).join('');
     body.innerHTML = `<p class="ics__lead">${name ? `<strong>${esc(name)}</strong><br>` : ''}Found ${pl(p.found, 'event')} in the file. <strong>${pl(p.items.length, 'event')}</strong> will be added to your planner.</p>

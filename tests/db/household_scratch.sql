@@ -1,4 +1,4 @@
--- Orvane — circles stage 2 (household) database test. SCRATCH Postgres only. Runs after circles_scratch.sql (needs migration 021).
+-- Hivora — circles stage 2 (household) database test. SCRATCH Postgres only. Runs after circles_scratch.sql (needs migration 021).
 \set ON_ERROR_STOP on
 \set d '''dddddddd-0000-4000-8000-000000000001'''
 \set e '''eeeeeeee-0000-4000-8000-000000000002'''

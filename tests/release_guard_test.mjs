@@ -19,7 +19,7 @@ const ok = (name, cond, detail = '') => results.push([name, !!cond, detail]);
 /** Files that live in app/ on purpose but are not needed offline. Each needs a reason. */
 export const NOT_PRECACHED = {
   'service-worker.js': 'the worker itself is never cached',
-  'assets/brand/orvane-emblem.svg': 'brand artwork, not referenced by the app',
+  'assets/brand/hivora-emblem.svg': 'brand artwork, not referenced by the app',
   'icons/favicon-16.png': 'extra favicon size, not referenced by the app',
   'icons/favicon-48.png': 'extra favicon size, not referenced by the app',
   'icons/icon-maskable.svg': 'source artwork for the maskable PNG, not referenced by the app',
@@ -80,7 +80,7 @@ for (const f of jsFiles) {
   const dir = path.posix.dirname('app/' + f);
   const src = read(path.join(APP, f));
   for (const m of src.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) need(resolveFrom(dir, m[1]), f);
-  // picture and font files named in code, e.g. 'assets/brand/orvane-logo-dark.svg' or './icons/icon-192.png'
+  // picture and font files named in code, e.g. 'assets/brand/hivora-logo-dark.svg' or './icons/icon-192.png'
   for (const m of src.matchAll(/['"`]((?:\.\/)?(?:assets|icons)\/[A-Za-z0-9_./-]+\.(?:svg|png|jpg|jpeg|webp|ttf|woff2?))['"`]/g)) need(resolveFrom('app', m[1]), f);
 }
 for (const m of sw.matchAll(/['"`]((?:\.\/)?(?:assets|icons)\/[A-Za-z0-9_./-]+\.(?:svg|png|jpg|jpeg|webp|ttf|woff2?))['"`]/g)) need(resolveFrom('app', m[1]), 'service-worker.js');

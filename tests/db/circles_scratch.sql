@@ -1,4 +1,4 @@
--- Orvane — circles (sharing) database test. Runs on a SCRATCH Postgres only (never the live project).
+-- Hivora — circles (sharing) database test. Runs on a SCRATCH Postgres only (never the live project).
 -- Run: tests/db/run_circles_scratch.sh   (needs local Postgres; applies stubs + migrations 001, 010, 018, 020, then these checks)
 \set ON_ERROR_STOP on
 \set a '''aaaaaaaa-0000-4000-8000-000000000001'''

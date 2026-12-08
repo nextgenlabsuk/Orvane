@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Money (part 1: bills). Free for everyone.
+   Hivora — Money (part 1: bills). Free for everyone.
    Bills are reminders of kind "bill"; each can have an optional amount, kept as a small
    household_info record (see money-logic.js). Local-first and private to the signed-in person.
    ========================================================================== */
@@ -49,12 +49,12 @@ export function initMoney(DM) {
         <p class="fine">${s.open ? `${s.open} ${s.open === 1 ? 'bill' : 'bills'} to pay${s.missing ? `. ${s.missing} ${s.missing === 1 ? 'has' : 'have'} no amount yet, so the total is a little low.` : '.'}` : 'Nothing left to pay this month.'}</p>
       </div>
       <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-new">${icon('plus')} Add a bill</button></div>
-      ${empty ? `<div class="empty"><div class="empty__art">${icon('receipt')}</div><h3>No bills yet</h3><p>Add rent, council tax, energy, phone: anything you pay regularly. Orvane will remind you before it’s due.</p></div>` : ''}
+      ${empty ? `<div class="empty"><div class="empty__art">${icon('receipt')}</div><h3>No bills yet</h3><p>Add rent, council tax, energy, phone: anything you pay regularly. Hivora will remind you before it’s due.</p></div>` : ''}
       ${section('Overdue', g.overdue, amounts, today, 'mn-sec--overdue')}
       ${section('Due in the next 7 days', g.soon, amounts, today)}
       ${section('Later', g.later, amounts, today)}
       ${section('Paid recently', g.paid, amounts, today)}
-      <p class="fine mn-note">Amounts are optional and stay private to your account. Orvane never connects to your bank.</p>`;
+      <p class="fine mn-note">Amounts are optional and stay private to your account. Hivora never connects to your bank.</p>`;
   }
 
   const tabs = () => `<div class="mn-tabs" role="tablist" aria-label="Money sections">${[['overview', 'Overview'], ['income', 'Income'], ['bills', 'Bills'], ['budget', 'Budget']].map(([k, l]) =>
@@ -80,10 +80,10 @@ export function initMoney(DM) {
         ${premium ? line('Spending', `-${formatPence(o.spending)}`, 'mn-out', 'What you logged in Budget') : ''}
         <li class="mn-ov__row mn-ov__total"><span>Left</span><strong>${o.left < 0 && premium || o.leftAfterBills < 0 && !premium ? '-' : ''}${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong></li>
       </ul></div>
-      ${premium ? '' : `<div class="card mn-lock mn-lock--slim"><p>Log your day-to-day spending too and Orvane subtracts it, so you see what is really left.</p><button type="button" class="btn btn--gold" data-action="open-premium" data-feature="budgeting">${icon('sparkles')} See Premium</button></div>`}
+      ${premium ? '' : `<div class="card mn-lock mn-lock--slim"><p>Log your day-to-day spending too and Hivora subtracts it, so you see what is really left.</p><button type="button" class="btn btn--gold" data-action="open-premium" data-feature="budgeting">${icon('sparkles')} See Premium</button></div>`}
       <div class="mn-actions mn-actions--two"><button type="button" class="btn btn--primary" data-action="mn-income-new">${icon('plus')} Add pay</button><button type="button" class="btn" data-action="mn-new">${icon('plus')} Add a bill</button></div>
       ${o.billsMissing ? `<p class="fine mn-note">Bills without an amount are left out, so the total is a little low. Add amounts on the Bills tab.</p>` : ''}
-      <p class="fine mn-note">Orvane never connects to your bank. You enter pay and bills yourself.</p>`;
+      <p class="fine mn-note">Hivora never connects to your bank. You enter pay and bills yourself.</p>`;
   }
 
   function incomeHtml() {
@@ -93,7 +93,7 @@ export function initMoney(DM) {
       <div class="card mn-sum"><div class="mn-sum__grid"><div><small>Expected in ${esc(monthTitle(month).split(' ')[0])}</small><strong>${esc(formatPence(total))}</strong></div><div><small>Payments</small><strong>${month_.length}</strong></div></div></div>
       <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-income-new">${icon('plus')} Add pay</button></div>
       ${inc.length ? `<section class="section"><div class="section__head"><h2>Your pay<span class="hh-count">${inc.length}</span></h2></div><ul class="hh-list">${inc.map((i) => `<li class="mn-row" data-id="${esc(i.id)}"><button type="button" class="mn-row__main" data-action="mn-income-edit" aria-label="Edit ${esc(i.title)}"><span class="mn-row__title">${esc(i.title)}${sharedDot(i)}</span><span class="mn-row__meta">${esc(freqLabel(i.freq))} · from ${esc(niceDate(i.date))}</span></button><span class="mn-amt mn-amt--static mn-amt--in">+${esc(formatPence(i.pence))}</span></li>`).join('')}</ul></section>`
-        : `<div class="empty"><div class="empty__art">${icon('wallet')}</div><h3>No pay added yet</h3><p>Add your wages, benefits or any money that comes in. Orvane works out when it lands each month.</p></div>`}
+        : `<div class="empty"><div class="empty__art">${icon('wallet')}</div><h3>No pay added yet</h3><p>Add your wages, benefits or any money that comes in. Hivora works out when it lands each month.</p></div>`}
       ${month_.length ? `<section class="section"><div class="section__head"><h2>Landing in ${esc(monthTitle(month).split(' ')[0])}</h2></div><ul class="hh-list">${month_.map((p) => `<li class="mn-row"><span class="mn-row__main"><span class="mn-row__title">${esc(p.title)}</span><span class="mn-row__meta">${esc(niceDate(p.date))}</span></span><span class="mn-amt mn-amt--static mn-amt--in">+${esc(formatPence(p.pence))}</span></li>`).join('')}</ul></section>` : ''}
       <p class="fine mn-note">A monthly pay on the 31st lands on the last day of shorter months.</p>`;
   }
@@ -123,7 +123,7 @@ export function initMoney(DM) {
       <section class="section"><div class="section__head"><h2>Spending${entries.length ? `<span class="hh-count">${entries.length}</span>` : ''}</h2></div>
         ${entries.length ? `<ul class="hh-list">${entries.map((e) => `<li class="mn-row" data-id="${esc(e.id)}"><button type="button" class="mn-row__main" data-action="mn-spend-edit" aria-label="Edit ${esc(e.title)}"><span class="mn-row__title">${esc(e.title)}</span><span class="mn-row__meta">${esc(catLabel(e.cat))} · ${esc(niceDate(e.date))}</span></button><span class="mn-amt mn-amt--static">${esc(formatPence(e.pence))}</span></li>`).join('')}</ul>` : '<div class="card hh-empty"><p>Nothing logged for this month yet.</p></div>'}
       </section>
-      <p class="fine mn-note">Orvane never connects to your bank. You log spending yourself.</p>`;
+      <p class="fine mn-note">Hivora never connects to your bank. You log spending yourself.</p>`;
   }
 
   function render(host) {

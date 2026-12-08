@@ -1,4 +1,4 @@
--- Orvane — Migration 021: "circles" stage 2 — the Household section (chores, key dates, notes). NOT applied automatically.
+-- Hivora — Migration 021: "circles" stage 2 — the Household section (chores, key dates, notes). NOT applied automatically.
 -- Needs 020_circles.sql first.
 --
 -- What it adds / changes

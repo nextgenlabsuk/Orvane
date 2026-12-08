@@ -1,4 +1,4 @@
--- Orvane — circles stage 3 (calendar events + bills) database test. SCRATCH Postgres only. Needs migration 022 (and the helpers from circles_scratch.sql).
+-- Hivora — circles stage 3 (calendar events + bills) database test. SCRATCH Postgres only. Needs migration 022 (and the helpers from circles_scratch.sql).
 \set ON_ERROR_STOP on
 \set g '''99999999-0000-4000-8000-000000000001'''
 \set h '''88888888-0000-4000-8000-000000000002'''

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Web Push (browser side)
+   Hivora — Web Push (browser side)
 
    Permission is ONLY ever requested from enable(), which is only called from a
    deliberate tap on "Turn on phone notifications". Nothing runs on page load

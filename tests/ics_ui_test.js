@@ -45,7 +45,7 @@ const ICS = (n = 0) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-CALNAME:Family ca
   await pickFile('family.ics', ICS());
   await page.waitForSelector('#m-ics:not([hidden]) .ics__lead');
   body = await page.innerText('#icsBody');
-  ok('importing the same file again adds nothing', /0 events will be added/.test(body) && /3 events already in Orvane were left out/.test(body) && await page.isDisabled('#icsGo'), body);
+  ok('importing the same file again adds nothing', /0 events will be added/.test(body) && /3 events already in Hivora were left out/.test(body) && await page.isDisabled('#icsGo'), body);
   await page.click('#m-ics [data-action=close-modal] >> nth=0', { force: true }).catch(() => {});
   await page.evaluate(() => DAYMATE.Modal.close('m-ics'));
 

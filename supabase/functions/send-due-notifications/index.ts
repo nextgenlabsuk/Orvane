@@ -1,5 +1,5 @@
 // ==========================================================================
-// Orvane — Edge Function: send-due-notifications
+// Hivora — Edge Function: send-due-notifications
 //
 // Runs every minute (pg_cron → pg_net → this function). It:
 //   1. asks the database which reminders/tasks/appointments, summaries, key dates and chores are due (timezone,

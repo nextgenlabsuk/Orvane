@@ -29,7 +29,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.route('**/*.supabase.co/**', (r) => r.abort());
     await ctx.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.fulfill({ status: 204, body: '' }));
-    if (seed) await ctx.addInitScript((s) => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('orvane:seenVersion', s); sessionStorage.setItem('seeded', '1'); } } catch (_) {} }, seed);
+    if (seed) await ctx.addInitScript((s) => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('hivora:seenVersion', s); sessionStorage.setItem('seeded', '1'); } } catch (_) {} }, seed);
     const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
     return { ctx, page, errors };
   }
@@ -47,7 +47,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   ok('note appears after an update', /Updated to/.test(await page.textContent('#whatsNew')));
   ok('note never overlaps another sheet or banner', !(await page.$('.modal.is-open')) && !(await page.$('#consentBanner')));
   await page.click('[data-whatsnew="close"]'); ok('Got it closes it', !(await page.$('#whatsNew')));
-  ok('seen version recorded', (await page.evaluate(() => localStorage.getItem('orvane:seenVersion'))) === ver);
+  ok('seen version recorded', (await page.evaluate(() => localStorage.getItem('hivora:seenVersion'))) === ver);
   await page.reload(); await page.waitForFunction(() => window.DAYMATE); await page.waitForTimeout(3500);
   ok('does not show again after reload', !(await page.$('#whatsNew')));
   ok('no page errors', errors.length === 0, errors.join('|'));
@@ -56,7 +56,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   ({ ctx, page, errors } = await open(null));
   await settle(page); await page.waitForTimeout(3500);
   ok('new install sees no note', !(await page.$('#whatsNew')));
-  ok('new install records the version', (await page.evaluate(() => localStorage.getItem('orvane:seenVersion'))) === ver);
+  ok('new install records the version', (await page.evaluate(() => localStorage.getItem('hivora:seenVersion'))) === ver);
   // C: Settings links
   const cfg = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8').match(/contactEmail: '([^']+)'/)[1];
   await page.evaluate(() => { location.hash = '#/more/help'; }); await page.waitForSelector('.sp-notes', { timeout: 4000 }).catch(() => {});

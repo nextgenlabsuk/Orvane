@@ -1,4 +1,4 @@
--- Orvane — Migration 022: "circles" stage 3 — calendar events (appointments) and bills (reminders). NOT applied automatically.
+-- Hivora — Migration 022: "circles" stage 3 — calendar events (appointments) and bills (reminders). NOT applied automatically.
 -- Needs 020_circles.sql and 021_circles_household.sql first.
 --
 -- What it adds / changes

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — cloud sync (local-first)
+   Hivora — cloud sync (local-first)
 
    The app always reads and writes its local cache; this module mirrors changes
    to Supabase while signed in.

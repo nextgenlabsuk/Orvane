@@ -1,4 +1,4 @@
--- Orvane — circles stage 4 (pay / income) database test. SCRATCH Postgres only. Needs migration 023 (and the helpers from circles_scratch.sql).
+-- Hivora — circles stage 4 (pay / income) database test. SCRATCH Postgres only. Needs migration 023 (and the helpers from circles_scratch.sql).
 \set ON_ERROR_STOP on
 \set j '''66666666-0000-4000-8000-000000000001'''
 \set k '''55555555-0000-4000-8000-000000000002'''

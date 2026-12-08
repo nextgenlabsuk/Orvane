@@ -22,14 +22,14 @@ const offsetNow = () => FROZEN_MS - REAL_DATE.now();
 
 /** Replace Date in this Node process so `new Date()` and `Date.now()` start at FROZEN_ISO and keep moving. */
 function freezeNode(globalObj = globalThis) {
-  if (globalObj.Date.__orvaneFrozen) return;
+  if (globalObj.Date.__hivoraFrozen) return;
   const RealDate = globalObj.Date;
   const offset = offsetNow();
   class FrozenDate extends RealDate {
     constructor(...args) { if (args.length === 0) super(RealDate.now() + offset); else super(...args); }
     static now() { return RealDate.now() + offset; }
   }
-  FrozenDate.__orvaneFrozen = true; FrozenDate.__real = RealDate;
+  FrozenDate.__hivoraFrozen = true; FrozenDate.__real = RealDate;
   globalObj.Date = FrozenDate;
 }
 
@@ -41,13 +41,13 @@ function freezeNode(globalObj = globalThis) {
 async function freezeBrowser(target) {
   if (!target || typeof target.addInitScript !== 'function') return;
   await target.addInitScript((offset) => {
-    if (window.Date.__orvaneFrozen) return;
+    if (window.Date.__hivoraFrozen) return;
     const RealDate = window.Date;
     class FrozenDate extends RealDate {
       constructor(...a) { if (a.length === 0) super(RealDate.now() + offset); else super(...a); }
       static now() { return RealDate.now() + offset; }
     }
-    FrozenDate.__orvaneFrozen = true;
+    FrozenDate.__hivoraFrozen = true;
     window.Date = FrozenDate;
   }, offsetNow());
 }

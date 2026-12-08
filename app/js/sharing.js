@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Share with a partner (Settings). Stage 2: the shopping list and the Household section (chores, key dates, notes).
+   Hivora — Share with a partner (Settings). Stage 2: the shopping list and the Household section (chores, key dates, notes).
    Two people can share a shopping list and household chores, key dates and notes. One makes a one-time code (valid 24 hours), the other types it in.
    Everything is decided by the database (see supabase/migrations/020_circles.sql); this file only asks and shows.
    If the database does not have sharing yet, the section explains that instead of failing.

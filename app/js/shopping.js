@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Shopping list upgrade (Stage 5)
+   Hivora — Shopping list upgrade (Stage 5)
    Aisle grouping, quantities ("2 litres of milk"), auto-categorising, inline editing,
    and a sort switch. Plugs into the existing list sheet through DM.setShoppingUI; if this
    module ever fails to load, the plain list in app.js keeps working.
@@ -22,7 +22,7 @@ export function initShopping(DM) {
   /* hint line + sort switch, added to the existing sheet */
   const hint = document.createElement('p');
   hint.className = 'shop__hint'; hint.id = 'shoppingHint'; hint.setAttribute('aria-live', 'polite');
-  hint.textContent = 'Try “2 litres of milk” or “500g mince” — Orvane sorts it into the right aisle.';
+  hint.textContent = 'Try “2 litres of milk” or “500g mince” — Hivora sorts it into the right aisle.';
   form.after(hint);
   const seg = document.createElement('div');
   seg.className = 'seg shop__sort'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Sort the list');
@@ -34,7 +34,7 @@ export function initShopping(DM) {
   /* live preview while typing */
   input.addEventListener('input', () => {
     const t = cleanText(input.value, 80);
-    if (!t) { hint.textContent = 'Try “2 litres of milk” or “500g mince” — Orvane sorts it into the right aisle.'; return; }
+    if (!t) { hint.textContent = 'Try “2 litres of milk” or “500g mince” — Hivora sorts it into the right aisle.'; return; }
     const p = parseItem(t);
     hint.textContent = `Adding ${describe(p)} · ${catLabel(p.category)}`;
   });

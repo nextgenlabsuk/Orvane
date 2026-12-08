@@ -1,4 +1,4 @@
--- Orvane — Migration 020: "circles" (share with a partner) — stage 1: the shopping list. NOT applied automatically.
+-- Hivora — Migration 020: "circles" (share with a partner) — stage 1: the shopping list. NOT applied automatically.
 --
 -- What it adds
 --   circles / circle_members   a circle is two people (cap enforced). A person can be in one circle at a time.

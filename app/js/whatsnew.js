@@ -1,8 +1,9 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.33.0', title: 'Orvane is now Hivora', lines: ['Same app, new name. Your data, settings and themes are all still here.'] },
   { v: '0.32.1', title: 'Back up your data', lines: ['Without an account, Home now reminds you your data is only on this phone, with a one-tap way to sign up.'] },
-  { v: '0.32.0', title: 'One Premium for you both', lines: ['If either of you has Premium, you both get it while you are connected.', 'Orvane is now the name everywhere, including the website and legal pages.'] },
+  { v: '0.32.0', title: 'One Premium for you both', lines: ['If either of you has Premium, you both get it while you are connected.', 'Hivora is now the name everywhere, including the website and legal pages.'] },
   { v: '0.31.0', title: 'Share your pay', lines: ['Share a pay item, like wages or benefits, with your partner. Switch on Share when you add or edit it.', 'Spending and budgets stay private.'] },
   { v: '0.30.1', title: 'Told when something is shared', lines: ['When your partner shares an event or bill with you, you now get an alert in your inbox.'] },
   { v: '0.30.0', title: 'Share events and bills', lines: ['Share a calendar event or a bill with your partner. Switch on Share when you add or edit it.', 'They can tick it off, and the amount you give a shared bill is shared too.'] },
@@ -16,29 +17,38 @@ export const NOTES = [
   { v: '0.26.13', title: 'Money now syncs to every device', lines: ['Pay, bill amounts and budgets you added on one device now appear on your other devices too.'] },
   { v: '0.26.12', title: 'Repeating bills add up', lines: ['Bills that repeat weekly, monthly or yearly now count in every month on the Money Overview and Bills tab.'] },
   { v: '0.26.11', title: 'A new way to get around', lines: ['The bottom bar is now one glowing orb. Tap it and every page, plus Add, fans out around it.', 'Money now has its own spot in the menu.'] },
-  { v: '0.26.10', title: 'Money: pay and the month at a glance', lines: ['New Income tab: add wages, benefits or any money coming in, and Orvane works out when it lands each month.', 'New Overview tab: money in, bills and spending, and what is left at the end of the month.'] },
+  { v: '0.26.10', title: 'Money: pay and the month at a glance', lines: ['New Income tab: add wages, benefits or any money coming in, and Hivora works out when it lands each month.', 'New Overview tab: money in, bills and spending, and what is left at the end of the month.'] },
   { v: '0.26.9', title: 'Money: budget (Premium)', lines: ['Set a monthly budget per category, log spending in two taps and see what is left.', 'Paid bills with an amount count towards your Bills budget.'] },
   { v: '0.26.8', title: 'Money: your bills', lines: ['The Money page now shows your bills in one place: overdue, due soon, later and paid.', 'Add an optional amount to any bill to see what is left to pay this month.'] },
-  { v: '0.26.7', title: 'Plan my week', lines: ['Premium: ask Orvane AI to look over your week, spot clashes and suggest where tasks could go.'] },
+  { v: '0.26.7', title: 'Plan my week', lines: ['Premium: ask Hivora AI to look over your week, spot clashes and suggest where tasks could go.'] },
   { v: '0.26.6', title: 'More control of your data', lines: ['New "Where your data lives" summary in Privacy & Data.', 'You can now delete all your AI chats in one go.'] },
   { v: '0.26.5', title: 'Roomier and softer', lines: ['More breathing room between cards and lists, and refreshed icons.'] },
   { v: '0.26.4', title: 'Friendlier empty screens', lines: ['Empty lists now show a small picture and a clear next step instead of a blank box.'] },
-  { v: '0.26.3', title: 'A proper opening screen', lines: ['Orvane now shows its logo while it opens, then fades into your day.'] },
+  { v: '0.26.3', title: 'A proper opening screen', lines: ['Hivora now shows its logo while it opens, then fades into your day.'] },
   { v: '0.26.2', title: 'Brighter themes and your own photo', lines: ['Five bold new themes: Electric Blue, Berry Pop, Tropical, Ember and Citrus.', 'Use your own photo as the background (Settings › Personalisation). It stays on your phone only.'] },
   { v: '0.26.1', title: 'Simpler Settings', lines: ['Settings has fewer pages: AI & Weather and Privacy & Data now sit together.', 'Everything is still there, and search finds it.'] },
-  { v: '0.26.0', title: 'Feedback and update notes', lines: ['A short "What’s new" note now appears after each update.', 'Send feedback and Report a problem go straight to the Orvane team.'] },
-  { v: '0.25.3', title: 'An AI you can trust', lines: ['Orvane AI now tells you when it couldn’t do part of a request.', 'Moving several things at once is shown as one card and always waits for your tap.', 'If the AI can only see part of your planner, it says so.'] },
+  { v: '0.26.0', title: 'Feedback and update notes', lines: ['A short "What’s new" note now appears after each update.', 'Send feedback and Report a problem go straight to the Hivora team.'] },
+  { v: '0.25.3', title: 'An AI you can trust', lines: ['Hivora AI now tells you when it couldn’t do part of a request.', 'Moving several things at once is shown as one card and always waits for your tap.', 'If the AI can only see part of your planner, it says so.'] },
   { v: '0.25', title: 'A calmer, premium look', lines: ['Cleaner Home, new themes and a steadier first-run experience.'] },
-  { v: '0.22', title: 'Appointment letters', lines: ['Paste an appointment letter or text and Orvane AI fills in the details for you to check.'] },
+  { v: '0.22', title: 'Appointment letters', lines: ['Paste an appointment letter or text and Hivora AI fills in the details for you to check.'] },
   { v: '0.9', title: 'Settings and weather', lines: ['Settings hub, weather on Home, Google and Apple Maps buttons for appointments.'] },
-  { v: '0.8', title: 'Location and weather', lines: ['Location & weather settings (postcode or town). Orvane AI can answer weather questions.'] },
+  { v: '0.8', title: 'Location and weather', lines: ['Location & weather settings (postcode or town). Hivora AI can answer weather questions.'] },
   { v: '0.7', title: 'AI memory (Premium)', lines: ['Memory suggestions you approve before anything is saved.'] },
-  { v: '0.6', title: 'AI that can act', lines: ['Orvane AI can add, move, tick off and delete things, with confirmation and Undo.'] },
+  { v: '0.6', title: 'AI that can act', lines: ['Hivora AI can add, move, tick off and delete things, with confirmation and Undo.'] },
   { v: '0.5', title: 'Premium', lines: ['Premium subscriptions, daily limits and morning briefing notifications.'] },
 ];
-export const SEEN_KEY = 'orvane:seenVersion';
+export const SEEN_KEY = 'hivora:seenVersion';
+const OLD_SEEN_KEY = 'orvane:seenVersion';   // the app's previous name: read once so an existing install isn't treated as brand new
 const store = {
-  get(k) { try { return window.localStorage.getItem(k); } catch (_) { return null; } },
+  get(k) {
+    try {
+      const v = window.localStorage.getItem(k);
+      if (v !== null || k !== SEEN_KEY) return v;
+      const old = window.localStorage.getItem(OLD_SEEN_KEY);
+      if (old !== null) { window.localStorage.setItem(SEEN_KEY, old); window.localStorage.removeItem(OLD_SEEN_KEY); }
+      return old;
+    } catch (_) { return null; }
+  },
   set(k, v) { try { window.localStorage.setItem(k, v); } catch (_) { /* ignore */ } },
 };
 

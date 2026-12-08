@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Home "At a glance" widgets
+   Hivora — Home "At a glance" widgets
    Compact tiles built from the same Store as everything else (no new data, no network).
    Phone: ONE swipeable row. Desktop (wide screens): a grid of TWO rows.
    ========================================================================== */

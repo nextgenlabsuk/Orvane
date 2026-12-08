@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Household (Stage 6)
+   Hivora — Household (Stage 6)
    Notes, key dates and chores, stored in the existing `household_info` table and kept local-first
    like everything else. Items belong to the person who made them; chores, dates and notes can be shared with a partner (see sharing.js).
    ========================================================================== */

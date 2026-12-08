@@ -1,4 +1,4 @@
--- Orvane — Migration 023: "circles" stage 4 — pay (income) can be shared with a partner, one item at a time. NOT applied automatically.
+-- Hivora — Migration 023: "circles" stage 4 — pay (income) can be shared with a partner, one item at a time. NOT applied automatically.
 -- Needs 020, 021 and 022 first.
 --
 -- What it changes

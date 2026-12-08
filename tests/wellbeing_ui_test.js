@@ -99,7 +99,7 @@ const todayRows = (page, kind) => page.evaluate((k) => { const t = new Date().to
     // wording + layout
     const txt = await page.textContent('#view-wellbeing');
     ok(`${tag}: no diagnosis or advice wording`, !/depress|anxi|diagnos|disorder|you should|recommended|healthy range|insomnia/i.test(txt));
-    ok(`${tag}: states it is private and not medical`, /never sent to Orvane AI/.test(txt) && /isn’t a medical tool/.test(txt));
+    ok(`${tag}: states it is private and not medical`, /never sent to Hivora AI/.test(txt) && /isn’t a medical tool/.test(txt));
     const mm = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })); ok(`${tag}: no horizontal overflow`, mm.sw <= mm.cw, JSON.stringify(mm));
     await page.mouse.move(0, 0); await page.waitForTimeout(250);   // release hover/press so the 0.88 press-scale is not measured
     const small = await page.$$eval('#view-wellbeing button', (bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 28 || r.width < 28); }).length); ok(`${tag}: tap targets at least 28px`, small === 0, String(small));

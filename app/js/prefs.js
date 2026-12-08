@@ -1,4 +1,4 @@
-/* Orvane — small per-device preferences (home screen widgets, weather units…).
+/* Hivora — small per-device preferences (home screen widgets, weather units…).
    Kept in localStorage so they work signed out and never touch the synced settings. */
 const KEY = 'daymate:prefs';
 const DEFAULTS = { showWeather: true, showSchedule: true, showShopping: true, tempUnit: 'c' };

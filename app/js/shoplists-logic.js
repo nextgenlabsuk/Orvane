@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — saved shopping lists: pure logic (no DOM, no network; tests/shoplists_logic_test.mjs)
+   Hivora — saved shopping lists: pure logic (no DOM, no network; tests/shoplists_logic_test.mjs)
    A saved list is { id, name, items: [{ id, name, quantity, category }] }. Adding it to the active list never
    removes or changes anything already there, except un-ticking an identical item that was already bought.
    ========================================================================== */

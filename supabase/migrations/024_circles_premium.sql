@@ -1,4 +1,4 @@
--- Orvane — Migration 024: one Premium subscription covers both people in a sharing circle. NOT applied automatically.
+-- Hivora — Migration 024: one Premium subscription covers both people in a sharing circle. NOT applied automatically.
 -- Needs 020 (circles) and 006 (Premium). Changes ONLY how "is this person Premium?" is answered; no table or policy is touched.
 --
 --   dm_has_own_premium(uuid)   the previous is_premium logic, unchanged: this person's OWN entitlement is premium

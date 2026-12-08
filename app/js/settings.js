@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — Settings hub (the bottom-nav “Settings” tab; the route is still #/more)
+   Hivora — Settings hub (the bottom-nav “Settings” tab; the route is still #/more)
    Replaces the flat More list with a landing page + category pages (#/more/<page>, so the phone's Back button works).
    Every option that existed before is still here and still uses its original action. Only real, working
    settings appear: nothing decorative.
@@ -15,10 +15,10 @@ import { widgetsSettingsHtml } from './homewidgets.js';
 import { NOTES } from './whatsnew.js';
 
 const FAQ = [
-  ['Is my data private?', 'Your planner is saved on your device and, when you sign in, to your private account. Only you can read it. Orvane AI sends your message and your upcoming planner items to Google Gemini to answer; nothing is sent until you press Send.'],
-  ['How do I get a phone alert?', 'Open Settings › Notifications › Notification settings and turn on phone alerts. On iPhone, add Orvane to your Home Screen first.'],
+  ['Is my data private?', 'Your planner is saved on your device and, when you sign in, to your private account. Only you can read it. Hivora AI sends your message and your upcoming planner items to Google Gemini to answer; nothing is sent until you press Send.'],
+  ['How do I get a phone alert?', 'Open Settings › Notifications › Notification settings and turn on phone alerts. On iPhone, add Hivora to your Home Screen first.'],
   ['Can the AI delete things by mistake?', 'It always asks you to confirm before deleting, and every change it makes has an Undo button.'],
-  ['What does Premium add?', 'More Orvane AI messages a day, memory-aware suggestions, a 30-day view for the assistant and a morning briefing.'],
+  ['What does Premium add?', 'More Hivora AI messages a day, memory-aware suggestions, a 30-day view for the assistant and a morning briefing.'],
   ['How do I move to a new phone?', 'Sign in with the same account and your data syncs across. You can also download a backup from Data & Backup.'],
 ];
 
@@ -30,7 +30,7 @@ export function initSettingsHub(DM) {
   const PAGES = {
     account:       { title: 'Account details', icon: 'user', desc: 'Photo, name, plan and security' },
     notifications: { title: 'Notifications', icon: 'bell', desc: 'Alerts, reminder times, morning summary' },
-    ai:            { title: 'AI & Weather', icon: 'sparkles', desc: 'Orvane AI, memory, and your location and weather' },
+    ai:            { title: 'AI & Weather', icon: 'sparkles', desc: 'Hivora AI, memory, and your location and weather' },
     appearance:    { title: 'Personalisation', icon: 'grid', desc: 'Themes, colours, backgrounds and your Home dashboard' },
     privacy:       { title: 'Privacy & Data', icon: 'shield', desc: 'Analytics, permissions, backup, sync and erasing data' },
     help:          { title: 'Help & About', icon: 'info', desc: 'FAQs, contact, version and what’s new' },
@@ -44,7 +44,7 @@ export function initSettingsHub(DM) {
     ['account', 'Sign out or delete account', 'sign out log out delete account security'],
     ['notifications', 'Notification settings', 'notification alert push reminder time lead morning summary briefing quiet'],
     ['notifications', 'Notification centre', 'notification centre history unread alerts'],
-    ['ai', 'Orvane AI', 'ai assistant chat gemini confirm delete messages limit'],
+    ['ai', 'Hivora AI', 'ai assistant chat gemini confirm delete messages limit'],
     ['ai', 'Memory suggestions', 'memory remember suggest pause approve'],
     ['weather', 'Weather location', 'weather location postcode town city current location gps'],
     ['weather', 'Temperature unit', 'celsius fahrenheit temperature unit degrees'],
@@ -90,11 +90,11 @@ export function initSettingsHub(DM) {
   const content = {
     account(info) {
       const name = Store.state.settings.name; const email = Account.user ? Account.user.email : '';
-      const nameField = `<label class="field"><span class="field__label">Display name</span><input class="input" id="acctName" maxlength="30" autocomplete="nickname" placeholder="What should Orvane call you?" value="${esc(name)}"></label>`;
+      const nameField = `<label class="field"><span class="field__label">Display name</span><input class="input" id="acctName" maxlength="30" autocomplete="nickname" placeholder="What should Hivora call you?" value="${esc(name)}"></label>`;
       if (!Account.user) {
         return `<div class="acct-photo"><span class="account__avatar account__avatar--xl">${avatarInner(DM, name)}</span><div class="acct-photo__btns"><p class="fine">Sign in to add a profile photo that follows you to every device.</p></div></div>
         ${nameField}
-        <div class="rows">${row({ action: 'open-auth', attrs: ' data-mode="signin"', icon: 'lock', title: 'Sign in or create an account', sub: 'Back up and use Orvane on every device' })}${row({ action: 'open-settings', icon: 'sliders', title: 'Profile, backup & erase', sub: 'The full profile sheet' })}</div><p class="fine">${esc(info.syncLine)}</p>`;
+        <div class="rows">${row({ action: 'open-auth', attrs: ' data-mode="signin"', icon: 'lock', title: 'Sign in or create an account', sub: 'Back up and use Hivora on every device' })}${row({ action: 'open-settings', icon: 'sliders', title: 'Profile, backup & erase', sub: 'The full profile sheet' })}</div><p class="fine">${esc(info.syncLine)}</p>`;
       }
       const d = describePlan(Account);
       const known = Account.planKnown();
@@ -102,7 +102,7 @@ export function initSettingsHub(DM) {
       const hasPhoto = !!Account.avatarUrl;
       const subRows = !known ? '<p class="fine" role="status">Checking your plan…</p>'
         : d.canManage ? row({ action: 'manage-subscription', icon: 'receipt', title: 'Manage subscription', sub: 'Change or cancel in your store account', chev: false })
-          : Account.showUpsell() ? row({ action: 'open-premium', icon: 'sparkles', title: 'Orvane Premium', sub: 'See what Premium includes' }) : '';
+          : Account.showUpsell() ? row({ action: 'open-premium', icon: 'sparkles', title: 'Hivora Premium', sub: 'See what Premium includes' }) : '';
       return `<div class="acct-photo"><span class="account__avatar account__avatar--xl">${avatarInner(DM, name)}</span>
         <div class="acct-photo__btns"><button type="button" class="btn btn--primary btn--sm" data-action="avatar-pick">${hasPhoto ? 'Change photo' : 'Add photo'}</button>${hasPhoto ? '<button type="button" class="btn btn--ghost btn--sm" data-action="avatar-remove">Remove</button>' : ''}</div></div>
       ${nameField}
@@ -135,9 +135,9 @@ export function initSettingsHub(DM) {
     aiOnly(info) {
       const paused = Store.state.settings.memoryPaused !== false;
       return `<div class="rows">
-        ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask Orvane', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
+        ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask Hivora', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
         ${row({ href: '#/memory', icon: 'sparkles', title: 'Memory', sub: `${plural(Store.state.memories.length, 'thing', 'things')} remembered` })}
-        ${sw({ action: 'hub-memory-suggest', on: !paused, icon: 'bolt', title: 'Memory suggestions', sub: info.plan === 'premium' ? (paused ? 'Off. Orvane AI won’t suggest memories.' : 'On. It asks before saving anything.') : 'Premium: the assistant suggests things to remember, you approve each one' })}
+        ${sw({ action: 'hub-memory-suggest', on: !paused, icon: 'bolt', title: 'Memory suggestions', sub: info.plan === 'premium' ? (paused ? 'Off. Hivora AI won’t suggest memories.' : 'On. It asks before saving anything.') : 'Premium: the assistant suggests things to remember, you approve each one' })}
       </div>
       <h3 class="group-title">How the assistant behaves</h3>
       <ul class="sp-facts"><li><span>Deleting</span><strong>Always asks you first</strong></li><li><span>Adding with an address</span><strong>Asks you to confirm</strong></li><li><span>Every change</span><strong>Has an Undo</strong></li><li><span>Messages a day</span><strong>${info.plan === 'premium' ? '100 (Premium)' : '10 (Free)'}</strong></li></ul>`;
@@ -147,14 +147,14 @@ export function initSettingsHub(DM) {
       return `${lookSettingsHtml(DM)}${widgetsSettingsHtml(DM)}
       <h3 class="group-title">Reset customisation</h3>
       <div class="rows">
-        <button type="button" class="row" data-action="look-reset-theme"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Back to the Orvane theme</strong><small>Theme, accent colour and background. Your layout stays.</small></span></button>
+        <button type="button" class="row" data-action="look-reset-theme"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>Back to the Hivora theme</strong><small>Theme, accent colour and background. Your layout stays.</small></span></button>
         <button type="button" class="row row--danger" data-action="look-reset-all"><span class="row__icon">${icon('trash')}</span><span class="row__text"><strong>Reset everything</strong><small>Theme, accent, background and dashboard layout</small></span></button>
       </div>`;
     },
     privacyOnly() {
       return `<div class="rows">
         ${CONFIG.ga4MeasurementId ? sw({ action: 'toggle-analytics', on: analyticsOn(), icon: 'chart', title: 'Usage analytics', sub: analyticsOn() ? 'On. Anonymous screen counts only.' : 'Off. Nothing is counted.' }) : ''}
-        ${row({ href: '../privacy.html', icon: 'lock', title: 'Privacy policy', sub: 'What Orvane stores and why' })}
+        ${row({ href: '../privacy.html', icon: 'lock', title: 'Privacy policy', sub: 'What Hivora stores and why' })}
         ${row({ href: '../terms.html', icon: 'receipt', title: 'Terms of service' })}
       </div>
       <h3 class="group-title">Permissions</h3>
@@ -163,7 +163,7 @@ export function initSettingsHub(DM) {
       <ul class="sp-facts"><li><span>On this phone</span><strong>Your planner, settings and photo background</strong></li><li><span>In your account</span><strong>${Account.user ? 'Synced copy of your planner, memories and AI chats' : 'Nothing: you are not signed in'}</strong></li><li><span>Sent to the AI</span><strong>Only what you ask it, plus upcoming items</strong></li></ul>
       ${Account.user ? `<div class="rows">${row({ action: 'ai-clear-all', icon: 'trash', title: 'Delete all AI chats', sub: 'Removes every conversation from your account', danger: true, chev: false })}</div>` : ''}
       <h3 class="group-title">AI privacy</h3>
-      <p class="fine">When you chat, Orvane sends your message and your upcoming tasks, appointments, reminders and shopping list to Google Gemini to answer. Memories marked Sensitive are never sent. While Orvane uses Google’s free developer tier, Google may use that content to improve its products, so don’t type anything you wouldn’t want read.</p>`;
+      <p class="fine">When you chat, Hivora sends your message and your upcoming tasks, appointments, reminders and shopping list to Google Gemini to answer. Memories marked Sensitive are never sent. While Hivora uses Google’s free developer tier, Google may use that content to improve its products, so don’t type anything you wouldn’t want read.</p>`;
     },
     dataOnly(info) {
       return `<p class="sync-line" role="status"><i class="sync-dot sync-dot--${esc(Account.user ? Account.syncState : 'local')}"></i>${esc(info.syncLine)}</p>
@@ -177,15 +177,15 @@ export function initSettingsHub(DM) {
     ai(info) { return `${content.aiOnly(info)}<h3 class="group-title">Weather &amp; location</h3>${content.weatherOnly()}`; },
     privacy(info) { return `${content.privacyOnly()}<h3 class="group-title">Your data</h3>${content.dataOnly(info)}`; },
     help(info) {
-      const subj = encodeURIComponent(`Orvane ${DM.APP.version} — problem report`);
+      const subj = encodeURIComponent(`Hivora ${DM.APP.version} — problem report`);
       const body = encodeURIComponent(`What happened:\n\n\nWhat I expected:\n\n\n(Version ${DM.APP.version}, ${navigator.userAgent})`);
       return `<div class="rows">
-        ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent('Orvane support')}`, ext: true, icon: 'mail', title: 'Contact support', sub: mail }) : ''}
+        ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent('Hivora support')}`, ext: true, icon: 'mail', title: 'Contact support', sub: mail }) : ''}
         ${mail ? row({ href: `mailto:${mail}?subject=${subj}&body=${body}`, ext: true, icon: 'flag', title: 'Report a problem', sub: 'Opens an email with your version filled in' }) : ''}
         ${row({ action: 'copy-diagnostics', icon: 'copy', title: 'Copy diagnostics', sub: 'Technical details only, to paste into an email. Nothing is sent.', chev: false })}
-        ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent(`Orvane ${DM.APP.version} feedback`)}`, ext: true, icon: 'sparkles', title: 'Send feedback', sub: 'Ideas and things you’d change' }) : ''}
+        ${mail ? row({ href: `mailto:${mail}?subject=${encodeURIComponent(`Hivora ${DM.APP.version} feedback`)}`, ext: true, icon: 'sparkles', title: 'Send feedback', sub: 'Ideas and things you’d change' }) : ''}
         ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
-        ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Orvane', sub: 'Add it to your Home Screen like an app' })}
+        ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Hivora', sub: 'Add it to your Home Screen like an app' })}
       </div>
       <h3 class="group-title">FAQs</h3>
       <div class="faq">${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
@@ -231,8 +231,8 @@ export function initSettingsHub(DM) {
         ${icon('chevron', 'row__chev')}
       </a>
       <p class="sync-line" role="status"><i class="sync-dot sync-dot--${esc(Account.user ? Account.syncState : 'local')}"></i>${esc(info.syncLine)}</p>
-      ${Account.user ? '' : `<button type="button" class="row row--solo" data-action="open-auth" data-mode="signin"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Sign in or create an account</strong><small>Keep your data safe and use Orvane on every device</small></span>${icon('chevron', 'row__chev')}</button>`}
-      ${Account.showUpsell() ? `<button type="button" class="promo" data-action="open-premium"><span class="promo__icon">${icon('sparkles')}</span><span class="promo__text"><strong>Orvane Premium</strong><small>Smarter AI, memory and morning briefings</small></span>${icon('chevron', 'promo__chev')}</button>` : ''}
+      ${Account.user ? '' : `<button type="button" class="row row--solo" data-action="open-auth" data-mode="signin"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Sign in or create an account</strong><small>Keep your data safe and use Hivora on every device</small></span>${icon('chevron', 'row__chev')}</button>`}
+      ${Account.showUpsell() ? `<button type="button" class="promo" data-action="open-premium"><span class="promo__icon">${icon('sparkles')}</span><span class="promo__text"><strong>Hivora Premium</strong><small>Smarter AI, memory and morning briefings</small></span>${icon('chevron', 'promo__chev')}</button>` : ''}
 
       ${Account.user ? '<div id="shareSection" class="sp-share"></div>' : ''}
 
@@ -241,16 +241,16 @@ export function initSettingsHub(DM) {
 
       ${group('Account', `${pageRow('account', { title: 'Account details', sub: Account.user ? 'Photo, name, email and plan' : 'Your name and sign-in' })}${subscriptionRow(info)}`)}
 
-      ${group('Your Orvane', `
+      ${group('Your Hivora', `
         ${row({ href: '#/money', icon: 'wallet', title: 'Money', sub: 'Early preview: budgets, bills and goals' })}
         ${row({ href: '#/notifications', icon: 'bell', title: 'Notification centre', sub: info.unread ? plural(info.unread, 'unread alert', 'unread alerts') : 'Reminders, alerts and history' })}
-        ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask Orvane', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
+        ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask Hivora', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
         ${row({ href: '#/memory', icon: 'sparkles', title: 'Memory', sub: `${plural(Store.state.memories.length, 'thing', 'things')} remembered` })}`)}
 
       ${group('Preferences', `${pageRow('appearance')}${pageRow('notifications', { sub: 'Phone alerts, reminder times, morning summary' })}${pageRow('ai', { sub: 'Assistant, memory, location and weather' })}`)}
 
       ${group('App settings', `${pageRow('privacy')}${pageRow('help')}
-        ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Orvane', sub: 'Add it to your Home Screen like an app', chev: false })}
+        ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Hivora', sub: 'Add it to your Home Screen like an app', chev: false })}
         ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
         ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Save your data as a file', chev: false })}`)}
 
@@ -260,7 +260,7 @@ export function initSettingsHub(DM) {
         ${row({ action: 'delete-account', icon: 'trash', title: 'Delete my account', sub: 'Permanently removes your account and all its data', danger: true, chev: false })}`) : ''}
 
       ${info.roadmap.length ? `<h3 class="group-title">What’s coming next</h3><ul class="features">${info.roadmap.map((r) => `<li class="feature"><span class="feature__icon">${icon(r.icon)}</span><span class="feature__text"><strong>${esc(r.title)}</strong><small>${esc(r.text)}</small></span><span class="feature__side"><span class="badge">Soon</span></span></li>`).join('')}</ul>` : ''}
-      <p class="about"><strong>Orvane</strong><br>${esc(DM.APP.tagline)}<br>Version ${esc(DM.APP.version)} · Part ${esc(DM.APP.stage)}</p></div>`;
+      <p class="about"><strong>Hivora</strong><br>${esc(DM.APP.tagline)}<br>Version ${esc(DM.APP.version)} · Part ${esc(DM.APP.stage)}</p></div>`;
   }
 
   function subpage(p, info) {

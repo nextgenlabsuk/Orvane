@@ -1,11 +1,11 @@
-# Orvane launch checklist
+# Hivora launch checklist
 
 Tick these off before promoting the app beyond a small beta.
 
 ## Must do
-- [ ] Pick the name/URL and rename the repo to `orvane` (then update Supabase redirect URLs, RevenueCat, canonical/og links, legal links; add a redirect stub at the old `daymate-` address)
+- [ ] Pick the name/URL and rename the repo to `hivora` (then update Supabase redirect URLs, RevenueCat, canonical/og links, legal links; add a redirect stub at the old `daymate-` address)
 - [ ] Buy a domain (also needed for Resend and for AdSense)
-- [ ] Set up Resend (verify the domain, add SMTP in Supabase Auth, Orvane email templates for confirm / reset / magic link)
+- [ ] Set up Resend (verify the domain, add SMTP in Supabase Auth, Hivora email templates for confirm / reset / magic link)
 - [ ] Switch the Gemini key to paid billing in AI Studio, add a ~£5/month budget alert (privacy page already says paid terms apply once this happens, then update the "Important" paragraph in `privacy.html`)
 - [ ] Test the whole money path on a fresh account: sign up, buy Premium with a real card, check it unlocks (and covers a connected partner), cancel, check it ends
 - [ ] Confirm the contact address in the legal pages is one you read

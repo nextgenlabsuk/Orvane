@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orvane — public project settings (safe to commit and ship to the browser)
+   Hivora — public project settings (safe to commit and ship to the browser)
 
    Fill these in after creating your Supabase project (see SETUP.md):
      supabaseUrl      Project URL            e.g. https://abcdefgh.supabase.co
@@ -12,7 +12,7 @@
    Edge Function secrets. js/supabase.js refuses to start if it detects a
    service-role key in this file.
 
-   Left blank, Orvane runs exactly as in Part 1: local-only, no accounts.
+   Left blank, Hivora runs exactly as in Part 1: local-only, no accounts.
    ========================================================================== */
 export const CONFIG = {
   // true = the app shows a log-in screen and stays closed until the person is signed in. false = anyone can use it on this device only.

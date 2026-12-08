@@ -77,7 +77,7 @@ const closeAll = async (page) => { await page.keyboard.press('Escape'); await pa
       await closeAll(page);
       await pick('note'); ok('Note → Household sheet (note)', await page.isVisible('#m-household') && /note/i.test(await kindOf()), await kindOf());
       await closeAll(page);
-      await pick('ai'); ok('AI → opens Orvane AI', await page.isVisible('#aiSheet .ai-sheet__panel') || await page.evaluate(() => document.body.classList.contains('ai-open')));
+      await pick('ai'); ok('AI → opens Hivora AI', await page.isVisible('#aiSheet .ai-sheet__panel') || await page.evaluate(() => document.body.classList.contains('ai-open')));
       ok('no page errors', errors.length === 0, errors.join('; '));
     }
     await ctx.close();
@@ -100,7 +100,7 @@ const closeAll = async (page) => { await page.keyboard.press('Escape'); await pa
   {
     const { ctx, page, errors } = await boot(browser, base, { width: 1280, height: 800 }, 'dark');
     const fab = await rect(page, '#qaFab'); const exp = 256 + (1280 - 256) / 2;
-    ok('desktop: bottom-right of the screen (Ask Orvane sits beside it)', Math.abs(fab.r - (1280 - 28)) <= 2, `right=${fab.r}`);
+    ok('desktop: bottom-right of the screen (Ask Hivora sits beside it)', Math.abs(fab.r - (1280 - 28)) <= 2, `right=${fab.r}`);
     ok('desktop: sits near the bottom, inside the viewport', fab.b <= 800 && fab.b > 700);
     await page.click('#qaFab'); await page.waitForTimeout(450); ok('desktop: opens the sheet', await page.isVisible('#m-quickadd'));
     ok('desktop: no page errors', errors.length === 0, errors.join('; '));

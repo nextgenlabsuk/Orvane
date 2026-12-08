@@ -1,4 +1,4 @@
--- Orvane — circles stage 5 (shared Premium) database test. SCRATCH Postgres only. Needs migration 024 (and the helpers from circles_scratch.sql).
+-- Hivora — circles stage 5 (shared Premium) database test. SCRATCH Postgres only. Needs migration 024 (and the helpers from circles_scratch.sql).
 \set ON_ERROR_STOP on
 \set p '''33333333-0000-4000-8000-000000000001'''
 \set q '''22222222-0000-4000-8000-000000000002'''
