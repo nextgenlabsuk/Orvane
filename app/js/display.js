@@ -12,7 +12,7 @@
 import { mealFocus, MEALS, clockParts, longDate, shortTime, binMessage, resolveTheme, capList, choresSummary, atTime } from './display-logic.js';
 import { fakeData } from './display-fake.js';
 import { connect, loadAll, setChoreDone, loadWeather, addShopping, addEvent, checkVersion, setShoppingGot, removeShopping, clearGot } from './display-data.js';
-import { ymd, upWhen, isNight } from './display-logic.js';
+import { ymd, upWhen, isNight, DISPLAY_THEMES, THEME_IDS } from './display-logic.js';
 import { getToken, forgetToken, showPairing } from './display-pair.js';
 
 const $ = (s) => document.querySelector(s);
@@ -44,12 +44,19 @@ let lastOk = null;               // when real data last arrived
 const undo = new Map();          // chore id -> the chore as it was before a tick on this screen (so a second tap can undo it)
 
 /* ---------- look ---------- */
+const LOOK_KEY = 'hivora:display-look';   // the theme chosen on this display (footer › Theme)
+const savedLook = () => { try { const l = localStorage.getItem(LOOK_KEY); return THEME_IDS.includes(l) ? l : 'auto'; } catch (_) { return 'auto'; } };
 function applyTheme() {
   let saved = null; try { saved = localStorage.getItem('daymate:theme'); } catch (_) { /* private mode */ }
   const prefersLight = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches;
-  const theme = resolveTheme(params.get('theme'), saved, prefersLight);
+  const theme = resolveTheme(params.get('theme'), saved, prefersLight, savedLook());
   document.documentElement.dataset.kd = theme;
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = theme === 'day' ? '#eaf1ff' : '#060a2a';
+  const t = DISPLAY_THEMES.find((x) => x.id === theme);
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta && t) meta.content = t.meta || '#0c0e14';
+}
+function setLook(id) {
+  try { if (id === 'auto') localStorage.removeItem(LOOK_KEY); else localStorage.setItem(LOOK_KEY, id); } catch (_) { /* private mode: this visit only */ }
+  window.__kdLook = id; applyTheme();
 }
 
 /* ---------- pieces ---------- */
@@ -356,6 +363,15 @@ const SHOP_QUICK = ['Milk', 'Bread', 'Eggs', 'Butter', 'Bananas', 'Toilet roll']
 const sheet = { kind: '', added: [], msg: '', day: 0, busy: false, opener: null };
 const dayChoices = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(now()); d.setDate(d.getDate() + i); return { i, date: ymd(d), label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) }; });
 function sheetHtml() {
+  if (sheet.kind === 'theme') {
+    const cur = (() => { try { return localStorage.getItem(LOOK_KEY) || window.__kdLook || 'auto'; } catch (_) { return window.__kdLook || 'auto'; } })();
+    return `<h2 id="kdSheetH">Theme for this display</h2>
+      <div class="kd-themes" role="radiogroup" aria-label="Theme">${DISPLAY_THEMES.map((t) => `<button type="button" class="kd-theme" role="radio" aria-checked="${t.id === cur}" data-look="${t.id}">
+        <span class="kd-theme__sw" style="background:${t.bg}" aria-hidden="true"><span class="kd-theme__card" style="background:${t.card}"></span><span class="kd-theme__dot" style="background:${t.accent}"></span></span>
+        <strong>${esc(t.name)}</strong><small>${esc(t.sub)}</small></button>`).join('')}</div>
+      <p class="kd-sheet__msg" role="status">Saved on this display. The night clock still comes on at night.</p>
+      <div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>Done</button></div>`;
+  }
   if (sheet.kind === 'shop') {
     return `<h2 id="kdSheetH">Add to the shopping list</h2>
       <form class="kd-form" data-form="shop"><input class="kd-input" id="kdAddName" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="What do you need?" aria-label="Item"><button class="kd-go" type="submit">Add</button></form>
@@ -376,8 +392,8 @@ function sheetHtml() {
 }
 function openSheet(kind, opener) {
   Object.assign(sheet, { kind, added: [], msg: '', day: 0, busy: false, opener });
-  const host = $('#kdSheet'); host.innerHTML = `<div class="kd-sheet__box" role="dialog" aria-modal="true" aria-labelledby="kdSheetH">${sheetHtml()}</div>`; host.hidden = false;
-  const f = host.querySelector('.kd-input'); if (f) f.focus();
+  const host = $('#kdSheet'); host.innerHTML = `<div class="kd-sheet__box${kind === 'theme' ? ' kd-sheet__box--wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="kdSheetH">${sheetHtml()}</div>`; host.hidden = false;
+  const f = host.querySelector('.kd-input') || host.querySelector('[aria-checked="true"]'); if (f) f.focus();
 }
 function closeSheet() { const host = $('#kdSheet'); host.hidden = true; host.innerHTML = ''; const o = sheet.opener && document.querySelector(`[data-add="${sheet.kind}"]`); sheet.kind = ''; if (o) o.focus(); }
 function sheetMsg(m, err = false) { sheet.msg = m; const el = document.querySelector('.kd-sheet__msg'); if (el) { el.textContent = m; el.classList.toggle('is-err', err); } }
@@ -408,6 +424,8 @@ document.addEventListener('click', (e) => {
   if (!sheet.kind) return;
   if (e.target.closest('[data-sheet-close]') || e.target.id === 'kdSheet') { closeSheet(); return; }
   const q = e.target.closest('[data-quick]'); if (q) { addShopItem(q.dataset.quick); return; }
+  const lk = e.target.closest('[data-look]');
+  if (lk) { setLook(lk.dataset.look); document.querySelectorAll('[data-look]').forEach((b) => b.setAttribute('aria-checked', String(b === lk))); return; }
   const day = e.target.closest('[data-day]');
   if (day) { sheet.day = Number(day.dataset.day); document.querySelectorAll('[data-day]').forEach((b) => { const on = b === day; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); }); }
 });

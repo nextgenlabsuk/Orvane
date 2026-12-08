@@ -38,8 +38,25 @@ export function binMessage(bin, date) {
 }
 
 /** Day or Night look. ?theme=day|night wins; otherwise the device's saved Hivora choice, then the system setting. */
-export function resolveTheme(param, saved, prefersLight) {
-  if (param === 'day' || param === 'night') return param;
+/** The display's looks. "auto" follows Hivora's light/dark choice (or the device). The rest are fixed, rich looks.
+    `bg`/`card`/`accent` are only used to draw the little previews in the theme picker. */
+export const DISPLAY_THEMES = [
+  { id: 'auto', name: 'Auto', sub: 'Daylight by day, Midnight by night', bg: 'linear-gradient(90deg,#f3f3f0 50%,#0c0e14 50%)', card: '#ffffff', accent: '#8fb3ff' },
+  { id: 'night', name: 'Midnight', sub: 'Calm charcoal', dark: true, bg: '#0c0e14', card: '#151821', accent: '#8fb3ff', meta: '#0c0e14' },
+  { id: 'day', name: 'Daylight', sub: 'Soft paper', bg: '#f3f3f0', card: '#ffffff', accent: '#2456d6', meta: '#f3f3f0' },
+  { id: 'gold', name: 'Graphite & Gold', sub: 'Black, warm gold', dark: true, bg: '#0b0b0c', card: '#18171a', accent: '#e8c26a', meta: '#0b0b0c' },
+  { id: 'velvet', name: 'Velvet', sub: 'Deep plum, rose gold', dark: true, bg: '#1a0a16', card: '#26111f', accent: '#f2a7c6', meta: '#1a0a16' },
+  { id: 'emerald', name: 'Emerald', sub: 'Forest green, brass', dark: true, bg: '#07160f', card: '#0f241b', accent: '#7fe0b4', meta: '#07160f' },
+  { id: 'ocean', name: 'Deep Ocean', sub: 'Dark teal, sea glass', dark: true, bg: '#05161c', card: '#0c2830', accent: '#6fd8e8', meta: '#05161c' },
+  { id: 'champagne', name: 'Champagne', sub: 'Warm ivory, gold', bg: '#f6efe3', card: '#fffaf2', accent: '#a5772a', meta: '#f6efe3' },
+  { id: 'sage', name: 'Sage', sub: 'Soft green, linen', bg: '#edf1ea', card: '#fbfcf8', accent: '#3d7656', meta: '#edf1ea' },
+];
+export const THEME_IDS = DISPLAY_THEMES.map((t) => t.id);
+
+/** Which look to show: ?theme= in the address, then the look chosen on this display, then Hivora's light/dark, then the device. */
+export function resolveTheme(param, saved, prefersLight, look = 'auto') {
+  if (param && param !== 'auto' && THEME_IDS.includes(param)) return param;
+  if (look && look !== 'auto' && THEME_IDS.includes(look)) return look;
   if (saved === 'light') return 'day';
   if (saved === 'dark') return 'night';
   return prefersLight ? 'day' : 'night';
