@@ -707,6 +707,15 @@ button.row:active { transform: scale(0.985); }
 .modal.is-closing .sheet { transform: translateY(102%); }
 .modal.is-closing .modal__scrim { opacity: 0; }
 
+/* Keyboard up (set by app.js from visualViewport): sheets fit the visible area above the keyboard */
+html.kb-open .modal { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); }
+html.kb-open .sheet { max-height: calc(var(--vvh, 100dvh) - 8px); }
+html.kb-open .sheet--tall { height: calc(var(--vvh, 100dvh) - 8px); }
+html.kb-open .sheet__actions { padding-bottom: 12px; }
+html.kb-open .auth-hero { padding: 0 0 8px; }
+html.kb-open .auth-hero .logo, html.kb-open .auth-hero p { display: none; }
+html.kb-open .auth-hero h2 { margin-top: 0; }
+
 .welcome { text-align: center; padding-top: 6px; }
 .welcome img { margin: 0 auto 14px; }
 .welcome h2 { font-size: 26px; font-weight: 800; }
