@@ -2429,3 +2429,9 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .meal-ingr__locked .btn { justify-self: start; }
 .meal-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
 .meal-check input { width: 22px; height: 22px; accent-color: rgb(var(--blue-rgb)); }
+.meal-ingr__list { display: grid; gap: 8px; }
+.meal-ingr__row { display: flex; align-items: center; gap: 6px; }
+.meal-ingr__row .input { flex: 1; min-width: 0; }
+.meal-ingr__x { flex: none; width: 44px; height: 44px; color: var(--muted); }
+.meal-ingr__add { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--line-strong); background: transparent; color: var(--accent-text); font: inherit; font-weight: 700; cursor: pointer; }
+.meal-ingr__add svg { width: 18px; height: 18px; }
