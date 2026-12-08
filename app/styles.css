@@ -2305,3 +2305,48 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
   body.navdrawer-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .navdrawer__panel, .navdrawer__scrim { transition: none; } }
+
+/* 0.38.1 — compact Settings: shorter rows, smaller icons and less space between groups */
+.sp .rows { border-radius: 16px; }
+.sp .rows > .row { min-height: 44px; padding: 6px 12px; gap: 11px; }
+.sp .rows > .row + .row::before { left: 50px; }
+.sp .row__icon { width: 27px; height: 27px; border-radius: 7px; }
+.sp .row__icon .icon { width: 15px; height: 15px; }
+.sp .row__text strong { font-size: 15.5px; }
+.sp .row__text small { font-size: 12.5px; line-height: 1.35; }
+.sp .row__val { font-size: 14px; }
+.sp .row__chev { width: 15px; height: 15px; }
+.row__badge { min-width: 20px; height: 20px; font-size: 11.5px; padding: 0 6px; }
+.sp .sp-sec { margin: 18px 14px 6px; font-size: 12px; }
+.sp .group-title { margin-top: 20px; margin-bottom: 8px; }
+.sp .sp-profile { min-height: 64px; padding: 8px 12px; }
+.sp .sp-profile .account__avatar { width: 46px; height: 46px; font-size: 19px; }
+.sp .sp-profile .row__text strong { font-size: 17.5px; }
+.sp .sp-profile .row__text small { font-size: 13px; }
+.sp .sp-me > .sp-profile + .row::before { left: 50px; }
+.sp-home .sync-line { margin: 6px 14px 0; font-size: 12px; }
+.sp-home .sp-search { margin-top: 12px; }
+.sp-home .sp-search { min-height: 40px; border-radius: 12px; }
+.sp-home .sp-search input { min-height: 38px; }
+.navpick { gap: 10px; }
+.navpick__opt { padding: 11px; border-radius: 16px; }
+.navpick__pic { width: 54px; height: 92px; }
+
+/* 0.38.2 — Settings fixes. Rows with a value on the right: the title keeps its full width and the value shortens
+   with "…" (the long Subscription line used to run under the "Subscription" title). */
+.sp .row:has(.row__val) .row__text { flex: 0 1 auto; }
+.sp .row:has(.row__val) .row__text strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp .row:has(.row__val) .row__val { flex: 1 1 0; max-width: none; text-align: right; }
+/* Share with a partner: one compact panel with a switch */
+.sp .share > .row--danger, .sp .share .share__code { margin: 0; }
+.sp .share .share__sw .row__text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp .share .share__code { margin: 2px 12px 8px; padding: 8px 12px; font-size: 1.3rem; }
+.sp .share .share__join { margin: 0; padding: 8px 12px 10px; border-top: 1px solid var(--line); }
+.share__more { border-top: 1px solid var(--line); }
+.share__more summary { list-style: none; cursor: pointer; padding: 9px 12px 9px 50px; font-size: 13.5px; font-weight: 600; color: var(--accent-text); }
+.share__more summary::-webkit-details-marker { display: none; }
+.share__more summary::after { content: "\00a0›"; display: inline-block; transition: transform 0.2s; }
+.share__more[open] summary::after { transform: rotate(90deg); }
+.share__more p { margin: 0; padding: 0 14px 12px 50px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.sp .share__msg[hidden] { display: none; }
+.sp .share__msg { margin: 6px 14px 0; }
