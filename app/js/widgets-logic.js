@@ -17,8 +17,8 @@ const SPAN = { s: 1, m: 2 };
 /** icon names come from the sprite in index.html. `sizes` lists the sizes a widget supports: its width on the grid and how much it shows.
  *  Small is only offered where the widget stays readable at one column. `tall` = it can be two rows high. */
 export const WIDGETS = [
-  { id: 'overview',  title: 'Daily overview',    desc: 'Today at a glance: progress, what’s left and reminders', icon: 'sparkles', def: true, sizes: ['m', 'l'] },
-  { id: 'weather',   title: 'Weather',           desc: 'Today’s forecast for your saved location', icon: 'target', def: true, legacy: 'showWeather', sizes: ['s', 'm', 'l'] },
+  { id: 'overview',  title: 'Daily overview',    desc: 'Today at a glance: progress, what’s left and reminders', icon: 'calendar-check', def: true, sizes: ['m', 'l'] },
+  { id: 'weather',   title: 'Weather',           desc: 'Today’s forecast for your saved location', icon: 'sun', def: true, legacy: 'showWeather', sizes: ['s', 'm', 'l'] },
   { id: 'quick',     title: 'Quick actions',     desc: 'Add a task, a reminder, shopping or open the planner', icon: 'plus', def: true, sizes: ['m', 'l'] },
   { id: 'ask',       title: 'Ask Hivora AI',    desc: 'Open the assistant from Home', icon: 'sparkles', def: true, sizes: ['m', 'l'] },
   { id: 'schedule',  title: 'Today’s appointments', desc: 'A timeline of today with “next up”', icon: 'calendar', def: true, legacy: 'showSchedule', sizes: ['s', 'm', 'l'], tall: true },
@@ -26,10 +26,10 @@ export const WIDGETS = [
   { id: 'upcoming',  title: 'Upcoming reminders', desc: 'Reminders and appointments coming up', icon: 'bell', def: true, sizes: ['m', 'l'], tall: true },
   { id: 'shopping',  title: 'Shopping list',     desc: 'What’s left to buy', icon: 'basket', def: true, legacy: 'showShopping', sizes: ['s', 'm', 'l'], tall: true },
   { id: 'summary',   title: 'Daily summary',     desc: 'A short summary of your day', icon: 'chart', def: true, sizes: ['m', 'l'] },
-  { id: 'household', title: 'Household',         desc: 'Chores due, next key date and notes count', icon: 'home', def: false, sizes: ['s', 'm', 'l'], tall: true },
+  { id: 'household', title: 'Household',         desc: 'Chores due, next key date and notes count', icon: 'sofa', def: false, sizes: ['s', 'm', 'l'], tall: true },
   { id: 'wellbeing', title: 'Wellbeing',         desc: 'Log today’s mood and water in one tap', icon: 'heart', def: false, sizes: ['m', 'l'] },
-  { id: 'routines',  title: 'Daily routines',    desc: 'Tick off today’s routines, step by step', icon: 'list', def: false, sizes: ['m', 'l'], tall: true },
-  { id: 'notes',     title: 'Notes',             desc: 'Your latest household notes, in full', icon: 'list', def: false, sizes: ['s', 'm', 'l'], tall: true },
+  { id: 'routines',  title: 'Daily routines',    desc: 'Tick off today’s routines, step by step', icon: 'repeat', def: false, sizes: ['m', 'l'], tall: true },
+  { id: 'notes',     title: 'Notes',             desc: 'Your latest household notes, in full', icon: 'pencil', def: false, sizes: ['s', 'm', 'l'], tall: true },
 ];
 /** Columns for a dashboard this many CSS pixels wide. One column below 300px (iPhone SE and zoomed-in text): nothing gets too narrow to read. */
 export const colsFor = (width) => (width >= 720 ? 4 : width >= 300 ? 2 : 1);
@@ -159,4 +159,19 @@ export function createLogic(WIDGETS) {
 
 /* Home */
 const HOME = createLogic(WIDGETS);
+/** Starter layouts (0.37.0): one tap in Settings › Personalisation gives Home a sensible shape. Each is an ordinary layout,
+ *  so it can be edited afterwards like any other. Anything not listed in `order` is hidden. */
+export const STARTERS = [
+  { id: 'parent', name: 'Busy parent', desc: 'Today, the school run, chores and the shopping list up front',
+    order: ['overview', 'quick', 'schedule', 'tasks', 'shopping', 'household', 'upcoming', 'weather'], sizes: { shopping: 'm', household: 'm' }, tall: ['tasks'] },
+  { id: 'wellbeing', name: 'Look after me', desc: 'Mood, water and routines first, then your day',
+    order: ['overview', 'wellbeing', 'routines', 'tasks', 'upcoming', 'weather', 'ask'], sizes: { weather: 'm' } },
+  { id: 'minimal', name: 'Just the essentials', desc: 'Today’s card, your tasks and what’s coming up. Nothing else',
+    order: ['overview', 'tasks', 'upcoming'], sizes: {} },
+];
+export function starterLayout(id) {
+  const st = STARTERS.find((x) => x.id === id); if (!st) return null;
+  const rest = WIDGETS.map((w) => w.id).filter((w) => !st.order.includes(w));
+  return HOME.normaliseLayout({ order: [...st.order, ...rest], hidden: rest, sizes: st.sizes, tall: st.tall || [] });
+}
 export const { IDS, meta, defaultSize, defaultLayout, normaliseLayout, sizeOf, isHidden, visibleIds, hiddenIds, isDefaultLayout, isTall, move, setVisibleOrder, hide, show, setSize, nextSize, setTall, stepSize, spanOf, dimsLabel, fitSize, pack, moveTo, widthChoices, shownSize } = HOME;

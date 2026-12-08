@@ -11,7 +11,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
   f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res);
 });
-const IDS = 'default ocean midnight sunset forest lavender rose minimal obsidian graphite northern copper sage'.split(' ');
+const IDS = 'default jade ocean midnight sunset forest lavender rose minimal obsidian graphite northern copper sage'.split(' ');
 const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/`;
