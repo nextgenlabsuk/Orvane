@@ -6,7 +6,7 @@
      • Shopping list overview
    ========================================================================== */
 import { getPref } from './prefs.js';
-import { sizeOf } from './homewidgets.js';
+import { sizeOf, isTall } from './homewidgets.js';
 
 export function initDashboard(DM) {
   const { Store } = DM;
@@ -31,6 +31,8 @@ export function initDashboard(DM) {
   upcoming.after(shop);
 
   const SCHED_MAX = { s: 2, m: 4, l: 6 }, SHOP_MAX = { s: 0, m: 3, l: 4 };      // how many rows each Home size shows (Large is how it has always looked)
+  const schedMax = () => SCHED_MAX[sizeOf('schedule')] * (isTall('schedule') ? 2 : 1);                    // a Tall widget (2 rows) shows twice as much
+  const shopMax = () => (isTall('shopping') ? Math.max(4, SHOP_MAX[sizeOf('shopping')] * 2) : SHOP_MAX[sizeOf('shopping')]);
   const fmt = (t) => t || 'All day';
   function todays() {
     const today = todayStr();
@@ -46,14 +48,14 @@ export function initDashboard(DM) {
     const now = nowHM();
     const nextIdx = items.findIndex((i) => !i.done && i.time && i.time >= now);
     const body = items.length
-      ? `<ol class="timeline">${items.slice(0, SCHED_MAX[sizeOf('schedule')]).map((i, n) => `
+      ? `<ol class="timeline">${items.slice(0, schedMax()).map((i, n) => `
           <li class="timeline__item${i.done ? ' is-done' : ''}${n === nextIdx ? ' is-next' : ''}">
             <span class="timeline__time">${esc(fmt(i.time))}</span>
             <span class="timeline__dot" aria-hidden="true"></span>
             <span class="timeline__card"><span class="timeline__ico">${icon(i.type === 'task' ? 'list' : kindIcon(i.type))}</span>
               <span class="timeline__txt"><strong>${esc(i.title)}</strong><small>${i.type === 'task' ? 'Task' : esc(kindLabel(i.type))}${n === nextIdx ? ' · Next up' : ''}</small></span></span>
             ${i.type === 'event' ? locHtml(i.location) + DM.helpers.apptHtml(i) : ''}
-          </li>`).join('')}</ol>${items.length > SCHED_MAX[sizeOf('schedule')] ? `<a class="link-btn" href="#/planner">${plural(items.length - SCHED_MAX[sizeOf('schedule')], 'more', 'more')} today</a>` : ''}`
+          </li>`).join('')}</ol>${items.length > schedMax() ? `<a class="link-btn" href="#/planner">${plural(items.length - schedMax(), 'more', 'more')} today</a>` : ''}`
       : `<div class="card mini-empty"><span class="mini-empty__ico">${icon('calendar-check')}</span><div><strong>Nothing scheduled today</strong><p>Enjoy the space, or ask Orvane AI to help plan your day.</p></div></div>`;
     sched.innerHTML = `<div class="section__head"><h2 id="schedHeading">Today’s schedule</h2><a class="chip-btn" href="#/planner">${icon('calendar')}Planner</a></div>${body}`;
   }
@@ -64,8 +66,8 @@ export function initDashboard(DM) {
     const done = all.length - left.length;
     const pct = all.length ? Math.round((done / all.length) * 100) : 0;
     const body = left.length
-      ? `<ul class="shopmini">${left.slice(0, SHOP_MAX[sizeOf('shopping')]).map((i) => `<li>${icon('basket')}<span>${esc(i.name)}</span>${i.quantity ? `<em class="shopmini__qty">${esc(i.quantity)}</em>` : ''}</li>`).join('')}</ul>
-         ${left.length > SHOP_MAX[sizeOf('shopping')] ? `<p class="shopmini__more">${SHOP_MAX[sizeOf('shopping')] ? '+ ' : ''}${plural(left.length - SHOP_MAX[sizeOf('shopping')], 'more item', 'more items')}</p>` : ''}
+      ? `<ul class="shopmini">${left.slice(0, shopMax()).map((i) => `<li>${icon('basket')}<span>${esc(i.name)}</span>${i.quantity ? `<em class="shopmini__qty">${esc(i.quantity)}</em>` : ''}</li>`).join('')}</ul>
+         ${left.length > shopMax() ? `<p class="shopmini__more">${shopMax() ? '+ ' : ''}${plural(left.length - shopMax(), 'more item', 'more items')}</p>` : ''}
          <div class="shopmini__bar" role="img" aria-label="${pct}% ticked off"><i style="width:${pct}%"></i></div>`
       : `<p class="shopmini__empty">${all.length ? 'Everything’s ticked off. Nice.' : 'Your list is empty. Say “add milk and bread to my shopping list” to Orvane AI.'}</p>`;
     shop.innerHTML = `<div class="section__head"><h2 id="shopHeading">Shopping list</h2><button type="button" class="chip-btn" data-action="open-shopping">${icon('basket')}${left.length ? plural(left.length, 'to buy', 'to buy') : 'Open'}</button></div>

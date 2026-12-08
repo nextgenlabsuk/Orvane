@@ -34,7 +34,7 @@ const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollW
     const { ctx, page, errors } = await boot(browser, base);
     await go(page, '#/wellbeing');
     // ---- empty state + card position
-    ok('Routines card is the first thing in Wellbeing', await page.evaluate(() => document.querySelector('#view-wellbeing .wb').firstElementChild.classList.contains('rt-card')));
+    ok('Routines card is the first thing in Wellbeing', await page.evaluate(() => ((w) => { let f = [...w.children].find((c) => !c.matches('.hw-tools')); if (f && f.matches('.hw-item')) f = [...f.children].find((c) => !c.matches('.hw-edit')); return !!f && f.classList.contains('rt-card'); })(document.querySelector('#view-wellbeing .wb'))));
     ok('empty card offers Create routine', /Create routine/.test(await page.textContent('.rt-card')));
     await go(page, '#/wellbeing/routines');
     ok('routines page shows the empty state', await page.isVisible('.rt-empty') && /No routines yet/.test(await page.textContent('.rt-empty')));
