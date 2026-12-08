@@ -87,6 +87,7 @@
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
       <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></symbol>
       <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
       <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="m3.5 6.5 1 1 2-2M3.5 12l1 1 2-2M3.5 17.5l1 1 2-2"/></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></symbol>
       <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H18"/></symbol>
@@ -235,20 +236,20 @@
 
               <!-- Quick actions -->
               <section class="quick" aria-label="Quick actions">
-                <button type="button" class="qa" data-action="add-task" style="--g1:#12957c;--g2:#2ab59a">
+                <button type="button" class="qa" data-action="add-task" style="--g1:rgb(var(--blue-rgb));--g2:rgb(var(--blue2-rgb))">
                   <span class="qa__icon"><svg class="icon"><use href="#i-plus"/></svg></span>
                   <span class="qa__label">Add task</span>
                 </button>
-                <button type="button" class="qa" data-action="add-reminder" style="--g1:#0e7a80;--g2:#12957c">
+                <button type="button" class="qa" data-action="add-reminder" style="--g1:rgb(var(--blue2-rgb));--g2:rgb(var(--blue-rgb))">
                   <span class="qa__icon"><svg class="icon"><use href="#i-bell"/></svg></span>
                   <span class="qa__label">Add reminder</span>
                 </button>
-                <button type="button" class="qa" data-action="open-shopping" style="--g1:#17879a;--g2:#1fae9c">
+                <button type="button" class="qa" data-action="open-shopping" style="--g1:rgb(var(--blue-rgb));--g2:var(--cyan)">
                   <span class="qa__icon"><svg class="icon"><use href="#i-basket"/></svg></span>
                   <span class="qa__badge" id="qaShopBadge" hidden>0</span>
                   <span class="qa__label">Shopping list</span>
                 </button>
-                <a class="qa" href="#/planner" style="--g1:#14a08e;--g2:#3cc4aa">
+                <a class="qa" href="#/planner" style="--g1:rgb(var(--blue2-rgb));--g2:var(--violet)">
                   <span class="qa__icon"><svg class="icon"><use href="#i-calendar"/></svg></span>
                   <span class="qa__label">View planner</span>
                 </a>

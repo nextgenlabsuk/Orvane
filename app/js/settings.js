@@ -16,6 +16,7 @@ import { pagesSettingsHtml } from './pagewidgets.js';
 import { NOTES } from './whatsnew.js';
 import { admin, checkAdmin, loadStats, adminHtml } from './admin.js';
 import { feedbackLinks } from './feedbackfoot.js';
+import { navSettingsHtml, navName } from './navmenu.js';
 
 const FAQ = [
   ['Is my data private?', 'Your planner is saved on your device and, when you sign in, to your private account. Only you can read it. Hivora AI sends your message and your upcoming planner items to Google Gemini to answer; nothing is sent until you press Send.'],
@@ -34,7 +35,8 @@ export function initSettingsHub(DM) {
     account:       { title: 'Account details', icon: 'user', desc: 'Photo, name, plan and security' },
     notifications: { title: 'Notifications', icon: 'bell', desc: 'Alerts, reminder times, morning summary' },
     ai:            { title: 'AI & Weather', icon: 'sparkles', desc: 'Hivora AI, memory, and your location and weather' },
-    appearance:    { title: 'Personalisation', icon: 'grid', desc: 'Themes, colours, backgrounds and your Home dashboard' },
+    appearance:    { title: 'Personalisation', icon: 'image', desc: 'Themes, colours, backgrounds and your Home dashboard' },
+    navigation:    { title: 'Navigation', icon: 'device', desc: 'How you move between pages on your phone' },
     privacy:       { title: 'Privacy & Data', icon: 'shield', desc: 'Analytics, permissions, backup, sync and erasing data' },
     help:          { title: 'Help & About', icon: 'info', desc: 'FAQs, contact, version and what’s new' },
     admin:         { title: 'Admin', icon: 'chart', desc: 'Hivora at a glance. Totals only, never anyone’s data.' },
@@ -58,6 +60,7 @@ export function initSettingsHub(DM) {
     ['appearance', 'Background', 'background wallpaper clouds mountains ocean forest aurora sunset plain'],
     ['appearance', 'Home screen widgets', 'home dashboard widgets weather schedule shopping show hide add remove reorder layout edit customise'],
     ['appearance', 'Page layouts', 'page layout planner money wellbeing household rearrange reorder move resize hide customise reset'],
+    ['navigation', 'Navigation style', 'navigation menu orb hamburger bottom bar pages move switch swipe drawer sidebar'],
     ['appearance', 'Reset customisation', 'reset default theme layout restore personalisation'],
     ['privacy', 'Usage analytics', 'analytics privacy tracking consent'],
     ['privacy', 'Permissions', 'permissions location notifications camera privacy policy'],
@@ -79,9 +82,9 @@ export function initSettingsHub(DM) {
   const go = (p) => { window.location.hash = p ? `#/more/${p}` : '#/more'; };
 
   const row = (o) => {
-    const inner = `<span class="row__icon">${icon(o.icon || 'sliders')}</span><span class="row__text"><strong>${esc(o.title)}</strong>${o.sub ? `<small${o.subId ? ` id="${o.subId}"` : ''}>${esc(o.sub)}</small>` : ''}</span>${o.value ? `<span class="row__val">${esc(o.value)}</span>` : ''}${o.chev === false ? '' : icon('chevron', 'row__chev')}`;
+    const inner = `<span class="row__icon${o.tint ? ` row__icon--${o.tint}` : ''}">${icon(o.icon || 'sliders')}</span><span class="row__text"><strong>${esc(o.title)}</strong>${o.sub ? `<small${o.subId ? ` id="${o.subId}"` : ''}>${esc(o.sub)}</small>` : ''}</span>${o.badge ? `<span class="row__badge">${esc(o.badge)}</span>` : ''}${o.value ? `<span class="row__val"${o.valueId ? ` id="${o.valueId}"` : ''}>${esc(o.value)}</span>` : ''}${o.chev === false ? '' : icon('chevron', 'row__chev')}`;
     if (o.href) return `<a class="row${o.danger ? ' row--danger' : ''}" href="${esc(o.href)}"${o.ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>`;
-    return `<button type="button" class="row${o.danger ? ' row--danger' : ''}" data-action="${esc(o.action)}"${o.attrs || ''}>${inner}</button>`;
+    return `<button type="button" class="row${o.danger ? ' row--danger' : ''}${o.cls ? ` ${o.cls}` : ''}" data-action="${esc(o.action)}"${o.attrs || ''}>${inner}</button>`;
   };
   const sw = (o) => `<button type="button" class="row sp-switch" role="switch" aria-checked="${o.on}" data-action="${esc(o.action)}"${o.attrs || ''}><span class="row__icon">${icon(o.icon || 'sliders')}</span><span class="row__text"><strong>${esc(o.title)}</strong>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><span class="sw${o.on ? ' is-on' : ''}" aria-hidden="true"></span></button>`;
 
@@ -148,6 +151,7 @@ export function initSettingsHub(DM) {
       <ul class="sp-facts"><li><span>Deleting</span><strong>Always asks you first</strong></li><li><span>Adding with an address</span><strong>Asks you to confirm</strong></li><li><span>Every change</span><strong>Has an Undo</strong></li><li><span>Messages a day</span><strong>${info.plan === 'premium' ? '100 (Premium)' : '10 (Free)'}</strong></li></ul>`;
     },
     weatherOnly() { return weatherSettings(); },
+    navigation() { return navSettingsHtml(DM); },
     appearance() {
       return `${lookSettingsHtml(DM)}${widgetsSettingsHtml(DM)}${pagesSettingsHtml(DM)}
       <h3 class="group-title">Reset customisation</h3>
@@ -199,6 +203,7 @@ export function initSettingsHub(DM) {
       <h3 class="group-title">About</h3>
       <ul class="sp-facts"><li><span>Version</span><strong>${esc(DM.APP.version)}</strong></li><li><span>Build</span><strong>Part ${esc(DM.APP.stage)}</strong></li></ul>
       <div class="rows">${row({ href: '../privacy.html', icon: 'lock', title: 'Privacy policy' })}${row({ href: '../terms.html', icon: 'receipt', title: 'Terms of service' })}</div>
+      ${info.roadmap.length ? `<h3 class="group-title">What’s coming next</h3><div class="rows">${info.roadmap.map((r) => `<div class="row row--static"><span class="row__icon">${icon(r.icon)}</span><span class="row__text"><strong>${esc(r.title)}</strong><small>${esc(r.text)}</small></span><span class="row__val">Soon</span></div>`).join('')}</div>` : ''}
       <p class="fine">Credits: weather by Open-Meteo, UK postcodes by postcodes.io, AI by Google Gemini, accounts and sync by Supabase, subscriptions by RevenueCat. Made by Haycock Labs.</p>`;
     },
   };
@@ -208,6 +213,7 @@ export function initSettingsHub(DM) {
     if (key === 'ai') return wx.loc ? wx.loc.name : '';
     if (key === 'appearance') return lookSummary(DM);
     if (key === 'notifications') return notify().push ? 'On' : 'Off';
+    if (key === 'navigation') return navName(DM);
     return '';
   }
   function searchResults() {
@@ -216,57 +222,58 @@ export function initSettingsHub(DM) {
     return `<div class="rows" role="status" aria-label="Search results">${hits.length ? hits.map(([p0, label]) => { const p = ALIAS[p0] || p0; return `<a class="row" href="#/more/${p}"><span class="row__icon">${icon(PAGES[p].icon)}</span><span class="row__text"><strong>${esc(label)}</strong><small>${esc(PAGES[p].title)}</small></span>${icon('chevron', 'row__chev')}</a>`; }).join('') : '<p class="fine">No settings match that.</p>'}</div>`;
   }
   const group = (title, inner) => `<h3 class="group-title sp-sec">${esc(title)}</h3><div class="rows">${inner}</div>`;
-  const pageRow = (k, extra = {}) => { const p = PAGES[k]; return row({ href: `#/more/${k}`, icon: p.icon, title: extra.title || p.title, sub: extra.sub || p.desc, value: valueFor(k) }); };
+  // iOS-style landing: one line per row, a coloured icon square, the current value on the right. Pages keep their details.
+  const pageRow = (k, extra = {}) => { const p = PAGES[k]; return row({ href: `#/more/${k}`, icon: extra.icon || p.icon, tint: extra.tint, title: extra.title || p.title, value: extra.value !== undefined ? extra.value : valueFor(k) }); };
   function subscriptionRow(info) {
     if (!Account.user) return '';
-    if (!Account.planKnown()) return row({ href: '#/more/account', icon: 'receipt', title: 'Subscription', sub: 'Checking your plan…' });
+    if (!Account.planKnown()) return row({ href: '#/more/account', icon: 'receipt', tint: 'gold', title: 'Subscription', value: 'Checking…' });
     const d = describePlan(Account);
-    if (d.canManage) return row({ action: 'manage-subscription', icon: 'receipt', title: 'Manage subscription', sub: d.line, chev: false });
-    if (info.plan === 'premium') return row({ href: '#/more/account', icon: 'receipt', title: 'Subscription', sub: d.line });
+    if (d.canManage) return row({ action: 'manage-subscription', icon: 'receipt', tint: 'gold', title: 'Manage subscription', value: d.line, chev: false });
+    if (info.plan === 'premium') return row({ href: '#/more/account', icon: 'receipt', tint: 'gold', title: 'Subscription', value: d.line });
     return '';   // free plan: the Premium card at the top of this screen is the one place to upgrade
   }
   function landing(info) {
     const name = Store.state.settings.name; const email = Account.user ? Account.user.email : '';
     const known = Account.planKnown();
-    return `<div class="preview-wrap sp">
-      <a class="card account" href="#/more/account" aria-label="Account details">
-        <span class="account__avatar">${avatarInner(DM, name)}</span>
-        <span class="account__text"><strong>${name ? esc(name) : 'Set up your profile'}</strong><small>${email ? esc(email) : (name ? 'Profile & settings' : 'Add your name for a personal greeting')}</small></span>
-        ${known && Account.user ? `<span class="plan-tag">${esc(info.planLabel)}</span>` : ''}
-        ${icon('chevron', 'row__chev')}
-      </a>
+    return `<div class="preview-wrap sp sp-home">
+      <div class="rows sp-me">
+        <a class="row sp-profile" href="#/more/account" aria-label="Account details">
+          <span class="account__avatar">${avatarInner(DM, name)}</span>
+          <span class="row__text"><strong>${name ? esc(name) : 'Set up your profile'}</strong><small>${email ? esc(email) : (name ? 'Profile, photo and name' : 'Add your name for a personal greeting')}</small></span>
+          ${known && Account.user ? `<span class="plan-tag">${esc(info.planLabel)}</span>` : ''}
+          ${icon('chevron', 'row__chev')}
+        </a>
+        ${Account.user ? '' : row({ action: 'open-auth', attrs: ' data-mode="signin"', icon: 'lock', tint: 'blue', title: 'Sign in or create an account' })}
+        ${Account.showUpsell() ? row({ action: 'open-premium', icon: 'sparkles', tint: 'gold', title: 'Hivora Premium', value: 'Try it', cls: 'row--premium' }) : ''}
+        ${subscriptionRow(info)}
+      </div>
       <p class="sync-line" role="status"><i class="sync-dot sync-dot--${esc(Account.user ? Account.syncState : 'local')}"></i>${esc(info.syncLine)}</p>
-      ${Account.user ? '' : `<button type="button" class="row row--solo" data-action="open-auth" data-mode="signin"><span class="row__icon">${icon('lock')}</span><span class="row__text"><strong>Sign in or create an account</strong><small>Keep your data safe and use Hivora on every device</small></span>${icon('chevron', 'row__chev')}</button>`}
-      ${Account.showUpsell() ? `<button type="button" class="promo" data-action="open-premium"><span class="promo__icon">${icon('sparkles')}</span><span class="promo__text"><strong>Hivora Premium</strong><small>Smarter AI, memory and morning briefings</small></span>${icon('chevron', 'promo__chev')}</button>` : ''}
 
       ${Account.user ? '<div id="shareSection" class="sp-share"></div>' : ''}
 
       <label class="sp-search"><span class="sr-only">Search settings</span>${icon('search')}<input id="hubSearch" type="search" placeholder="Search settings" value="${esc(hub.q)}" autocomplete="off" enterkeyhint="search"></label>
       <div id="hubResults">${searchResults()}</div>
 
-      ${group('Account', `${pageRow('account', { title: 'Account details', sub: Account.user ? 'Photo, name, email and plan' : 'Your name and sign-in' })}${subscriptionRow(info)}`)}
-
       ${group('Your Hivora', `
-        ${row({ href: '#/money', icon: 'wallet', title: 'Money', sub: 'Early preview: budgets, bills and goals' })}
-        ${row({ href: '#/notifications', icon: 'bell', title: 'Notification centre', sub: info.unread ? plural(info.unread, 'unread alert', 'unread alerts') : 'Reminders, alerts and history' })}
-        ${row({ href: '#/assistant', icon: 'sparkles', title: 'Ask Hivora', sub: Account.user ? 'Your AI planning assistant' : 'Sign in to chat with your assistant' })}
-        ${row({ href: '#/memory', icon: 'sparkles', title: 'Memory', sub: `${plural(Store.state.memories.length, 'thing', 'things')} remembered` })}`)}
+        ${row({ href: '#/money', icon: 'wallet', tint: 'green', title: 'Money', value: 'Early preview' })}
+        ${row({ href: '#/assistant', icon: 'sparkles', tint: 'violet', title: 'Ask Hivora', value: Account.user ? '' : 'Sign in to chat' })}
+        ${row({ href: '#/memory', icon: 'list', tint: 'violet', title: 'Memory', value: String(Store.state.memories.length) })}
+        ${row({ href: '#/notifications', icon: 'bell', tint: 'red', title: 'Notification centre', badge: info.unread ? String(info.unread) : '' })}`)}
 
-      ${group('Preferences', `${pageRow('appearance')}${pageRow('notifications', { sub: 'Phone alerts, reminder times, morning summary' })}${pageRow('ai', { sub: 'Assistant, memory, location and weather' })}`)}
+      ${group('Preferences', `${pageRow('appearance', { tint: 'blue' })}${pageRow('navigation', { tint: 'blue' })}${pageRow('notifications', { tint: 'orange' })}${pageRow('ai', { tint: 'cyan', icon: 'sun' })}`)}
 
-      ${group('App settings', `${pageRow('privacy')}${pageRow('help')}
-        ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', title: 'Install Hivora', sub: 'Add it to your Home Screen like an app', chev: false })}
-        ${row({ action: 'check-updates', icon: 'repeat', title: 'Check for updates', subId: 'updateStatus', sub: info.updateReady ? 'An update is ready, tap to install' : `Version ${DM.APP.version} · tap to check`, chev: false })}
-        ${row({ action: 'export-data', icon: 'download', title: 'Download a backup', sub: 'Save your data as a file', chev: false })}`)}
+      ${group('App settings', `${pageRow('privacy', { tint: 'grey' })}${pageRow('help', { tint: 'grey' })}
+        ${info.standalone ? '' : row({ action: 'install-app', icon: 'device', tint: 'blue', title: 'Install Hivora', chev: false })}
+        ${row({ action: 'check-updates', icon: 'repeat', tint: 'green', title: 'Check for updates', valueId: 'updateStatus', value: info.updateReady ? 'Update ready, tap' : `Version ${DM.APP.version}`, chev: false })}
+        ${row({ action: 'export-data', icon: 'download', tint: 'green', title: 'Download a backup', chev: false })}`)}
 
       ${Account.user ? group('Security', `
-        ${row({ action: 'change-password', icon: 'lock', title: 'Change password', sub: 'We email you a secure link to choose a new one', chev: false })}
-        ${row({ action: 'sign-out', icon: 'lock', title: 'Sign out', sub: 'Removes your data from this device. It stays safe in your account.', chev: false })}
-        ${row({ action: 'delete-account', icon: 'trash', title: 'Delete my account', sub: 'Permanently removes your account and all its data', danger: true, chev: false })}`) : ''}
+        ${row({ action: 'change-password', icon: 'lock', tint: 'grey', title: 'Change password', chev: false })}
+        ${row({ action: 'sign-out', icon: 'x', tint: 'grey', title: 'Sign out', chev: false })}
+        ${row({ action: 'delete-account', icon: 'trash', title: 'Delete my account', danger: true, chev: false })}`) : ''}
 
-      ${Account.user && admin.is ? group('Owner', pageRow('admin', { sub: 'Users, Premium and what people use' })) : ''}
+      ${Account.user && admin.is ? group('Owner', pageRow('admin', { tint: 'violet' })) : ''}
 
-      ${info.roadmap.length ? `<h3 class="group-title">What’s coming next</h3><ul class="features">${info.roadmap.map((r) => `<li class="feature"><span class="feature__icon">${icon(r.icon)}</span><span class="feature__text"><strong>${esc(r.title)}</strong><small>${esc(r.text)}</small></span><span class="feature__side"><span class="badge">Soon</span></span></li>`).join('')}</ul>` : ''}
       <p class="about"><strong>Hivora</strong><br>${esc(DM.APP.tagline)}<br>Version ${esc(DM.APP.version)} · Part ${esc(DM.APP.stage)}</p></div>`;
   }
 

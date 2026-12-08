@@ -122,7 +122,7 @@ const png = async (page, w, h) => Buffer.from((await page.evaluate(({ w, h }) =>
     await page.waitForTimeout(300);
     ok('header avatar shows photo', await page.evaluate(() => !!document.querySelector('#avatarBtn img.avatar__img[src]')));
     ok('account page shows photo + Change/Remove', await page.evaluate(() => !!document.querySelector('.acct-photo img.avatar__img') && /Change photo/.test(document.querySelector('.acct-photo').textContent) && !!document.querySelector('[data-action="avatar-remove"]')));
-    await go(page, '#/more'); ok('settings hub header shows same photo', await page.evaluate(() => !!document.querySelector('.card.account img.avatar__img')));
+    await go(page, '#/more'); ok('settings hub header shows same photo', await page.evaluate(() => !!document.querySelector('#view-more .sp-profile img.avatar__img')));
     // replace
     await page.setInputFiles('#avatarFile', { name: 'small.png', mimeType: 'image/png', buffer: await png(page, 200, 300) });
     await page.waitForFunction(() => window.__srv.uploads.length === 2, null, { timeout: 8000 });
@@ -166,7 +166,7 @@ const png = async (page, w, h) => Buffer.from((await page.evaluate(({ w, h }) =>
       ok('nav label is Settings', (await page.textContent('a.nav__item[data-route="more"]')).trim() === 'Settings');
       ok('route title is Settings', await page.evaluate(() => { location.hash = '#/more'; return true; }) && (await page.waitForTimeout(400), (await page.textContent('#hdTitle')).trim() === 'Settings'));
       const t = await page.innerText('#view-more');
-      for (const h of ['Account', 'Preferences', 'AI & Weather', 'App settings', 'Security']) ok(`hub section: ${h}`, new RegExp(h, 'i').test(t));
+      for (const h of ['Your Hivora', 'Preferences', 'AI & Weather', 'App settings', 'Security', 'Navigation']) ok(`hub section: ${h}`, new RegExp(h, 'i').test(t));
       ok('hub: header shows name + email', /Alex/.test(t) && /alex@example.com/.test(t));
       for (const k of ['account', 'notifications', 'ai', 'weather', 'appearance', 'privacy', 'data', 'help']) { await go(page, `#/more/${k}`); ok(`page #/more/${k} renders`, await page.evaluate(() => !!document.querySelector('.sp-body') && document.querySelector('.sp-body').innerText.length > 20)); }
       // existing actions survive
