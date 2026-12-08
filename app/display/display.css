@@ -1,0 +1,139 @@
+/* ==========================================================================
+   Hivora — Kitchen Display styles (app/display/).
+   Everything is sized in rem, and the root size follows the screen (width AND height), so one layout reads from across
+   the room on a 1024×768 tablet, a laptop, or a 1920×1080 TV. At 1280×800, 1rem ≈ 13px.
+   Day and Night looks: html[data-kd="day"|"night"]. Text colours were picked to clear 4.5:1 on their cards (most are 7:1+).
+   ========================================================================== */
+@font-face { font-family: "Hivora Display"; src: url("../assets/fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+
+:root {
+  font-size: clamp(11px, min(1.04vw, 1.72vh), 40px);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --display: "Hivora Display", var(--font);
+  --gap: 1.5rem;
+  --radius: 1.65rem;
+  --hero: linear-gradient(135deg, #1252e6 0%, #3f3fee 55%, #6a2ee6 100%);
+}
+html[data-kd="night"] {
+  color-scheme: dark;
+  --bg: linear-gradient(180deg, #0d1d5c 0%, #060a2a 100%); --bg-solid: #060a2a;
+  --card: #111c58; --card-line: rgba(180, 198, 255, 0.16); --shadow: 0 1rem 2.6rem -1.4rem rgba(0, 0, 0, 0.7);
+  --text: #ffffff; --muted: #c3cdee; --accent: #9cbcff; --chip: #1b2a75; --line: rgba(180, 198, 255, 0.14);
+  --done: #7ee2b3; --done-bg: rgba(126, 226, 179, 0.14); --done-ink: #04261a; --tick: #9cbcff;
+  --gold: #ffd98a; --gold-ink: #3a2400; --live: #2fd38a;
+}
+html[data-kd="day"] {
+  color-scheme: light;
+  --bg: linear-gradient(160deg, #eef3ff 0%, #dde7ff 100%); --bg-solid: #eaf1ff;
+  --card: #ffffff; --card-line: rgba(10, 21, 64, 0.08); --shadow: 0 0.8rem 2.2rem -1.4rem rgba(10, 21, 64, 0.35);
+  --text: #0a1540; --muted: #46537c; --accent: #1f52e0; --chip: #e8eeff; --line: rgba(10, 21, 64, 0.1);
+  --done: #0b6e4c; --done-bg: #e3f5ec; --done-ink: #ffffff; --tick: #1f52e0;
+  --gold: #ffe3a3; --gold-ink: #5a3a00; --live: #12965f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg-solid); background-image: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ic { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.kd { display: flex; flex-direction: column; gap: 1.65rem; height: 100vh; height: 100dvh; padding: max(2.25rem, env(safe-area-inset-top)) max(2.55rem, env(safe-area-inset-right)) max(1.6rem, env(safe-area-inset-bottom)) max(2.55rem, env(safe-area-inset-left)); }
+
+/* header: clock + date on the left, bin card on the right */
+.kd-head { display: flex; align-items: flex-end; gap: 2rem; flex-wrap: wrap; }
+.kd-when { display: flex; flex-direction: column; gap: 0.5rem; margin-right: auto; }
+.kd-clock { display: flex; align-items: baseline; gap: 0.75rem; font-family: var(--display); font-variant-numeric: tabular-nums; }
+.kd-clock__hm { font-size: 7.8rem; line-height: 0.9; font-weight: 500; letter-spacing: -0.04em; }
+.kd-clock__ampm { font-size: 2.55rem; font-weight: 500; color: var(--muted); }
+.kd-date { display: flex; align-items: center; gap: 1.65rem; flex-wrap: wrap; font-size: 2.1rem; font-weight: 600; }
+.kd-weather { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 1.65rem; color: var(--muted); }
+.kd-bin { display: flex; align-items: center; gap: 1rem; padding: 1.2rem 1.5rem; border-radius: 1.5rem; color: var(--gold-ink); background: var(--gold); }
+.kd-bin__ic { width: 2.6rem; height: 2.6rem; padding: 0.55rem; border-radius: 1rem; background: rgba(0, 0, 0, 0.08); box-sizing: content-box; }
+.kd-bin strong { display: block; font-size: 1.65rem; }
+.kd-bin small { display: block; font-size: 1.35rem; font-weight: 600; }
+
+/* the three columns */
+.kd-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: var(--gap); }
+.kd-col { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
+.kd-card { display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; overflow: hidden; padding: 1.05rem 1.5rem 1.2rem; border-radius: var(--radius); background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--shadow); }
+.kd-card h2 { margin: 0; display: flex; align-items: center; gap: 0.75rem; font-size: 1.58rem; font-weight: 700; }
+.kd-card h2 .ic { color: var(--accent); width: 1.15em; height: 1.15em; }
+.kd-card h2 span { flex: 1; }
+.kd-card h2 small { font-size: 1.25rem; font-weight: 700; color: var(--muted); }
+.kd-list { list-style: none; margin: 0; padding: 0; }
+.kd-more, .kd-empty { margin: 0; font-size: 1.3rem; font-weight: 600; color: var(--muted); }
+
+/* meals: the focus meal is the big tile */
+.kd-col--meals .kd-card { flex: 1; }
+.kd-meals { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.kd-meal { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; padding: 0.9rem 1.35rem; border-radius: 1.35rem; background: var(--chip); min-height: 0; }
+.kd-meal__when { font-size: 1.13rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.kd-meal__dish { font-size: 1.65rem; }
+.kd-meal__note { font-size: 1.2rem; color: var(--muted); }
+.kd-meal.is-empty .kd-meal__dish { font-weight: 600; color: var(--muted); }
+.kd-meal.is-focus { flex: 1.7; justify-content: flex-end; gap: 0.45rem; padding: 1.5rem 1.65rem; color: #ffffff; background: var(--hero); box-shadow: 0 1.2rem 2.2rem -1.2rem rgba(47, 107, 255, 0.9); }
+.kd-meal.is-focus .kd-meal__when { color: #ffd98a; }
+.kd-meal.is-focus .kd-meal__dish { font-family: var(--display); font-weight: 500; font-size: 2.85rem; line-height: 1.1; color: #ffffff; }
+.kd-meal.is-focus .kd-meal__note { font-size: 1.43rem; font-weight: 600; color: #e3eaff; }
+
+/* chores: big tap targets (at least 44px on every screen) */
+.kd-chores { display: flex; flex-direction: column; gap: 0.15rem; }
+.kd-chore { display: flex; align-items: center; gap: 1.05rem; width: 100%; min-height: max(44px, 3.75rem); padding: 0.35rem 0.75rem; border: 0; border-radius: 1.2rem; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.kd-chore:active { background: var(--chip); }
+.kd-chore:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.kd-tick { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; flex: none; border-radius: 0.85rem; border: 0.22rem solid var(--tick); }
+.kd-chore.is-done { background: var(--done-bg); }
+.kd-chore.is-done .kd-tick { border: 0; background: var(--done); color: var(--done-ink); }
+.kd-tick__ic { width: 1.9rem; height: 1.9rem; stroke-width: 3; }
+.kd-chore__t { flex: 1; min-width: 0; font-size: 1.5rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kd-chore.is-done .kd-chore__t { color: var(--muted); text-decoration: line-through; }
+.kd-who { flex: none; padding: 0.3rem 0.9rem; border-radius: 99px; font-size: 1.2rem; font-weight: 700; color: var(--muted); background: var(--chip); }
+
+/* coming up */
+.kd-up li { display: flex; align-items: center; gap: 1.05rem; min-height: 3.15rem; font-size: 1.65rem; }
+.kd-up li + li { border-top: 1px solid var(--line); }
+.kd-up__t { flex: none; min-width: 6.3rem; font-weight: 700; color: var(--accent); }
+.kd-up__l { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* shopping */
+.kd-shop li { display: flex; align-items: center; gap: 0.9rem; min-height: 2.85rem; font-size: 1.58rem; font-weight: 600; }
+.kd-dot { width: 0.9rem; height: 0.9rem; border-radius: 50%; flex: none; background: var(--accent); }
+.kd-shop li.is-got { color: var(--muted); text-decoration: line-through; }
+.kd-shop li.is-got .kd-dot { background: var(--muted); }
+
+/* Little Helpers */
+.kd-kids li, .kd-kids-ph li { display: flex; align-items: center; gap: 1rem; min-height: 3.6rem; font-size: 1.5rem; font-weight: 600; }
+.kd-kids-ph li { color: var(--muted); }
+.kd-kid { width: 5.4rem; font-weight: 700; }
+.kd-stars { display: flex; gap: 0.45rem; }
+.kd-star { width: 2.25rem; height: 2.25rem; color: var(--muted); }
+.kd-star.is-on { color: #f0a500; fill: #ffc93d; }
+.kd-soon { padding: 0.3rem 0.75rem; border-radius: 99px; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--gold-ink); background: var(--gold); }
+
+/* footer */
+.kd-foot { display: flex; align-items: center; gap: 0.9rem; font-size: 1.2rem; font-weight: 600; color: var(--muted); }
+.kd-mark { width: 2.25rem; height: 2.25rem; }
+.kd-brand { font-family: var(--display); font-size: 1.5rem; font-weight: 500; color: var(--text); }
+.kd-spacer { flex: 1; }
+.kd-status { display: inline-flex; align-items: center; gap: 0.6rem; }
+.kd-live { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--live); }
+.kd-btn { display: inline-flex; align-items: center; gap: 0.6rem; min-height: max(44px, 3rem); padding: 0 1.1rem; border-radius: 99px; font: 600 1.2rem var(--font); color: var(--text); background: var(--chip); border: 1px solid var(--card-line); cursor: pointer; }
+.kd-btn[hidden] { display: none; }
+
+/* Narrow or portrait screens (small laptop windows, a tablet turned upright): two columns, and the page may scroll. */
+@media (max-width: 999.98px), (max-aspect-ratio: 1/1) {
+  :root { font-size: clamp(11px, 1.75vw, 18px); }
+  body { overflow: auto; }
+  .kd { height: auto; min-height: 100vh; }
+  .kd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kd-col--meals { grid-column: 1 / -1; }
+  .kd-meals { flex-direction: row; }
+  .kd-meal { min-height: 8rem; }
+  .kd-col--meals .kd-card { flex: none; }
+}
+@media (max-width: 560px) {
+  .kd-grid { grid-template-columns: minmax(0, 1fr); }
+  .kd-meals { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* the last card in each column stretches, so all three columns end level */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) { .kd-col > .kd-card:last-child { flex: 1; } }

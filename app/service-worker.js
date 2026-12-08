@@ -6,7 +6,7 @@
    IMPORTANT: bump VERSION every time you deploy changed files. That creates
    a fresh cache and tells installed copies of the app that an update exists.
    ========================================================================== */
-const VERSION = 'v0.38.3';
+const VERSION = 'v0.39.0';
 const CACHE = `daymate-app-${VERSION}`;
 
 const APP_SHELL = [
@@ -65,6 +65,12 @@ const APP_SHELL = [
   './js/money.js',
   './js/orb.js',
   './js/navmenu.js',
+  './display/index.html',
+  './display/display.css',
+  './display/manifest.json',
+  './js/display.js',
+  './js/display-logic.js',
+  './js/display-fake.js',
   './js/sharing.js',
   './js/shared-dot.js',
   './js/ics-logic.js',
@@ -140,7 +146,10 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      return (await cache.match(stripQuery(req.url))) || (await cache.match('./index.html')) || fetch(req);
+      // The kitchen display is its own page (./display/); everything else is the app.
+      const key = stripQuery(req.url).replace(/\/display\/?$/, '/display/index.html');
+      const page = /\/display\/(index\.html)?$/.test(key) ? './display/index.html' : './index.html';
+      return (await cache.match(key)) || (await cache.match(page)) || fetch(req);
     })());
     return;
   }
