@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.45.0', title: 'Bigger, roomier display', lines: ['Kitchen display: choose Smaller, Normal or Bigger text (Theme button). Smaller fits more on.', 'Tomorrow’s dinner is easier to read, and ingredients get one box each with a + to add the next.'] },
   { v: '0.44.0', title: 'Meal planner', lines: ['Plan breakfast, lunch and dinner for the week on Household › Meals, shared with your partner.', 'Premium: save ingredients with a meal and add what you need to the shopping list in one tap.', 'The kitchen display now shows today’s meals and tomorrow’s dinner.'] },
   { v: '0.43.0', title: 'Kitchen display: tidy list, rich themes', lines: ['Remove shopping items from the kitchen display with the ×, or clear everything you’ve already got in one go.', 'Six rich themes for the kitchen display: Graphite & Gold, Velvet, Emerald, Deep Ocean, Champagne and Sage.'] },
   { v: '0.42.0', title: 'Kitchen display: calmer and smarter', lines: ['The whole shopping list on the display: tap an item when you’ve got it, tap again if you need it.', 'A calmer look, changes from your phone within seconds, a night clock, and it keeps working offline.', 'The kitchen display is now part of Premium (a Premium partner covers you too).'] },
