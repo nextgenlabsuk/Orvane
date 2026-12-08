@@ -63,7 +63,8 @@ const setSize = async (p, id, s) => { await p.evaluate((id) => document.querySel
     await wait(page, 400); await touch(cdp, 'touchEnd'); await wait(page, 500);
     ok('press and hold (~500ms) enters edit mode', await editing(page));
     ok('the held widget is selected and highlighted', (await selectedId(page)) === 'quick' && await page.evaluate(() => getComputedStyle(document.querySelector('[data-wid="quick"]'), '::after').borderTopStyle === 'solid'));
-    ok('its contextual menu opens with Resize, Move, Hide and Done', await menuOpen(page) && await page.evaluate(() => ['hw-menu-resize', 'hw-menu-move', 'hw-hide', 'hw-save'].every((a) => document.querySelector(`#hwMenu [data-action="${a}"]`))));
+    ok('its contextual menu opens with Move, Hide and Done', await menuOpen(page) && await page.evaluate(() => ['hw-menu-move', 'hw-hide', 'hw-save'].every((a) => document.querySelector(`#hwMenu [data-action="${a}"]`))));
+    ok('no Resize option for a widget that only has one size on a phone (Quick actions)', await page.evaluate(() => !document.querySelector('#hwMenu [data-action="hw-menu-resize"]')));
     ok('holding did not press the button under the finger', await page.evaluate(() => !document.querySelector('.modal.is-open')));
     ok('the menu shows the widget’s current size', /Large · 2 × 1/.test(await page.textContent('#hwMenu')), await page.textContent('#hwMenu'));
     await page.evaluate(() => 0);

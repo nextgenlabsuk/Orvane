@@ -145,8 +145,15 @@ const pick = async (p, key, id) => { const sel = `${H(key)} [data-wid="${id}"] .
     const { ctx, page, errors } = await boot(browser, base, { vp: { width, height: 800 } });
     await go(page, '#/money');
     await enter(page, 'money-overview'); await pick(page, 'money-overview', 'left');
-    await page.click('#hwMenu [data-action="hw-menu-resize"]'); await page.click('#hwMenu [data-action="hw-setsize"][data-size="s"]'); await wait(page, 300);
-    ok(`${width}px: Small block on Money fits with no sideways scrolling or overlap`, await noHScroll(page) && (await overlaps(page, 'money-overview')) === 0);
+    const cols = await page.evaluate(() => Number(document.querySelector('[data-pw="money-overview"]').dataset.cols));
+    if (cols < 2) {
+      ok(`${width}px: one column, so no Resize option or side handle (every size would look the same)`, await page.evaluate(() => !document.querySelector('#hwMenu [data-action="hw-menu-resize"]') && document.querySelector('[data-pw="money-overview"] [data-wid="left"] .hw-rs--x').hidden));
+    } else {
+      await page.click('#hwMenu [data-action="hw-menu-resize"]');
+      ok(`${width}px: offers only Small and full width`, await page.evaluate(() => [...document.querySelectorAll('#hwMenu [data-action="hw-setsize"]')].map((b) => b.dataset.size).join() === 's,l'));
+      await page.click('#hwMenu [data-action="hw-setsize"][data-size="s"]'); await wait(page, 300);
+      ok(`${width}px: Small block on Money fits with no sideways scrolling or overlap`, await noHScroll(page) && (await overlaps(page, 'money-overview')) === 0);
+    }
     await page.click('#hwBar [data-action="hw-cancel"]'); await wait(page, 300);
     ok(`${width}px: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
