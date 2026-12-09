@@ -17,7 +17,7 @@ export function initMeals(DM) {
   const dayName = (d, long = false) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', long ? { weekday: 'long', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' }); };
   const shortDay = (d) => { const [y, m, dd] = d.split('-').map(Number); const x = new Date(y, m - 1, dd); return [x.toLocaleDateString('en-GB', { weekday: 'short' }), x.getDate()]; };
 
-  /** 0.50.0: what you need for a meal, under it. Ones already on the shopping list are marked. */
+  /** 0.51.0: what you need for a meal, under it. Ones already on the shopping list are marked. */
   function rowIngrHtml(m) {
     const list = mealIngredients(meals(), m, Store.state.shopping);
     if (!list.length) return premium() ? '<span class="meal-ingr-line meal-ingr-line--none">No ingredients yet. Tap to add them</span>' : '';

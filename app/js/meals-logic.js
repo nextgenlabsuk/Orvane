@@ -94,7 +94,7 @@ export function weekLabel(start) {
   return a.getMonth() === b.getMonth() ? `${day(a)} – ${day(b)} ${mon(b)}` : `${day(a)} ${mon(a)} – ${day(b)} ${mon(b)}`;
 }
 
-/** 0.50.0: the ingredients for one planned meal (from its saved meal), each marked `onList` when it's already
+/** 0.51.0: the ingredients for one planned meal (from its saved meal), each marked `onList` when it's already
  *  on the shopping list and not ticked off. [] when the meal has no saved ingredients. */
 export function mealIngredients(meals, plan, shopping) {
   if (!plan) return [];
