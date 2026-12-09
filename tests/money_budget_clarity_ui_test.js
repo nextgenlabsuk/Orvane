@@ -38,9 +38,11 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   // 0.55.0: Overview shows Spare after budget (Left minus what the budgets can still spend)
   await page.evaluate(() => DAYMATE.Modal.close('m-budget')); await page.waitForTimeout(300);
   await page.click('[data-action="mn-tab"][data-tab="overview"]'); await page.waitForTimeout(400);
-  const ov = await page.textContent('.mn-ov');
-  ok('Overview shows Spare after budget', /Short after budget|Spare after budget/.test(ov) && /£505\.43 of your budget is still to spend/.test(ov), ov.replace(/\s+/g, ' '));
-  ok('Left says it is before the rest of the budget', /Before the rest of your budget/.test(ov));
+  const hero = (await page.textContent('.mn-hero')).replace(/\s+/g, ' ');
+  ok('Overview headline is Spare after budget, with the working', /Spare after budget|Short after budget/.test(hero) && /budget still to spend £505\.43/.test(hero), hero);
+  ok('…compared with the plan (pay − whole budget)', /(below|above) your plan of|Right on your plan/.test(hero), hero);
+  ok('spending is logged (fuel): no "nothing logged" nudge', !/No spending logged this month/.test(hero), hero);
+  ok('Left says it is before the rest of the budget', /Before the rest of your budget/.test(await page.textContent('.mn-ov')));
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close(); server.close();
   const failed = results.filter((x) => !x).length; console.log(`\n${results.length - failed}/${results.length} passed`); process.exit(failed ? 1 : 0);

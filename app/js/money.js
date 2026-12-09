@@ -100,6 +100,24 @@ export function initMoney(DM) {
         <button type="button" class="icon-btn" data-action="mn-month" data-n="1" aria-label="Next month"><svg class="icon"><use href="#i-chevron"/></svg></button></div>`;
 
   /** 0.47.0: "Safe to spend until payday" headline, with a per-day figure. */
+  /** 0.59.0: with a budget set, Spare after budget is the one big number. Left, the plan and a nudge to log spending sit under it. */
+  /** 0.59.0: how Spare compares with the plan (pay minus the whole budget), in one sentence. */
+  function planLine(diff, planned, sub) {
+    const P = (n) => `${n < 0 ? '-' : ''}${esc(formatPence(Math.abs(n)))}`;
+    const cls = diff < 0 ? 'below' : diff > 0 ? 'above' : 'on';
+    const text = diff < 0 ? `<b>${P(-diff)} below</b> your plan of ${P(planned)}` : diff > 0 ? `<b>${P(diff)} above</b> your plan of ${P(planned)}` : `Right on your plan of ${P(planned)}`;
+    return `<p class="mn-hero__plan mn-hero__plan--${cls}">${text}<small>${sub}</small></p>`;
+  }
+  function spareHero(sp, o) {
+    const neg = sp.pence < 0, P = (n) => `${n < 0 ? '-' : ''}${esc(formatPence(Math.abs(n)))}`;
+    return `<div class="card mn-sum mn-hero mn-hero--spare mn-hero--${neg ? 'neg' : 'pos'}">
+        <small>${neg ? 'Short after budget' : 'Spare after budget'}</small>
+        <strong class="mn-hero__big">${P(sp.pence)}</strong>
+        <p class="mn-hero__day">Left ${P(o.left)} − budget still to spend ${P(sp.toCome)}</p>
+        ${planLine(sp.pence - sp.planned, sp.planned, `Plan: pay ${P(o.incomeTotal)} − budget ${P(sp.budget)}`)}
+        ${!sp.logged && sp.toCome > 0 ? `<div class="mn-hero__warn"><p>No spending logged this month, so all ${P(sp.toCome)} of your budget still counts as to spend. Log your shops to make this accurate.</p><button type="button" class="btn btn--sm" data-action="mn-spend-new">${icon('plus')} Add spending</button></div>` : ''}
+      </div>`;
+  }
   function safeHero(st, premium, next) {
     const neg = st.safe < 0, payLabel = next ? `${esc(next.title)} on ${esc(niceDate(next.date))}` : '';
     const what = premium ? 'Pay since your last payday, minus bills up to payday and the spending you logged.' : 'Pay since your last payday, minus bills up to payday.';
@@ -163,7 +181,7 @@ export function initMoney(DM) {
     const o = monthOverview(items, bills, amounts, month, premium, pay());
     /* 0.55.0: Spare after budget = Left minus what each budget can still spend (only once a budget is set). */
     const bs = premium ? budgetSummary(items, bills, amounts, month, pay()) : null;
-    const spare = bs && bs.totalLimit ? { pence: o.left - bs.toCome, toCome: bs.toCome } : null;
+    const spare = bs && bs.totalLimit ? { pence: o.left - bs.toCome, toCome: bs.toCome, budget: bs.totalLimit, planned: o.incomeTotal - bs.totalLimit, logged: o.spending > 0 } : null;
     const pd = payDay(), sug = suggestedPayDay(items);
     const nudge = pd === 1 && sug > 1 && getPref('payDayNudge') !== false
       ? `<div class="card mn-nudge"><p>Paid on the ${esc(ordinal(sug))}? Run each money month from payday to payday, so the bills you pay from one wage count together.</p>
@@ -177,7 +195,7 @@ export function initMoney(DM) {
     const st = isNow ? safeToSpend(items, Store.state.reminders, amounts, today, pay(), premium) : null;
     const hero = st && st.hasPay ? safeHero(st, premium, next) : '';
     return `${monthNav()}${setup || nudge}
-      ${hero || `<div class="card mn-sum mn-hero mn-hero--${o.left < 0 ? 'neg' : 'pos'}"><small>${o.left < 0 ? (pd === 1 ? 'Short by the end of the month' : 'Short by payday') : premium ? (pd === 1 ? 'Left at the end of the month' : 'Left by payday') : 'Left after bills'}</small>
+      ${spare ? spareHero(spare, o) : hero || `<div class="card mn-sum mn-hero mn-hero--${o.left < 0 ? 'neg' : 'pos'}"><small>${o.left < 0 ? (pd === 1 ? 'Short by the end of the month' : 'Short by payday') : premium ? (pd === 1 ? 'Left at the end of the month' : 'Left by payday') : 'Left after bills'}</small>
         <strong class="mn-hero__big">${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong>
         <p class="fine">${nothing ? 'Add your pay and your bills to see what is left each month.' : next ? `Next pay: ${esc(next.title)} on ${esc(niceDate(next.date))}.` : (pd === 1 ? 'No more pay expected this month.' : 'No more pay expected before the next money month.')}</p></div>`}
       ${timelineHtml(items, amounts, today, st)}
@@ -186,9 +204,7 @@ export function initMoney(DM) {
         ${line('Bills', `-${formatPence(o.bills)}`, 'mn-out', `${o.billCount} ${o.billCount === 1 ? 'bill' : 'bills'}${o.billsMissing ? `, ${o.billsMissing} without an amount` : ''}`)}
         ${premium ? line('Spending', `-${formatPence(o.spending)}`, 'mn-out', 'What you logged in Budget') : ''}
         <li class="mn-ov__row mn-ov__total"><span>Left<small>${premium ? 'Before the rest of your budget' : 'After bills'}</small></span><strong>${o.left < 0 && premium || o.leftAfterBills < 0 && !premium ? '-' : ''}${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong></li>
-        ${spare ? `<li class="mn-ov__row mn-ov__spare mn-ov__spare--${spare.pence < 0 ? 'neg' : 'pos'}"><span>${spare.pence < 0 ? 'Short after budget' : 'Spare after budget'}<small>${esc(formatPence(spare.toCome))} of your budget is still to spend</small></span><strong>${spare.pence < 0 ? '-' : ''}${esc(formatPence(Math.abs(spare.pence)))}</strong></li>` : ''}
       </ul></div>
-      ${spare ? `<p class="fine mn-note">Spare is what’s left once you’ve used every budget this month. Spend less than a budget and it goes up.</p>` : ''}
       ${premium ? '' : `<div class="card mn-lock mn-lock--slim"><p>Log your day-to-day spending too and Hivora subtracts it, so you see what is really left.</p><button type="button" class="btn btn--gold" data-action="open-premium" data-feature="budgeting">${icon('sparkles')} See Premium</button></div>`}
       <div class="mn-actions mn-actions--two"><button type="button" class="btn btn--primary" data-action="mn-add" data-dir="out">${icon('plus')} Add a bill</button><button type="button" class="btn" data-action="mn-add" data-dir="in">${icon('plus')} Add pay</button></div>
       ${o.billsMissing ? `<p class="fine mn-note">Bills without an amount are left out, so the total is a little low. Add amounts on the Bills tab.</p>` : ''}

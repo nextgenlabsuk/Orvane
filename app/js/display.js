@@ -437,18 +437,31 @@ function moneyReset() { clearTimeout(money.timer); Object.assign(money, { pin: '
 const moneyFmt = (p) => `£${(Math.abs(Number(p) || 0) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 const shortD = (s) => { const [y, m, d] = String(s || '').split('-').map(Number); return y ? new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; };
 function agoLabel(iso) { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); if (!(m >= 0)) return ''; if (m < 2) return 'Updated just now'; if (m < 60) return `Updated ${m} min ago`; if (m < 48 * 60) return `Updated ${Math.round(m / 60)} h ago`; return `Updated ${Math.round(m / 1440)} days ago`; }
+/* 0.59.0: how Spare compares with the plan (pay minus the whole budget) */
+function planLine(diff, planned) {
+  const sgn = (n) => `${n < 0 ? '-' : ''}${moneyFmt(n)}`;
+  if (diff < 0) return `<p class="kd-mn__plan is-below"><b>${moneyFmt(diff)} below</b> your plan of ${sgn(planned)}</p>`;
+  if (diff > 0) return `<p class="kd-mn__plan is-above"><b>${moneyFmt(diff)} above</b> your plan of ${sgn(planned)}</p>`;
+  return `<p class="kd-mn__plan">Right on your plan of ${sgn(planned)}</p>`;
+}
 function moneySheetHtml() {
   if (money.state === 'show') {
     const f = money.figures || {};
     if (!('in' in f)) return `<h2 id="kdSheetH">${icon('lock')} Money</h2><p class="kd-sub">No figures yet. Open Hivora on your phone and they’ll appear here.</p><div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>Lock</button></div>`;
     const row = (label, val, cls = '', sub = '') => `<li class="kd-mn__row ${cls}"><span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><strong>${val}</strong></li>`;
+    const sgn = (n) => `${n < 0 ? '-' : ''}${moneyFmt(n)}`, hasSpare = 'spare' in f;
+    // 0.59.0: Spare after budget is the big number; the plan and a nudge to log spending under it; the rest is the breakdown
+    const head = hasSpare ? `<div class="kd-mn__hero ${f.spare < 0 ? 'is-neg' : 'is-pos'}"><small>${f.spare < 0 ? 'Short after budget' : 'Spare after budget'}</small><strong>${sgn(f.spare)}</strong>
+        ${'budget' in f ? planLine(f.spare - (f.in - f.budget), f.in - f.budget) : ''}
+        ${!f.spending && f.toCome > 0 ? `<p class="kd-mn__warn">No spending logged this month, so all ${moneyFmt(f.toCome)} of the budget still counts as to spend. Log shops in Hivora to make this accurate.</p>` : ''}</div>` : '';
     return `<h2 id="kdSheetH">${icon('lock')} Money${f.from ? ` <small class="kd-mn__when">${esc(shortD(f.from))} – ${esc(shortD(f.to))}</small>` : ''}</h2>
-      <ul class="kd-mn">
+      ${head}
+      <ul class="kd-mn${hasSpare ? ' kd-mn--small' : ''}">
         ${row('Money in', `+${moneyFmt(f.in)}`, 'is-in')}
         ${row('Bills', `-${moneyFmt(f.bills)}`)}
         ${row('Spending', `-${moneyFmt(f.spending)}`)}
-        ${row('Left', `${f.left < 0 ? '-' : ''}${moneyFmt(f.left)}`, 'is-total', 'Before the rest of the budget')}
-        ${'spare' in f ? row(f.spare < 0 ? 'Short after budget' : 'Spare after budget', `${f.spare < 0 ? '-' : ''}${moneyFmt(f.spare)}`, `is-total ${f.spare < 0 ? 'is-neg' : 'is-pos'}`, `${moneyFmt(f.toCome)} of the budget still to spend`) : ''}
+        ${hasSpare ? row('Budget still to spend', `-${moneyFmt(f.toCome)}`) : ''}
+        ${row(hasSpare ? 'Left before the rest of the budget' : 'Left', sgn(f.left), hasSpare ? '' : 'is-total')}
       </ul>
       <p class="kd-sheet__msg" role="status">${esc(agoLabel(money.updatedAt))}. Locks itself in a minute.</p>
       <div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>${icon('lock')}Lock now</button></div>`;

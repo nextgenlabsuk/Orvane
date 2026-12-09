@@ -390,3 +390,18 @@ html[data-kd-size="l"] .kd-meals--live .kd-meal.is-past:not(.is-focus) { display
 .kd-mn__row.is-in strong, .kd-mn__row.is-pos strong { color: #4fd6a0; }
 .kd-mn__row.is-neg strong { color: #ff6b86; }
 .kd-mn__when { font-size: 1.3rem; font-weight: 600; opacity: 0.7; margin-left: 0.6rem; }
+
+/* 0.59.0: Spare is the big number */
+.kd-mn__hero { text-align: center; padding: 0.4rem 0 0.8rem; }
+.kd-mn__hero small { display: block; font-size: 1.3rem; font-weight: 700; opacity: 0.75; }
+.kd-mn__hero strong { display: block; font-size: 4.2rem; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.kd-mn__hero.is-pos strong { color: #4fd6a0; }
+.kd-mn__hero.is-neg strong { color: #ff6b86; }
+.kd-mn__hero p { margin: 0.4rem 0 0; font-size: 1.35rem; opacity: 0.85; }
+.kd-mn__warn { margin-top: 0.8rem !important; padding: 0.8rem 1rem; border-radius: 1rem; background: rgba(255, 181, 77, 0.14); border: 1px solid rgba(255, 181, 77, 0.4); font-size: 1.2rem !important; text-align: left; }
+.kd-mn--small .kd-mn__row { font-size: 1.35rem; padding: 0.7rem 0; }
+.kd-mn--small .kd-mn__row strong { font-size: 1.5rem; }
+.kd-mn__plan.is-below b { color: #ffb54d; }
+.kd-mn__plan.is-above b { color: #4fd6a0; }
+:root[data-kd="day"] .kd-mn__plan.is-below b { color: #c26a00; }
+:root[data-kd="day"] .kd-mn__plan.is-above b { color: #14805a; }

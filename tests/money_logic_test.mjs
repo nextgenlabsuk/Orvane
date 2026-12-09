@@ -351,6 +351,6 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   ok('display figures: spare = left - what budgets can still spend', f.toCome === 34000 + (130000 - 123514) && f.spare === f.left - f.toCome, JSON.stringify(f));
   const free = M.displayFigures(items, rem, M.amountMap(items), '2026-12-09', 1, false);
   ok('free plan: left after bills, no spare', free.left === 278760 - 123514 && !('spare' in free) && free.spending === 0, JSON.stringify(free));
-  ok('only numbers and two dates', Object.keys(f).sort().join() === 'bills,from,in,left,spare,spending,to,toCome');
+  ok('only numbers and two dates', Object.keys(f).sort().join() === 'bills,budget,from,in,left,spare,spending,to,toCome' && f.budget === 170000);
 }
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

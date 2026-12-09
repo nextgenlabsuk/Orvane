@@ -56,6 +56,12 @@ begin
   assert (public.money_display_off() ->> 'ok')::boolean, 'off';
   perform set_config('role', 'anon', true); perform set_config('request.jwt.claim.sub', '', true);
   assert public.display_money(T) ->> 'error' = 'off', 'button gone after turning off';
+  -- 032: the budget total is kept too
+  perform set_config('role', 'authenticated', true); perform set_config('request.jwt.claim.sub', A::text, true);
+  perform public.money_display_set_pin('4821');
+  perform public.money_display_put('{"in":100,"budget":193000}'::jsonb);
+  perform set_config('request.jwt.claim.sub', A::text, true);
+  assert (public.money_display_get('4821') -> 'figures' ->> 'budget')::int = 193000, '032 keeps budget';
   raise notice 'display_money_test: all passed';
 end
 $t$;
