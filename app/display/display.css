@@ -7,8 +7,9 @@
 @font-face { font-family: "Hivora Display"; src: url("../assets/fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
 
 :root {
-  --kd-scale: 1;   /* text size chosen on the display (footer › Theme): 0.84 smaller, 1 normal, 1.15 bigger */
-  font-size: clamp(9px, calc(min(1.04vw, 1.72vh) * var(--kd-scale)), 46px);
+  --kd-scale: 1;   /* text size chosen on the display (footer › Theme): 0.72 compact, 0.84 smaller, 1 normal, 1.15 bigger */
+  --kd-fit: 1;     /* set by display.js: shrinks everything a little when this screen can't fit it all (0.6–1) */
+  font-size: clamp(8px, calc(min(1.04vw, 1.72vh) * var(--kd-scale) * var(--kd-fit)), 46px);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --display: "Hivora Display", var(--font);
   --gap: 1.5rem;
@@ -211,6 +212,10 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
 
 .kd-night { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: #000; color: #8d93a1; cursor: pointer; text-align: center; padding: 2rem; }
 .kd-night[hidden] { display: none; }
+.kd-night > * { transform: translate(var(--kd-nx, 0), var(--kd-ny, 0)); }
+.kd-night__hint { transform: none !important; }
+.kd-night.is-asleep { color: #6b7080; }
+.kd-night.is-asleep .kd-night__clock span { color: #737988; }
 .kd-night__clock { display: flex; align-items: baseline; gap: 1rem; font-family: var(--display); font-variant-numeric: tabular-nums; }
 .kd-night__clock span { font-size: 16rem; line-height: 0.9; font-weight: 500; letter-spacing: -0.04em; color: #8f95a2; }
 .kd-night__clock small { font-size: 4rem; }
@@ -336,6 +341,7 @@ html[data-kd="sage"] {
 .kd-meals--live .kd-meal:not(.is-focus) .kd-meal__when { flex: none; }
 .kd-meals--live .kd-meal:not(.is-focus) .kd-meal__dish { font-size: 1.35rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+html[data-kd-size="xs"] { --kd-scale: 0.72; }
 html[data-kd-size="s"] { --kd-scale: 0.84; }
 html[data-kd-size="l"] { --kd-scale: 1.15; }
 /* 0.45.0: "Tomorrow" is a proper tile, readable from across the kitchen */
@@ -353,3 +359,11 @@ html[data-kd-size="l"] { --kd-scale: 1.15; }
 .kd-meals--live .kd-meal.is-focus { flex: none; min-height: 0; }
 .kd-scroll--up { margin: 0; padding: 0; }
 html[data-kd-size="l"] .kd-meals--live .kd-meal.is-past:not(.is-focus) { display: none; }
+
+/* 0.49.0 Fit to the screen: short, wide screens (laptops, windows with a title bar) get a smaller clock and tighter spacing.
+   display.js then shrinks everything (--kd-fit) until nothing is cut off. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 860px) {
+  .kd { gap: 1.2rem; padding-top: max(1.5rem, env(safe-area-inset-top)); padding-bottom: max(1.1rem, env(safe-area-inset-bottom)); }
+  .kd-clock__hm { font-size: 6.2rem; }
+  .kd-clock__ampm { font-size: 2.1rem; }
+}
