@@ -10,6 +10,7 @@ import { detectLocalData, migrate, skipKey } from './migration.js';
 import * as push from './push.js';
 import { CONFIG } from './config.js';
 import { suggestEmail } from './emailcheck.js';
+import { authErrorMessage } from './auth-errors.js';
 
 const MIN_PASSWORD = 8;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -143,16 +144,7 @@ export function initAuth(DM) {
     }
   }
 
-  function friendlyError(err) {
-    const msg = String((err && err.message) || err || '');
-    if (/invalid login|invalid credentials/i.test(msg)) return 'That email and password don’t match. Check them and try again.';
-    if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the link we sent.';
-    if (/already registered|already been registered/i.test(msg)) return 'An account with that email already exists. Try signing in instead.';
-    if (/rate limit|too many/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.';
-    if (/password/i.test(msg) && /(weak|short|least|characters|each|contain)/i.test(msg)) return `Your password needs at least ${MIN_PASSWORD} characters, with both letters and numbers.`;
-    if (/failed to fetch|network|load failed/i.test(msg) || !navigator.onLine) return 'Couldn’t reach Hivora. Check your connection and try again.';
-    return 'Something went wrong. Please try again.';
-  }
+  function friendlyError(err) { return authErrorMessage(err, MIN_PASSWORD, navigator.onLine); }
 
   /* ----------------------------- session lifecycle ----------------------------- */
   async function onSignedIn(user) {
