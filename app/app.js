@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.52.0',
+    version: '0.53.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -497,6 +497,7 @@
           if (h.kind === 'amount' || h.kind === 'budget' || h.kind === 'spend') {
             if (!Number.isInteger(h.pence) || h.pence < 0 || h.pence > 99999999) return; rec.pence = h.pence; rec.text = '';
             if (h.kind === 'amount' && h.dd === true) rec.dd = true;                       // 0.48.0: paid by direct debit
+            if (h.kind === 'amount' && h.bc !== 'bills' && ['food', 'transport', 'home', 'kids', 'fun', 'health', 'other'].includes(h.bc)) rec.bc = h.bc;   // 0.53.0: budget category
             if (h.kind === 'budget' && !['food', 'bills', 'transport', 'home', 'kids', 'fun', 'health', 'other'].includes(rec.title)) return;
             if (h.kind === 'spend') { if (!isValidDate(h.date) || h.pence < 1) return; rec.date = h.date; rec.cat = ['food', 'bills', 'transport', 'home', 'kids', 'fun', 'health', 'other'].includes(h.cat) ? h.cat : 'other'; }
           }
@@ -1095,9 +1096,16 @@
   }
   function syncLocationField() {
     const f = $('#locationField'); if (!f) return;
-    f.hidden = getRadio($('#reminderForm'), 'kind') !== 'event';
+    const kind = getRadio($('#reminderForm'), 'kind');
+    f.hidden = kind !== 'event';
     const d = $('#apptDetailsField'); if (d) d.hidden = f.hidden;
+    // 0.53.0: a bill picks a budget category (Food & drink, Transport…) instead of Personal / Family / Work.
+    const bill = kind === 'bill', col = $('#reminderCategoryCol'), bf = $('#reminderBudgetField');
+    if (col) col.hidden = bill;
+    if (bf) bf.hidden = !bill || !billBudget;
   }
+  /** Set by js/money.js: get(billId) -> { cat, hasAmount }, set(billId, cat). */
+  let billBudget = null;
 
   const kindLabel = (k) => (k === 'event' ? 'Appointment' : k === 'bill' ? 'Bill' : 'Reminder');
   const kindIcon = (k) => (k === 'event' ? 'calendar' : k === 'bill' ? 'receipt' : 'bell');
@@ -1718,6 +1726,11 @@
     $('#reminderLocation').value = r ? (r.location || '') : '';
     $('#reminderOrg').value = r ? (r.organisation || '') : ''; $('#reminderBuilding').value = r ? (r.building || '') : '';
     $('#reminderPhone').value = r ? (r.phone || '') : ''; $('#reminderParking').value = r ? (r.parking || '') : '';
+    if (billBudget) {
+      const bb = billBudget.get(r && r.kind === 'bill' ? r.id : ''), withAmt = !r || r.kind !== 'bill' || bb.hasAmount;
+      $('#reminderBudgetCat').value = bb.cat; $('#reminderBudgetCat').disabled = !withAmt;
+      $('#reminderBudgetHint').textContent = withAmt ? 'When you mark it paid, it counts towards this budget.' : 'Add an amount to this bill first (tap + Amount on the Bills tab), then pick its budget.';
+    }
     syncLocationField();
     $('#reminderCategory').value = r ? r.category : 'personal';
     $('#reminderRepeat').value = r ? r.repeat : '';
@@ -1746,7 +1759,7 @@
     const sh = circleBits(prior);
     const kindRaw = sh.foreign ? prior.kind : getRadio(form, 'kind');
     const kind = REMINDER_KINDS.includes(kindRaw) ? kindRaw : 'reminder';
-    const category = CATEGORY_KEYS.includes($('#reminderCategory').value) ? $('#reminderCategory').value : 'personal';
+    const category = kind === 'bill' ? 'bills' : CATEGORY_KEYS.includes($('#reminderCategory').value) ? $('#reminderCategory').value : 'personal';
     const repeat = REPEATS.includes($('#reminderRepeat').value) ? $('#reminderRepeat').value : '';
     const important = $('#reminderImportant').checked;
     const location = kind === 'event' ? locationRaw : '';
@@ -1754,8 +1767,10 @@
     const organisation = ev ? cleanText($('#reminderOrg').value, 80) : '', building = ev ? cleanText($('#reminderBuilding').value, 80) : '';
     const phone = ev ? cleanText($('#reminderPhone').value, 30) : '', parking = ev ? cleanText($('#reminderParking').value, 300) : '';
     const shareNow = sh.can && !sh.foreign && $('#reminderShare').checked;
+    let savedId = form.dataset.id;
     if (form.dataset.id) Store.update('reminders', form.dataset.id, { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false, ...(sh.foreign || !sh.can ? {} : { circleId: shareNow ? sh.c.id : '' }) });
-    else Store.add('reminders', { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false, ...(shareNow ? { circleId: sh.c.id } : {}) });
+    else { const made = Store.add('reminders', { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false, ...(shareNow ? { circleId: sh.c.id } : {}) }); savedId = made && made.id; }
+    if (kind === 'bill' && billBudget && savedId) billBudget.set(savedId, $('#reminderBudgetCat').value);
     Modal.close('m-reminder');
   }
 
@@ -2263,6 +2278,7 @@
       setPremiumRenderer(fn) { premiumRenderer = fn; },
       setMoreRenderer(fn) { moreRenderer = fn; },
       setShoppingUI(o) { shopUI = o; },
+      setBillBudget(o) { billBudget = o; },
       shopPanelHome, shopOnPage,
       moreInfo,
       registerRoute(name, cfg) { extraRoutes[name] = cfg; if (ui.route === name) renderAll(); },

@@ -27,9 +27,11 @@ export const penceToInput = (p) => (Number.isFinite(p) ? `${Math.floor(p / 100)}
 /** household items -> Map(billId -> { recId, pence }) */
 export function amountMap(items) {
   const m = new Map();
-  for (const i of items || []) if (i && i.kind === 'amount' && i.title && Number.isInteger(i.pence)) m.set(i.title, { recId: i.id, pence: i.pence, dd: !!i.dd });
+  for (const i of items || []) if (i && i.kind === 'amount' && i.title && Number.isInteger(i.pence)) m.set(i.title, { recId: i.id, pence: i.pence, dd: !!i.dd, bc: cleanBillCat(i.bc) });
   return m;
 }
+/** 0.53.0: the budget category a bill counts under once paid. Anything unknown (or blank) means Bills. */
+export const cleanBillCat = (c) => (['food', 'bills', 'transport', 'home', 'kids', 'fun', 'health', 'other'].includes(c) ? c : 'bills');
 
 /** A repeating bill's next payment is a new reminder, so it has no amount of its own. Until you give it one, it copies the amount from the latest earlier payment of the same bill (same name, same repeat). */
 export function inheritAmounts(reminders, amounts) {
@@ -40,9 +42,9 @@ export function inheritAmounts(reminders, amounts) {
     let best = null;
     for (const o of bills) {
       if (o.id === b.id || o.title !== b.title || o.repeat !== b.repeat || o.date >= b.date) continue;
-      const a = out.get(o.id); if (a && (!best || o.date > best.date)) best = { date: o.date, pence: a.pence, dd: !!a.dd };
+      const a = out.get(o.id); if (a && (!best || o.date > best.date)) best = { date: o.date, pence: a.pence, dd: !!a.dd, bc: cleanBillCat(a.bc) };
     }
-    if (best) out.set(b.id, { recId: null, pence: best.pence, dd: best.dd, inherited: true });
+    if (best) out.set(b.id, { recId: null, pence: best.pence, dd: best.dd, bc: best.bc, inherited: true });
   }
   return out;
 }
@@ -157,12 +159,13 @@ export const spendInMonth = (items, ym) => (items || []).filter((i) => i && i.ki
   .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 export const spendInRange = (items, from, to) => (items || []).filter((i) => i && i.kind === 'spend' && i.date && i.date >= from && i.date <= to)
   .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-/** For one month: each category's limit, what was spent (logged spending + bills ticked as paid that have an amount) and how it is going. */
+/** For one month: each category's limit, what was spent (logged spending + bills ticked as paid that have an amount,
+ *  each under its own budget category, Bills unless one was picked) and how it is going. */
 export function budgetSummary(items, reminders, amounts, ym, payDay = 1) {
   const limits = budgetMap(items), spent = {}, p = periodFor(ym, payDay);
   for (const [k] of BUDGET_CATS) spent[k] = 0;
   for (const e of spendInRange(items, p.from, p.to)) spent[e.cat in spent ? e.cat : 'other'] += e.pence;
-  for (const b of reminders || []) if (b && b.kind === 'bill' && b.done && b.date && b.date >= p.from && b.date <= p.to) { const a = amounts && amounts.get(b.id); if (a) spent.bills += a.pence; }
+  for (const b of reminders || []) if (b && b.kind === 'bill' && b.done && b.date && b.date >= p.from && b.date <= p.to) { const a = amounts && amounts.get(b.id); if (a) spent[cleanBillCat(a.bc)] += a.pence; }
   const rows = BUDGET_CATS.map(([cat, label]) => {
     const limit = limits.get(cat) ? limits.get(cat).pence : 0, sp = spent[cat];
     const pct = limit ? Math.min(100, Math.round((sp / limit) * 100)) : 0;

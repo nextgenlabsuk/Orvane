@@ -281,4 +281,25 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   const stE = M.safeToSpend(inc, rem, am, '2026-12-09', E);
   ok('Safe with an end day: window ends on the 12th', stE.to === '2026-12-12' && stE.days === 4, JSON.stringify(stE));
 }
+{ // 0.53.0: each bill counts under its own budget category once paid
+  const M = await import('../app/js/money-logic.js');
+  const items = [
+    { kind: 'amount', id: 'a1', title: 'car', pence: 5101, bc: 'transport' },
+    { kind: 'amount', id: 'a2', title: 'wifi', pence: 8120 },
+    { kind: 'amount', id: 'a3', title: 'tv', pence: 699, bc: 'nonsense' },
+    { kind: 'budget', id: 'b1', title: 'transport', pence: 24500 },
+  ];
+  const rem = [
+    { id: 'car', kind: 'bill', title: 'Go Skippy', date: '2026-12-06', repeat: 'monthly', done: true },
+    { id: 'car2', kind: 'bill', title: 'Go Skippy', date: '2027-01-06', repeat: 'monthly', done: true },
+    { id: 'wifi', kind: 'bill', title: 'Wifi', date: '2026-12-25', done: true },
+    { id: 'tv', kind: 'bill', title: 'Disney', date: '2026-12-01', done: true },
+  ];
+  const am = M.inheritAmounts(rem, M.amountMap(items));
+  const dec = M.budgetSummary(items, rem, am, '2026-12'), row = (b, c) => b.rows.find((r) => r.cat === c);
+  ok('bill with Transport counts under Transport', row(dec, 'transport').spent === 5101 && row(dec, 'transport').left === 24500 - 5101);
+  ok('bill without a category counts under Bills', row(dec, 'bills').spent === 8120 + 699, JSON.stringify(row(dec, 'bills')));
+  ok('next repeat copies the category', am.get('car2').bc === 'transport' && row(M.budgetSummary(items, rem, am, '2027-01'), 'transport').spent === 5101);
+  ok('cleanBillCat falls back to bills', M.cleanBillCat('x') === 'bills' && M.cleanBillCat('fun') === 'fun');
+}
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
