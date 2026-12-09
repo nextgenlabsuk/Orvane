@@ -210,4 +210,39 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   ok('dd: a partner’s bill is skipped', M.directDebitsDue([{ ...rem[1], ownerId: 'p' }], am, '2026-12-09', (b) => b.ownerId === 'p').length === 0);
   ok('dd: due today counts', JSON.stringify(M.directDebitsDue(rem, am, '2026-12-01')) === '["b2"]');
 }
+
+{ // 0.50.0: bills added with their NEXT due date still count the payment made earlier in the same money month (Luke, 9 Dec)
+  const M = await import('../app/js/money-logic.js');
+  const added = '2026-12-08T10:00:00.000Z';
+  const rem = [
+    { id: 'rent', kind: 'bill', title: 'Rent', date: '2026-12-14', repeat: 'monthly', done: false, createdAt: added },
+    { id: 'edf', kind: 'bill', title: 'EDF energy', date: '2026-12-16', repeat: 'monthly', done: false, createdAt: added },
+    { id: 'cab', kind: 'bill', title: 'Cabot financial', date: '2026-11-23', repeat: 'monthly', done: false, createdAt: added },
+    { id: 'gym', kind: 'bill', title: 'Gym', date: '2026-12-10', repeat: 'weekly', done: false, createdAt: added },
+    { id: 'tv', kind: 'bill', title: 'TV licence', date: '2027-03-01', repeat: 'yearly', done: false, createdAt: added },
+    { id: 'new', kind: 'bill', title: 'New loan', date: '2027-02-14', repeat: 'monthly', done: false, createdAt: added },
+    { id: 'one', kind: 'bill', title: 'Parking fine', date: '2026-12-20', repeat: '', done: false, createdAt: added },
+    { id: 'old', kind: 'bill', title: 'No date added', date: '2026-12-15', repeat: 'monthly', done: false },
+  ];
+  const amounts = M.amountMap(rem.map((b, i) => ({ kind: 'amount', id: 'a' + i, title: b.id, pence: { rent: 48800, edf: 20271, cab: 4967, gym: 1000, tv: 16950, new: 5000, one: 3000, old: 700 }[b.id] })));
+  const nov = M.billsInRange(rem, '2026-11-14', '2026-12-13');
+  const bf = nov.filter((x) => x.backfill).map((x) => `${x.bill.id}@${x.date}`).sort();
+  ok('backfill: rent 14 Nov, EDF 16 Nov and the gym on 3 Dec (one before it was added)', eq(bf, ['edf@2026-11-16', 'gym@2026-12-03', 'rent@2026-11-14']), JSON.stringify(bf));
+  ok('backfill: not for a bill dated before it was added (Cabot), a future-start bill, a one-off, or a record with no "added" date',
+    !bf.some((x) => /^(cab|new|one|old)@/.test(x)));
+  ok('backfill: only one payment back (nothing in October)', M.billsInRange(rem, '2026-10-14', '2026-11-13').filter((x) => x.backfill).length === 0);
+  ok('backfill: yearly bill counts last March', M.billsInRange(rem, '2026-03-01', '2026-03-31').some((x) => x.backfill && x.bill.id === 'tv'));
+  ok('backfill: nothing doubled once real records exist', M.billsInRange([...rem, { id: 'r0', kind: 'bill', title: 'Rent', date: '2026-11-14', repeat: 'monthly', done: true, createdAt: added }], '2026-11-14', '2026-12-13').filter((x) => x.bill.title === 'Rent').length === 1);
+
+  const income = [{ kind: 'income', id: 'pay', title: 'Wage', pence: 200000, date: '2026-11-14', freq: 'monthly' }];
+  const o = M.monthOverview(income, rem, amounts, '2026-11', false, 14);
+  ok('overview: the month takes off rent, EDF and gym too', o.bills === 48800 + 20271 + 4967 + 1000 + 1000 && o.left === 200000 - o.bills, JSON.stringify(o));
+  const sum = M.monthSummary(rem, amounts, '2026-12-09', 14);
+  ok('Bills tab: backfilled payments show under Paid so far, not Still to pay', sum.paid === 48800 + 20271 + 1000 && sum.toPay === 4967 + 1000, JSON.stringify(sum));
+  const st = M.safeToSpend(income, rem, amounts, '2026-12-09', 14, false);
+  ok('safe to spend: pay in minus every bill in the month', st.safe === 200000 - (48800 + 20271 + 4967 + 1000 + 1000) && st.ahead === 1000, JSON.stringify(st));
+  const tl = M.moneyTimeline(income, rem, amounts, '2026-11', 14, '2026-12-09');
+  const rentRow = tl.rows.find((r) => r.id === 'rent');
+  ok('timeline: rent on 14 Nov, shown as paid', rentRow && rentRow.date === '2026-11-14' && rentRow.paid === true && tl.end === o.left, JSON.stringify(rentRow));
+}
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
