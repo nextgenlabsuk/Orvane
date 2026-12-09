@@ -13,6 +13,7 @@ import { fromRow, toRow } from './mapping.js';
 import { completeChore, reopenChore } from './household-logic.js';
 import { condition, forecastUrl } from './weather.js';
 import { ymd, selectChores, findBin, selectUpcoming, selectShopping, selectMeals } from './display-logic.js';
+import { children as helperKids, weekStatus, jobsToday } from './helpers-logic.js';
 
 const live = (q) => q.is('deleted_at', null);
 
@@ -58,7 +59,7 @@ function shape(rows, now) {
     upcoming: selectUpcoming(reminders, now, 3),
     shopping: selectShopping(shopping),
     meals: mealBits.meals, tomorrow: mealBits.tomorrow,
-    helpers: null,                               // Little Helpers isn't built yet: placeholder
+    helpers: rows.helpers === undefined ? null : rows.helpers,   // 0.60.0: { kids, pin } (null = database without it yet → placeholder)
     home: p && typeof p.lat === 'number' ? { lat: p.lat, lon: p.lon, name: p.name || '' } : null,
     device: rows.device || null,
   };
@@ -71,7 +72,7 @@ export async function loadAll(conn, now = new Date()) {
     const r = await rpc('display_data', { p_token: conn.token });
     if (r && !r.ok && r.error === 'not_premium') { const e = new Error('not_premium'); e.device = r.device || null; throw e; }
     if (!r || !r.ok) throw new Error(r && r.error === 'not_paired' ? 'not_paired' : 'offline');
-    return shape(r, now);
+    return shape({ ...r, helpers: await helpersToken(conn) }, now);
   }
   const { client, user } = conn;
   // Kitchen Display is Premium (a Premium partner covers both). Older databases without the check just carry on.
@@ -91,7 +92,50 @@ export async function loadAll(conn, now = new Date()) {
   for (const r of [hh, appts, rems, shop]) if (r.error) throw r.error;
   const p = prefs && !prefs.error ? prefs.data : null;
   return shape({ chores: hh.data, appointments: appts.data, reminders: rems.data, shopping: shop.data, meals: ml && !ml.error ? ml.data : undefined,
+    helpers: await helpersAccount(conn, now),
     home: p ? { name: p.home_name, lat: p.home_lat, lon: p.home_lon } : null }, now);
+}
+
+/* ---------- 0.60.0: Little Helpers ----------
+   Each child: { id, name, emoji, colour, goal, prize, jobs, stars (this week), today, jobsDone: [names] }.
+   Returns null when the database doesn't have it yet (the tile then says "coming soon"), never a failed refresh. */
+const kidShape = (k) => ({ id: k.id, name: k.name || '', emoji: k.emoji || '', colour: k.colour || '', goal: Math.max(1, Math.min(100, Number(k.goal) || 10)), prize: k.prize || '',
+  jobs: Array.isArray(k.jobs) ? k.jobs.slice(0, 12) : [], stars: Number(k.stars) || 0, today: Number(k.today) || 0, jobsDone: Array.isArray(k.jobs_done || k.jobsDone) ? (k.jobs_done || k.jobsDone) : [] });
+async function helpersToken(conn) {
+  try {
+    const r = await rpc('display_helpers', { p_token: conn.token });
+    return r && r.ok ? { kids: (r.kids || []).map(kidShape), pin: !!r.pin } : null;
+  } catch (_) { return null; }
+}
+async function helpersAccount(conn, now) {
+  try {
+    const { client } = conn; const today = ymd(now);
+    const from = new Date(now); from.setDate(from.getDate() - 7);
+    const [rows, pin] = await Promise.all([
+      live(client.from('helpers').select('*').or(`kind.eq.child,day.gte.${ymd(from)}`)),
+      client.rpc('helpers_pin_status'),
+    ]);
+    if (rows.error) return null;
+    const list = rows.data.map((row) => fromRow('helpers', row)).filter((x) => x && !x.invalid);
+    const kids = helperKids(list).map((k) => {
+      const w = weekStatus(list, k, today); const jobs = jobsToday(list, k, today);
+      return kidShape({ ...k, stars: w.count, today: list.filter((s) => s.kind === 'star' && s.childId === k.id && s.date === today).length, jobsDone: jobs.filter((j) => j.star).map((j) => j.name) });
+    });
+    return { kids, pin: !!(pin && !pin.error && pin.data && pin.data.pin) };
+  } catch (_) { return null; }
+}
+
+/** Give a star with the parent PIN (or untick a job ticked today) → { ok, removed } or { ok:false, error, left?, wait? }. */
+export async function giveStar(conn, pin, childId, name, source = '') {
+  let r;
+  if (conn.kind === 'token') r = await rpc('display_give_star', { p_token: conn.token, p_pin: pin, p_child: childId, p_name: name, p_source: source });
+  else {
+    const { data, error } = await conn.client.rpc('helpers_give_star_pin', { p_pin: pin, p_child: childId, p_name: name, p_source: source });
+    if (error) throw new Error(/could not find|PGRST202|404/i.test(`${error.code} ${error.message}`) ? 'unavailable' : 'offline');
+    r = data;
+  }
+  if (!r) throw new Error('offline');
+  return r.ok ? { ok: true, removed: !!r.removed } : { ok: false, error: r.error || 'offline', left: r.left, wait: r.wait };
 }
 
 /** Tick (or untick) a chore, exactly as the app does. Returns the updated chore. `prev` undoes a tick made on this screen. */

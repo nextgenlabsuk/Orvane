@@ -1,7 +1,7 @@
 /* ==========================================================================
    Hivora — Kitchen Display: made-up sample data (Stage 2 only).
    Stage 3 replaces this with the household's real chores, shopping and reminders.
-   Little Helpers stays null until it exists, so the display shows its placeholder.
+   0.60.0: sample Little Helpers star charts (the demo PIN is 1234).
    ========================================================================== */
 export function fakeData(now = new Date()) {
   const evening = now.getHours() >= 16;
@@ -11,7 +11,10 @@ export function fakeData(now = new Date()) {
     bin: { day: 'tomorrow', label: 'Recycling (blue bin)' },
     meals: { breakfast: { title: 'Porridge & berries', note: '' }, lunch: { title: 'Ham sandwiches', note: 'Packed for school' }, dinner: { title: 'Spag bol', note: 'Sam’s at Nana’s' } },
     tomorrow: { title: 'Fish pie', note: 'Defrost the fish tonight' },
-    helpers: null,        // no Little Helpers yet → placeholder card
+    helpers: { pin: true, kids: [
+      { id: 'k1', name: 'Sam', emoji: '🚀', colour: 'blue', goal: 10, prize: 'Toy car', jobs: ['Make my bed', 'Brush teeth', 'Put toys away'], stars: 6, today: 1, jobsDone: ['Make my bed'] },
+      { id: 'k2', name: 'Ella', emoji: '🦄', colour: 'pink', goal: 7, prize: 'Chocolate bar', jobs: ['Brush teeth'], stars: 7, today: 2, jobsDone: [] },
+    ] },
     chores: [
       { id: 'c1', title: 'Empty the dishwasher', who: 'Sam', done: true },
       { id: 'c2', title: 'Feed the cat', who: 'Sam', done: evening },
