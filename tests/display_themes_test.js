@@ -73,6 +73,20 @@ const IDS = ['night', 'day', 'gold', 'velvet', 'emerald', 'ocean', 'champagne', 
     if (SHOTS && w === 1366 && h === 650) await page.screenshot({ path: `${SHOTS}/laptop-${z}.png` });
     if (SHOTS && w === 1280) await page.screenshot({ path: `${SHOTS}/size-${z}-1280.png` });
   }
+  // Clock button (0.49.0): a dim clock to save power, stays on after a reload, tap to wake
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto(`${base}?day&sample&at=11:10`); await page.waitForSelector('.kd-card--chores');
+  ok('the footer has a Clock button', await page.isVisible('#kdSleep'));
+  await page.click('#kdSleep'); await page.waitForTimeout(100);
+  const sl = await page.evaluate(() => { const n = document.querySelector('#kdNight'); const bg = getComputedStyle(n).backgroundColor; const r = n.getBoundingClientRect(); return { shown: !n.hidden, asleep: n.classList.contains('is-asleep'), bg, covers: r.width >= innerWidth && r.height >= innerHeight, hint: (n.querySelector('.kd-night__hint') || {}).textContent, time: (n.querySelector('.kd-night__clock span') || {}).textContent }; });
+  ok('Clock shows a full-screen dim clock on black, even in the day', sl.shown && sl.asleep && sl.bg === 'rgb(0, 0, 0)' && sl.covers && sl.hint === 'Tap to wake' && sl.time === '11:10', JSON.stringify(sl));
+  await page.reload(); await page.waitForSelector('.kd-card--chores', { state: 'attached' }); await page.waitForTimeout(150);
+  ok('it stays on the clock after the page reloads', await page.evaluate(() => !document.querySelector('#kdNight').hidden));
+  await page.click('#kdNight'); await page.waitForTimeout(100);
+  ok('a tap wakes it', await page.evaluate(() => document.querySelector('#kdNight').hidden) && await page.isVisible('.kd-card--chores'));
+  await page.reload(); await page.waitForSelector('.kd-card--chores'); await page.waitForTimeout(150);
+  ok('and it stays awake after a reload', await page.evaluate(() => document.querySelector('#kdNight').hidden));
+  await page.focus('#kdSleep'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  ok('works from the keyboard too (Enter on Clock, then Enter wakes)', await page.evaluate(() => document.activeElement && document.activeElement.id === 'kdNight') && (await page.keyboard.press('Enter'), await page.waitForTimeout(100), await page.evaluate(() => document.querySelector('#kdNight').hidden)));
   // A busy day like Luke's laptop (9 Dec): lots coming up, a long shopping list, in a short laptop window → it shrinks to fit
   await page.route('**/js/display-fake.js', async (route) => {
     const r = await route.fetch(); let body = await r.text();

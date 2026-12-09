@@ -1,7 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
-  { v: '0.49.0', title: 'Kitchen display fits your screen', lines: ['The kitchen display now shrinks itself to fit laptops and smaller screens, so nothing gets cut off.', 'New Compact text size, and a smaller clock on short screens.'] },
+  { v: '0.49.0', title: 'Kitchen display fits your screen', lines: ['The kitchen display now shrinks itself to fit laptops and smaller screens, so nothing gets cut off.', 'New Compact text size, and a smaller clock on short screens.', 'New Clock button on the display: just a dim clock to save power. Tap it to wake.'] },
   { v: '0.46.3', title: 'Password reset fix', lines: ['Fixed Save new password failing after opening a reset link while an older Hivora tab was open.'] },
   { v: '0.46.2', title: 'Reset links that just work', lines: ['Password reset and sign-up links now work wherever you open them, even inside the Gmail app.'] },
   { v: '0.46.1', title: 'Clearer password reset', lines: ['Asked for a reset link twice in a row? Hivora now tells you how long to wait instead of saying something went wrong.', 'The free plan now includes 3 AI messages a day. Premium still gets 15.'] },
