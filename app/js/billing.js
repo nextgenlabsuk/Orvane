@@ -78,7 +78,7 @@ const BENEFITS = [
   { key: 'budgeting', icon: 'chart', title: 'Budget', text: 'A monthly limit per category, and spending you log in two taps, so you see what is really left.', live: true },
   { key: 'plan-my-week', icon: 'calendar-check', title: 'Plan my week', text: 'Hivora AI looks over your week, spots clashes and suggests where tasks could go.', live: true },
   { key: 'ad-free', icon: 'shield', title: 'No adverts, anywhere', text: 'Premium removes every advert from Hivora.', live: true },
-  { key: 'ai-messages', icon: 'sparkles', title: 'A more generous AI assistant', text: '15 messages a day instead of 5, and it can see 30 days of your plans instead of 7.', live: true },
+  { key: 'ai-messages', icon: 'sparkles', title: 'A more generous AI assistant', text: '15 messages a day instead of 3, and it can see 30 days of your plans instead of 7.', live: true },
   { key: 'smart-reminders', icon: 'bell', title: 'Enhanced reminders', text: 'Be reminded more than once — up to four times before something is due.', live: true },
   { key: 'themes-all', icon: 'image', title: 'Every theme', text: 'All 19 themes, including the Warm and Bold ones, and your own photo behind Home.', live: true },
   { key: 'ai-memory', icon: 'sparkles', title: 'Long-term AI memory', text: 'Hivora suggests things worth remembering, for you to approve.', live: false },

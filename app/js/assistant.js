@@ -607,7 +607,7 @@ export function initAssistant(DM) {
           <textarea class="input" id="aiInput" rows="1" maxlength="2500" placeholder="Ask or tell Hivora AI something…" enterkeyhint="send" ${ui.busy || out ? 'disabled' : ''}></textarea>
           <button type="submit" class="btn btn--primary ai-send" ${ui.busy || out ? 'disabled' : ''} aria-label="Send">${icon('send')}</button>
         </form>
-        <p class="fine ai-note">${ui.plan === 'premium' ? 'Premium: smarter suggestions use your saved memories.' : `Free plan: ${ui.limit != null ? ui.limit : 5} AI messages a day. Premium allows more, plus memory-aware suggestions and a 30-day view.`} AI can make mistakes. Check dates.</p>`;
+        <p class="fine ai-note">${ui.plan === 'premium' ? 'Premium: smarter suggestions use your saved memories.' : `Free plan: ${ui.limit != null ? ui.limit : 3} AI messages a day. Premium allows more, plus memory-aware suggestions and a 30-day view.`} AI can make mistakes. Check dates.</p>`;
     }
     host.innerHTML = `<div class="ai">${body}</div>`;
     const input = $('#aiInput', host);
