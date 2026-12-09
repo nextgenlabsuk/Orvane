@@ -3,7 +3,7 @@
    Bills are reminders of kind "bill"; each can have an optional amount, kept as a small
    household_info record (see money-logic.js). Local-first and private to the signed-in person.
    ========================================================================== */
-import { directDebitsDue, safeToSpend, moneyTimeline, inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInRange, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, cleanPayDay, payCfg, isPayMonth, okDates, billsInRange, dueLabel, formatPence, monthSummary, ordinal, parseAmount, penceToInput, periodFor, periodKeyFor, periodLabel, shiftMonth, spendInRange, suggestedPayDay } from './money-logic.js';
+import { cleanBillCat, directDebitsDue, safeToSpend, moneyTimeline, inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInRange, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, cleanPayDay, payCfg, isPayMonth, okDates, billsInRange, dueLabel, formatPence, monthSummary, ordinal, parseAmount, penceToInput, periodFor, periodKeyFor, periodLabel, shiftMonth, spendInRange, suggestedPayDay } from './money-logic.js';
 import { readP, writeP } from './look.js';
 import { getPref, setPref } from './prefs.js';
 
@@ -239,7 +239,7 @@ export function initMoney(DM) {
       <div class="card mn-sum"><div class="mn-sum__grid">
         <div><small>Spent</small><strong>${esc(formatPence(b.totalSpent))}</strong></div>
         <div><small>${noBudget ? 'Budget' : b.left >= 0 ? 'Left to spend' : 'Over budget'}</small><strong>${noBudget ? 'Not set' : esc(formatPence(Math.abs(b.left)))}</strong></div></div>
-        <p class="fine">${noBudget ? 'Tap a category below to set a monthly budget.' : `Budget ${esc(formatPence(b.totalLimit))}. Paid bills with an amount count under Bills.`}</p></div>
+        <p class="fine">${noBudget ? 'Tap a category below to set a monthly budget.' : `Budget ${esc(formatPence(b.totalLimit))}. Paid bills count under the budget category you gave them (Bills if you didn’t pick one).`}</p></div>
       <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-spend-new">${icon('plus')} Add spending</button></div>
       <section class="section mn-sec--cats"><div class="section__head"><h2>Categories</h2></div><ul class="hh-list">${b.rows.map(row).join('')}</ul></section>
       <section class="section mn-sec--spend"><div class="section__head"><h2>Spending${entries.length ? `<span class="hh-count">${entries.length}</span>` : ''}</h2></div>
@@ -254,6 +254,26 @@ export function initMoney(DM) {
   }
   DM.registerRoute('money', { render });
 
+  /* 0.53.0: each bill has a budget category (Bills unless you pick another), saved with its amount. */
+  const catOptions = BUDGET_CATS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('');
+  ['#mnBc', '#mnAddBc', '#reminderBudgetCat'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = catOptions; });
+  const billAmount = (billId) => amountMap(Store.state.household).get(billId) || inheritAmounts(Store.state.reminders, amountMap(Store.state.household)).get(billId) || null;
+  /** Save a bill's budget category. Needs an amount (a bill with no amount adds nothing to the budget). */
+  function setBillCat(billId, cat) {
+    const bc = cleanBillCat(cat), own = amountMap(Store.state.household).get(billId);
+    if (own) { if (own.bc !== bc) Store.update('household', own.recId, { bc }); return true; }
+    const a = billAmount(billId);   // a repeating bill's next payment copies the last one: give it its own record now
+    if (!a) return false;
+    Store.add('household', { kind: 'amount', title: billId, text: '', pence: a.pence, dd: !!a.dd, bc });
+    return true;
+  }
+  if (DM.setBillBudget) DM.setBillBudget({
+    get: (billId) => { const a = billId ? billAmount(billId) : null; return { cat: a ? cleanBillCat(a.bc) : 'bills', hasAmount: !!a }; },
+    set: setBillCat,
+  });
+  /* A guess for quick-add picks, so car insurance lands in Transport and Netflix in Fun. */
+  const PICK_CAT = { 'Car insurance': 'transport', Childcare: 'kids', Netflix: 'fun', Spotify: 'fun', Gym: 'health' };
+
   /* amount sheet */
   const input = $('#mnAmount'), err = $('#mnAmountError');
   function openAmount(billId) {
@@ -263,6 +283,7 @@ export function initMoney(DM) {
     $('#mnSheetTitle').textContent = bill.title;
     input.value = a ? penceToInput(a.pence) : '';
     $('#mnDd').checked = !!(a && a.dd);
+    $('#mnBc').value = a ? cleanBillCat(a.bc) : 'bills';
     err.textContent = ''; $('#mnClear').hidden = !own;
     Modal.open('m-money', { focus: '#mnAmount' });
   }
@@ -271,9 +292,9 @@ export function initMoney(DM) {
     if (!editing) return;
     const pence = parseAmount(input.value);
     if (pence === null) { err.textContent = 'Enter an amount like 45 or 45.50.'; input.focus(); return; }
-    const cur = amountMap(Store.state.household).get(editing), dd = $('#mnDd').checked;
-    if (cur) Store.update('household', cur.recId, { pence, dd });
-    else Store.add('household', { kind: 'amount', title: editing, text: '', pence, dd });
+    const cur = amountMap(Store.state.household).get(editing), dd = $('#mnDd').checked, bc = cleanBillCat($('#mnBc').value);
+    if (cur) Store.update('household', cur.recId, { pence, dd, bc });
+    else Store.add('household', { kind: 'amount', title: editing, text: '', pence, dd, bc });
     Modal.close('m-money'); editing = ''; UI.toast(dd ? 'Saved. It will mark itself paid when it’s due' : 'Amount saved');
     autoPay();
   });
@@ -414,7 +435,7 @@ export function initMoney(DM) {
     const showDir = () => { const out = dir() === 'out'; $('#mnAddOut').hidden = !out; $('#mnAddIn').hidden = out; $('#mnAddActions').hidden = !out; qa.err.textContent = ''; };
     qa.form.querySelectorAll('input[name="mnAddDir"]').forEach((i) => i.addEventListener('change', showDir));
     openQuickAdd = (d = 'out') => {
-      qa.form.reset(); qa.date.value = todayStr(); qa.err.textContent = '';
+      qa.form.reset(); qa.date.value = todayStr(); qa.err.textContent = ''; $('#mnAddBc').value = 'bills';
       qa.form.querySelector(`input[name="mnAddDir"][value="${d === 'in' ? 'in' : 'out'}"]`).checked = true; showDir();
       qa.form.querySelectorAll('.mn-add__chips .chip').forEach((c) => c.classList.remove('is-on'));
       const c = Account.circle, other = ((c && c.members) || []).find((m) => !m.me), can = !!(c && c.eventsBills);
@@ -430,7 +451,7 @@ export function initMoney(DM) {
       if (!qa.date.value) { qa.err.textContent = 'Pick the next date it’s due.'; return; }
       const c = Account.circle, share = !$('#mnAddShareRow').hidden && $('#mnAddShare').checked && c && c.eventsBills;
       const bill = Store.add('reminders', { title, kind: 'bill', category: 'bills', repeat: qa.repeat.value, important: false, date: qa.date.value, time: '', note: '', location: '', organisation: '', building: '', phone: '', parking: '', done: false, ...(share ? { circleId: c.id } : {}) });
-      if (bill && pence !== null) Store.add('household', { kind: 'amount', title: bill.id, text: '', pence, dd: qa.dd.checked });
+      if (bill && pence !== null) Store.add('household', { kind: 'amount', title: bill.id, text: '', pence, dd: qa.dd.checked, bc: cleanBillCat($('#mnAddBc').value) });
       Modal.close('m-mnadd');
       UI.toast(pence === null ? `${title} added. Add its amount on the Bills tab` : `${title} added`);
       autoPay();
@@ -494,7 +515,7 @@ export function initMoney(DM) {
     'mn-add': (el) => openQuickAdd((el && el.dataset && el.dataset.dir) || 'out'),
     'mn-add-pick': (el) => {
       const p = OUT_PICKS.find(([n]) => n === el.dataset.name); if (!p) return;
-      qa.name.value = p[0]; qa.repeat.value = p[1]; qa.dd.checked = p[2];
+      qa.name.value = p[0]; qa.repeat.value = p[1]; qa.dd.checked = p[2]; $('#mnAddBc').value = PICK_CAT[p[0]] || 'bills';
       qa.form.querySelectorAll('#mnAddOutChips .chip').forEach((c) => c.classList.toggle('is-on', c === el));
       qa.amount.focus();
     },

@@ -467,7 +467,7 @@
           </div>
           <div class="field">
             <div class="field__row">
-              <div class="field__col">
+              <div class="field__col" id="reminderCategoryCol">
                 <label class="field__label" for="reminderCategory">Category</label>
                 <select class="input" id="reminderCategory"><option value="personal">Personal</option><option value="family">Family</option><option value="work">Work</option><option value="shopping">Shopping</option><option value="bills">Bills</option></select>
               </div>
@@ -475,6 +475,11 @@
                 <label class="field__label" for="reminderRepeat">Repeat</label>
                 <select class="input" id="reminderRepeat"><option value="">Never</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select>
               </div>
+            </div>
+            <div class="field" id="reminderBudgetField" hidden>
+              <label class="field__label" for="reminderBudgetCat">Budget category</label>
+              <select class="input" id="reminderBudgetCat"></select>
+              <p class="fine" id="reminderBudgetHint">When you mark it paid, it counts towards this budget.</p>
             </div>
             <label class="check-row"><input type="checkbox" id="reminderImportant"> <span>Important date (birthday, renewal…)</span></label>
             <label class="check-row" id="reminderShareRow" hidden><input type="checkbox" id="reminderShare"> <span id="reminderShareText">Share with your partner</span></label>
@@ -635,6 +640,7 @@
             <input class="input" id="mnAmount" type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="e.g. 45.50" enterkeyhint="done">
             <p class="field__error" id="mnAmountError" role="alert"></p>
           </div>
+          <div class="field"><label class="field__label" for="mnBc">Budget category</label><select class="input" id="mnBc"></select></div>
           <label class="check-row" id="mnDdRow"><input type="checkbox" id="mnDd"> <span>Paid by direct debit</span></label>
           <p class="fine" id="mnDdHint">Hivora marks it as paid on its due date, so you don’t have to.</p>
         </div>
@@ -687,6 +693,7 @@
             <div class="field"><label class="field__label" for="mnAddDate">Next time it’s due</label><input class="input" id="mnAddDate" type="date"></div>
             <div class="field"><label class="field__label" for="mnAddRepeat">How often</label>
               <select class="input" id="mnAddRepeat"><option value="monthly">Every month</option><option value="weekly">Every week</option><option value="yearly">Every year</option><option value="">Just once</option></select></div>
+            <div class="field"><label class="field__label" for="mnAddBc">Budget category</label><select class="input" id="mnAddBc"></select></div>
             <label class="check-row"><input type="checkbox" id="mnAddDd"> <span>Paid by direct debit</span></label>
             <p class="fine">Hivora marks it as paid on its due date, so you don’t have to.</p>
             <label class="check-row" id="mnAddShareRow" hidden><input type="checkbox" id="mnAddShare"> <span id="mnAddShareText">Share with your partner</span></label>

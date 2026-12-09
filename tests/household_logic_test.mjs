@@ -36,4 +36,9 @@ eq(H.whenLabel(3), 'In 3 days', 'label'); eq(H.whenLabel(-3), '3 days overdue', 
 const items = [{ kind: 'chore', title: 'a', due: '2026-11-20' }, { kind: 'chore', title: 'b', due: T }, { kind: 'chore', title: 'c', done: true }, { kind: 'date', title: 'd', date: '2026-12-02', repeat: '' }, { kind: 'date', title: 'e', date: '2026-02-01', repeat: '' }, { kind: 'note', title: 'n' }];
 const o = H.overview(items, T, 4); eq([o.overdue, o.dueToday, o.open, o.doneChores, o.datesSoon, o.notes, o.shoppingLeft, o.nextDate.d.title, o.empty], [1, 1, 2, 1, 1, 1, 4, 'd', false], 'overview');
 eq(H.overview([], T).empty, true, 'empty overview');
+// 0.53.0: a bill amount keeps its budget category through the cloud
+eq(H.encode({ kind: 'amount', pence: 5101, bc: 'transport' }), '{"a":5101,"c":"transport"}', 'amount encodes its budget category');
+eq(H.encode({ kind: 'amount', pence: 5101, bc: 'bills', dd: true }), '{"a":5101,"dd":1}', 'Bills is the default, so not stored');
+eq(H.normalise({ kind: 'amount', title: 'x', ...H.decode('amount', '{"a":699,"c":"fun"}') }).bc, 'fun', 'amount decodes its budget category');
+eq(H.normalise({ kind: 'amount', title: 'x', ...H.decode('amount', '{"a":699,"c":"junk"}') }).bc, undefined, 'unknown category is dropped');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

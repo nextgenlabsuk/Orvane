@@ -34,7 +34,9 @@ const clean = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]
 /* ---- storage form ⇄ cloud row ---- */
 export function encode(item) {
   if (item.kind === 'note') return clean(item.text, LIMITS.value);
-  if (item.kind === 'amount' && item.dd) return JSON.stringify({ a: Number.isInteger(item.pence) ? item.pence : 0, dd: 1 });   // 0.48.0: dd = paid by direct debit (ticks itself on the due date)
+  if (item.kind === 'amount' && (item.dd || (item.bc && item.bc !== 'bills' && SPEND_CATS.includes(item.bc)))) {   // 0.48.0: dd = paid by direct debit (ticks itself on the due date)
+    return JSON.stringify({ a: Number.isInteger(item.pence) ? item.pence : 0, ...(item.dd ? { dd: 1 } : {}), ...(item.bc && item.bc !== 'bills' && SPEND_CATS.includes(item.bc) ? { c: item.bc } : {}) });   // 0.53.0: c = budget category
+  }
   if (item.kind === 'amount' || item.kind === 'budget') return JSON.stringify({ a: Number.isInteger(item.pence) ? item.pence : 0 });   // pence; amount: title = a bill's id, budget: title = the spending category
   if (item.kind === 'income') return JSON.stringify({ a: Number.isInteger(item.pence) ? item.pence : 0, f: item.freq || 'monthly', d: item.date || '' });   // a pay: pence, how often, and one pay date to count from
   if (item.kind === 'spend') return JSON.stringify({ a: Number.isInteger(item.pence) ? item.pence : 0, d: item.date || '', c: item.cat || 'other' });   // a bill's amount in pence; the title is the bill's id
@@ -50,7 +52,7 @@ export function decode(kind, value) {
   if (kind === 'note') return { text: clean(value, LIMITS.value) };
   if (kind === 'income') { try { const j = JSON.parse(value); return { pence: Number.isInteger(j && j.a) && j.a >= 0 && j.a <= 99999999 ? j.a : 0, freq: INCOME_FREQ.includes(j && j.f) ? j.f : 'monthly', date: isDate(j && j.d) ? j.d : '' }; } catch (_) { return { pence: 0, freq: 'monthly', date: '' }; } }
   if (kind === 'spend') { try { const j = JSON.parse(value); return { pence: Number.isInteger(j && j.a) && j.a >= 0 && j.a <= 99999999 ? j.a : 0, date: isDate(j && j.d) ? j.d : '', cat: SPEND_CATS.includes(j && j.c) ? j.c : 'other' }; } catch (_) { return { pence: 0, date: '', cat: 'other' }; } }
-  if (kind === 'amount' || kind === 'budget') { try { const j = JSON.parse(value); return { pence: Number.isInteger(j && j.a) && j.a >= 0 && j.a <= 99999999 ? j.a : 0, ...(kind === 'amount' && j && (j.dd === 1 || j.dd === true) ? { dd: true } : {}) }; } catch (_) { return { pence: 0 }; } }
+  if (kind === 'amount' || kind === 'budget') { try { const j = JSON.parse(value); return { pence: Number.isInteger(j && j.a) && j.a >= 0 && j.a <= 99999999 ? j.a : 0, ...(kind === 'amount' && j && (j.dd === 1 || j.dd === true) ? { dd: true } : {}), ...(kind === 'amount' && j && j.c !== 'bills' && SPEND_CATS.includes(j.c) ? { bc: j.c } : {}) }; } catch (_) { return { pence: 0 }; } }
   let o = {};
   try { const j = JSON.parse(value); if (j && typeof j === 'object') o = j; } catch (_) { /* a hand-edited row: show it as a note rather than lose it */ return { text: clean(value, 300) }; }
   const text = clean(o.t, 300);
@@ -65,7 +67,7 @@ export function normalise(raw) {
   if (raw.kind === 'income') return Number.isInteger(raw.pence) && raw.pence > 0 && raw.pence <= 99999999 && isDate(raw.date) ? { kind: 'income', title, text: '', pence: raw.pence, freq: INCOME_FREQ.includes(raw.freq) ? raw.freq : 'monthly', date: raw.date } : null;
   if (raw.kind === 'spend') return Number.isInteger(raw.pence) && raw.pence > 0 && raw.pence <= 99999999 && isDate(raw.date) ? { kind: 'spend', title, text: '', pence: raw.pence, date: raw.date, cat: SPEND_CATS.includes(raw.cat) ? raw.cat : 'other' } : null;
   if (raw.kind === 'budget') return SPEND_CATS.includes(title) && Number.isInteger(raw.pence) && raw.pence > 0 && raw.pence <= 99999999 ? { kind: 'budget', title, text: '', pence: raw.pence } : null;
-  if (raw.kind === 'amount') return Number.isInteger(raw.pence) && raw.pence >= 0 && raw.pence <= 99999999 ? { kind: 'amount', title, text: '', pence: raw.pence, ...(raw.dd === true ? { dd: true } : {}) } : null;
+  if (raw.kind === 'amount') return Number.isInteger(raw.pence) && raw.pence >= 0 && raw.pence <= 99999999 ? { kind: 'amount', title, text: '', pence: raw.pence, ...(raw.dd === true ? { dd: true } : {}), ...(raw.bc !== 'bills' && SPEND_CATS.includes(raw.bc) ? { bc: raw.bc } : {}) } : null;
   const rec = { kind: raw.kind, title, text: clean(raw.text, raw.kind === 'note' ? LIMITS.value : 300) };
   if (raw.kind === 'date') { rec.date = isDate(raw.date) ? raw.date : ''; rec.repeat = ['yearly', 'monthly'].includes(raw.repeat) ? raw.repeat : ''; if (!rec.date) return null; }
   if (raw.kind === 'chore') {
