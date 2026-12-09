@@ -372,6 +372,6 @@ export function displayFigures(items, reminders, amounts, today, payDay = 1, wit
   const o = monthOverview(items, reminders, amounts, ym, withSpending, payDay);
   const b = withSpending ? budgetSummary(items, reminders, amounts, ym, payDay) : null;
   const out = { from: p.from, to: p.to, in: o.incomeTotal, bills: o.bills, spending: o.spending, left: withSpending ? o.left : o.leftAfterBills };
-  if (b && b.totalLimit) { out.spare = o.left - b.toCome; out.toCome = b.toCome; }
+  if (b && b.totalLimit) { out.spare = o.left - b.toCome; out.toCome = b.toCome; out.budget = b.totalLimit; }   // 0.59.0: budget, for Planned spare
   return out;
 }

@@ -122,7 +122,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await page.click('[data-action="mn-month"][data-n="1"]'); await page.waitForTimeout(300);
   ok('spending records live in household data and stay out of notes/chores', await page.evaluate(() => DAYMATE.Store.state.household.filter((h) => ['note', 'date', 'chore'].includes(h.kind)).length === 0 && DAYMATE.Store.state.household.some((h) => h.kind === 'spend') && DAYMATE.Store.state.household.some((h) => h.kind === 'budget')));
   await page.click('[data-action="mn-tab"][data-tab="overview"]'); await page.waitForTimeout(300);
-  ok('overview (Premium): spending is subtracted, hero counts logged spending', /Left at the end of the month|spending you logged/.test(await page.textContent('.mn-hero')) && /Spending/.test(await page.textContent('#view-money')) && !(await page.$('#view-money [data-action="open-premium"]')));
+  ok('overview (Premium): spending is subtracted, hero counts logged spending', /Left at the end of the month|spending you logged|Spare after budget|Short after budget/.test(await page.textContent('.mn-hero')) && /Spending/.test(await page.textContent('#view-money')) && !(await page.$('#view-money [data-action="open-premium"]')));
   await page.click('[data-action="mn-tab"][data-tab="income"]'); await page.waitForTimeout(300);
   await page.click('.mn-row:has-text("Wages") [data-action="mn-income-edit"]'); await page.waitForSelector('#m-income.is-open'); await page.click('#mnIcDelete'); await page.waitForTimeout(400);
   ok('deleting pay removes it', await page.evaluate(() => DAYMATE.Store.state.household.filter((x) => x.kind === 'income').length === 0));

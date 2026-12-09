@@ -2105,6 +2105,13 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-cat--near .mn-bar i { background: var(--med, #ffb54d); }
 .mn-cat--over .mn-bar i { background: var(--high, #ff6b86); }
 .mn-cat__left { font-size: 12.5px; color: var(--muted); }
+.mn-hero__plan { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.mn-hero__plan b { color: var(--text, inherit); }
+.mn-hero__plan--below b { color: var(--med, #e08a00); }
+.mn-hero__plan--above b { color: var(--low, #1f9d6b); }
+.mn-hero__plan small { display: block; font-size: 12px; margin-top: 2px; }
+.mn-hero__warn { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 181, 77, 0.12); border: 1px solid rgba(255, 181, 77, 0.35); text-align: left; display: grid; gap: 8px; justify-items: start; }
+.mn-hero__warn p { margin: 0; font-size: 13px; line-height: 1.4; }
 .mn-ov__spare strong { color: var(--low, #4fd6a0); }
 .mn-ov__spare--neg strong { color: var(--high, #ff6b86); }
 .mn-cat__left .is-neg { color: var(--high, #ff6b86); font-weight: 650; }

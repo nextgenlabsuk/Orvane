@@ -15,7 +15,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
 const TOKEN = 'kitchen-test-token-0123456789abcdefABCDEFxyz';
 const db = { on: false, pin: '4821', wrong: 0, calls: [],
-  figures: { from: '2026-12-14', to: '2027-01-13', in: 278760, bills: 123514, spending: 0, left: 155246, spare: 85760, toCome: 69486 } };
+  figures: { from: '2026-12-14', to: '2027-01-13', in: 278760, bills: 123514, spending: 0, left: 155246, spare: 85760, toCome: 69486, budget: 193000 } };
 function fn(name, a) {
   db.calls.push({ name, a });
   if (sha(a.p_token || '') !== sha(TOKEN)) return { ok: false, error: 'not_paired' };
@@ -58,6 +58,8 @@ async function routeDb(ctx) {
   await page.keyboard.type('48'); await page.keyboard.press('Backspace'); await page.keyboard.type('821'); await page.waitForTimeout(300);
   const shown = (await page.textContent('#kdSheet')).replace(/\s+/g, ' ');
   ok('right PIN (typed, with a delete): the five figures', /Money in ?\+£2,787\.60/.test(shown) && /Bills ?-£1,235\.14/.test(shown) && /Spending ?-£0\.00/.test(shown) && /£1,552\.46/.test(shown) && /Spare after budget.*£857\.60/.test(shown), shown);
+  ok('Spare is the big number, compared with the plan', /Spare after budget ?£857\.60/.test(shown) && /Right on your plan of £857\.60/.test(shown), shown);
+  ok('no spending logged: says so', /No spending logged this month, so all £694\.86/.test(shown), shown);
   ok('shows the money month and when it was updated', /14 Dec – 13 Jan/.test(shown) && /Updated 5 min ago/.test(shown), shown);
   await page.click('[data-sheet-close]'); await page.waitForTimeout(200);
   ok('Lock now closes it and forgets the figures', !(await page.isVisible('#kdSheet')) && (await page.evaluate(() => window.HivoraDisplay.money.figures)) === null);

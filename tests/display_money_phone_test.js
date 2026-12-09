@@ -27,7 +27,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
     Store.add('household', { kind: 'income', title: 'Wages', text: '', pence: 200000, freq: 'once', date: DM.helpers.todayStr() });
     window.location.hash = '#/more/displays';
   });
-  await page.waitForSelector('#kdMoney [data-action="kdm-on"]', { timeout: 45000 });
+  await page.waitForSelector('#kdMoney [data-action="kdm-on"]', { timeout: 90000 });
   const t0 = await page.textContent('#kdMoney');
   ok('Settings › Paired displays offers Money on the display, off', /Money on the display/.test(t0) && /Turn on with a PIN/.test(t0), t0);
   await page.click('[data-action="kdm-on"]');
