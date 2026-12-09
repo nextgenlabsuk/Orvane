@@ -21,9 +21,10 @@ export function createClient() { return {
     signInWithPassword: async ({ password }) => { if (password !== 'correct-horse-1') return { data: null, error: { message: 'Invalid login credentials' } }; session = { user }; localStorage.setItem('stub:session', '1'); setTimeout(() => listeners.forEach((l) => l('SIGNED_IN', session)), 0); return { data: { session }, error: null }; },
     signUp: async () => ({ data: { session: null }, error: null }),
     signOut: async () => { session = null; localStorage.removeItem('stub:session'); setTimeout(() => listeners.forEach((l) => l('SIGNED_OUT', null)), 0); return { error: null }; },
-    resetPasswordForEmail: async () => ({ error: null }), updateUser: async () => { window.__updated = (window.__updated || 0) + 1; return { error: null }; },
+    resetPasswordForEmail: async () => ({ error: null }), updateUser: async () => { if (!session) return { data: null, error: { message: 'Auth session missing!' } }; window.__updated = (window.__updated || 0) + 1; return { error: null }; },
+    setSession: async (t) => { window.__setSession = t && t.access_token; session = { user }; return { data: { session }, error: null }; },
     verifyOtp: async ({ token_hash, type }) => { window.__verified = (window.__verified || []).concat([token_hash + ':' + type]); if (token_hash === 'expiredtoken') return { data: null, error: { message: 'Email link is invalid or has expired' } };
-      session = { user }; localStorage.setItem('stub:session', '1'); setTimeout(() => listeners.forEach((l) => l(type === 'recovery' ? 'PASSWORD_RECOVERY' : 'SIGNED_IN', session)), 0); return { data: { session }, error: null }; },
+      session = { user, access_token: 'at-' + token_hash, refresh_token: 'rt' }; window.__wipe = () => { session = null; }; localStorage.setItem('stub:session', '1'); setTimeout(() => listeners.forEach((l) => l(type === 'recovery' ? 'PASSWORD_RECOVERY' : 'SIGNED_IN', session)), 0); return { data: { session }, error: null }; },
   },
   from: () => q(), rpc: async () => ({ data: null, error: null }), functions: { invoke: async () => ({ data: null, error: null }) },
   channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {},
@@ -59,6 +60,15 @@ const errText = (page) => page.evaluate(() => (document.getElementById('authErro
     ok('no page errors', errors.length === 0, errors.join(' | '));
     await ctx.close(); }
 
+  // 1b. Another (old) tab wiped the stored session before Save: the link's session is put back (0.46.3)
+  { const { ctx, page, errors } = await open(browser, base + '?token_hash=goodtoken456&type=recovery');
+    await page.evaluate(() => window.__wipe());
+    await page.fill('#authPass', 'brandnew-pass-9'); await page.click('#authSubmit'); await page.waitForTimeout(600);
+    ok('wiped session: restored from the link', (await page.evaluate(() => window.__setSession)) === 'at-goodtoken456');
+    ok('wiped session: password still saved', (await page.evaluate(() => window.__updated)) === 1 && !(await page.isVisible('#m-auth')));
+    ok('wiped session: no page errors', errors.length === 0, errors.join(' | '));
+    await ctx.close(); }
+
   // 2. Expired / used link: reset form with a clear message
   { const { ctx, page, errors } = await open(browser, base + '?token_hash=expiredtoken&type=recovery');
     ok('expired: email box shown to ask again', await page.isVisible('#authEmail'));
@@ -70,6 +80,7 @@ const errText = (page) => page.evaluate(() => (document.getElementById('authErro
   { const { ctx, page, errors } = await open(browser, base + '?code=abcd-1234');
     ok('old link: helpful message', /couldn’t finish here/.test(await errText(page)), await errText(page));
     ok('old link: reset form shown', await page.isVisible('#authEmail'));
+    ok('old link: code removed so a reload can’t retry it', !(await page.evaluate(() => location.search)), await page.evaluate(() => location.href));
     ok('old link: no page errors', errors.length === 0, errors.join(' | '));
     await ctx.close(); }
 

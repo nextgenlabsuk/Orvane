@@ -22,6 +22,7 @@ export function initAuth(DM) {
   const LAST = DM.APP.lastUserKey;
   let mode = 'signin';
   let busy = false;
+  let linkSession = null;      // session from a reset/sign-up link, kept in case another tab wipes stored auth (0.46.3)
   let authToken = 0;
   let keptEmail = '';        // an address the person chose to keep after a "Did you mean…?"
 
@@ -133,6 +134,9 @@ export function initAuth(DM) {
         // Same message whether or not the account exists, so this can't be used to discover accounts.
         showDone('Check your email', 'If an account exists for that address, a password reset link is on its way. It can take a minute to arrive.');
       } else if (mode === 'newpass') {
+        // An old Hivora tab with a dead ?code= link can wipe the shared stored session; put the link's session back first.
+        const { data: cur } = await client.auth.getSession();
+        if (!(cur && cur.session) && linkSession) await client.auth.setSession({ access_token: linkSession.access_token, refresh_token: linkSession.refresh_token });
         const { error } = await client.auth.updateUser({ password });
         if (error) throw error;
         Modal.close('m-auth');
@@ -372,14 +376,20 @@ export function initAuth(DM) {
       });
       if (link.kind === 'otp') {
         // token_hash links work in any browser (Gmail's own, Safari, the home-screen app).
-        const { error: vErr } = await client.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+        const { data: vData, error: vErr } = await client.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+        if (!vErr && vData && vData.session) linkSession = vData.session;
         if (vErr) afterLink = () => { openAuth(link.type === 'recovery' ? 'reset' : 'signin'); showMsg(/expired|invalid/i.test(String(vErr.message || '')) ? LINK_MESSAGES.expired : LINK_MESSAGES.failed, ''); };
         else if (link.type === 'recovery') afterLink = () => openAuth('newpass');
       } else if (link.kind === 'error') {
         afterLink = () => { openAuth('reset'); showMsg(link.expired ? LINK_MESSAGES.expired : LINK_MESSAGES.failed, ''); };
       }
       const { data, error } = await client.auth.getSession();
-      if (link.kind === 'code' && !(data && data.session)) afterLink = () => { openAuth('reset'); showMsg(LINK_MESSAGES.otherBrowser, ''); };
+      if (link.kind === 'code') {
+        // Drop the one-time code from the address bar so a reload or a restored tab doesn't try it again
+        // (a failed retry makes the Supabase library clear the session that other tabs share).
+        try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (_) {}
+        if (!(data && data.session)) afterLink = () => { openAuth('reset'); showMsg(LINK_MESSAGES.otherBrowser, ''); };
+      }
       try {
         if (error && hint) { Account.set({ syncState: 'offline' }); return; }
         if (data && data.session) { if (!session.sync) await onSignedIn(data.session.user); }
