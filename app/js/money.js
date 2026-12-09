@@ -281,8 +281,21 @@ export function initMoney(DM) {
     return true;
   }
   if (DM.setBillBudget) DM.setBillBudget({
-    get: (billId) => { const a = billId ? billAmount(billId) : null; return { cat: a ? cleanBillCat(a.bc) : 'bills', hasAmount: !!a }; },
+    get: (billId) => {
+      const a = billId ? billAmount(billId) : null, r = billId ? Store.get('reminders', billId) : null;
+      const who = r && isTheirs(r) ? (((Account.circle && Account.circle.members) || []).find((m) => !m.me) || {}).name || 'Your partner' : '';
+      return { cat: a ? cleanBillCat(a.bc) : 'bills', hasAmount: !!a, amountText: a ? penceToInput(a.pence) : '', dd: !!(a && a.dd), theirs: who };
+    },
     set: setBillCat,
+    parse: (text) => (String(text || '').trim() ? parseAmount(text) : ''),
+    /** 0.57.0: save the Edit bill form's money bits. Blank amount = no amount of its own (direct debit and budget go too). */
+    save: (billId, { pence, dd, cat }) => {
+      const own = amountMap(Store.state.household).get(billId), bc = cleanBillCat(cat);
+      if (pence === '') { if (own) Store.remove('household', own.recId); return; }
+      if (own) { if (own.pence !== pence || own.dd !== !!dd || own.bc !== bc) Store.update('household', own.recId, { pence, dd: !!dd, bc }); }
+      else Store.add('household', { kind: 'amount', title: billId, text: '', pence, dd: !!dd, bc });
+      if (dd) setTimeout(autoPay, 300);
+    },
   });
   /* A guess for quick-add picks, so car insurance lands in Transport and Netflix in Fun. */
   const PICK_CAT = { 'Car insurance': 'transport', Childcare: 'kids', Netflix: 'fun', Spotify: 'fun', Gym: 'health' };
@@ -475,7 +488,7 @@ export function initMoney(DM) {
   const isTheirs = (r) => { const me = ((Account.circle && Account.circle.members) || []).find((m) => m.me); return !!(r.ownerId && me && r.ownerId !== me.id); };
   function autoPay() {
     const amounts = inheritAmounts(Store.state.reminders, amountMap(Store.state.household));
-    const ids = directDebitsDue(Store.state.reminders, amounts, todayStr(), isTheirs);
+    const ids = directDebitsDue(Store.state.reminders, amounts, todayStr(), isTheirs);   // a partner's bill: the day after it's due (their phone goes first)
     if (!ids.length) return;
     const names = [];
     for (const id of ids) { const r = Store.get('reminders', id); if (r && !r.done) { Store.update('reminders', id, { done: true }); DM.fireComplete('reminders', Store.get('reminders', id)); names.push(r.title); } }

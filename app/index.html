@@ -477,6 +477,11 @@
               </div>
             </div>
             <div class="field" id="reminderBudgetField" hidden>
+              <label class="field__label" for="reminderAmount">Amount <span class="field__opt">(optional)</span></label>
+              <input class="input" id="reminderAmount" type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="e.g. 45.50">
+              <p class="fine field__error" id="reminderAmountError" role="alert"></p>
+              <label class="check-row" id="reminderDdRow"><input type="checkbox" id="reminderDd"> <span>Paid by direct debit</span></label>
+              <p class="fine" id="reminderDdHint">Hivora ticks it off as paid on its due date, so you don’t have to.</p>
               <label class="field__label" for="reminderBudgetCat">Budget category</label>
               <select class="input" id="reminderBudgetCat"></select>
               <p class="fine" id="reminderBudgetHint">When you mark it paid, it counts towards this budget.</p>

@@ -354,10 +354,13 @@ export function moneyTimeline(items, reminders, amounts, ym, payDay = 1, today =
 /** Bills that should tick themselves today: paid by direct debit (own or copied from the last payment of the same bill),
  *  not paid yet, due today or earlier (up to `maxDays` back, so switching it on doesn't rewrite old history), and not
  *  skipped by `skip(bill)` (e.g. a partner's bill, which ticks on their phone). Oldest first. */
-export function directDebitsDue(reminders, amounts, today, skip = () => false, maxDays = 62) {
+export function directDebitsDue(reminders, amounts, today, theirs = () => false, maxDays = 62) {
   const oldest = addDays(today, -maxDays);
-  return (reminders || []).filter((b) => b && b.kind === 'bill' && b.date && !b.done && b.date <= today && b.date >= oldest
-    && amounts && amounts.get(b.id) && amounts.get(b.id).dd && !skip(b))
+  // 0.57.0: a partner's bill (you ticked Direct debit on your side) waits a day, so their phone ticks it first and the
+  // next repeat isn't made twice.
+  return (reminders || []).filter((b) => b && b.kind === 'bill' && b.date && !b.done && b.date >= oldest
+    && (theirs(b) ? b.date < today : b.date <= today)
+    && amounts && amounts.get(b.id) && amounts.get(b.id).dd)
     .sort((a, b) => a.date.localeCompare(b.date)).map((b) => b.id);
 }
 
