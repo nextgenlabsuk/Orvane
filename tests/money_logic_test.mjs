@@ -66,7 +66,8 @@ const B = budgetSummary(H, bills, am, '2026-12');
 const rowOf = (c) => B.rows.find((r) => r.cat === c);
 ok('food: spent 205, over the 200 budget', rowOf('food').spent === 20500 && rowOf('food').state === 'over' && rowOf('food').left === -500 && rowOf('food').pct === 100);
 ok('fun: 60 of 50 is over', rowOf('fun').state === 'over');
-ok('bills: only paid bills with an amount count (Phone 30)', rowOf('bills').spent === 3000 && rowOf('bills').state === 'ok');
+ok('bills: only paid bills with an amount count as spent (Phone 30)', rowOf('bills').spent === 3000);
+ok('bills (0.54.0): Rent + Energy are due, so 30 + 920 of 900 is "near" and free is -50', rowOf('bills').due === 92000 && rowOf('bills').free === -5000 && rowOf('bills').state === 'near', JSON.stringify(rowOf('bills')));
 ok('transport has spend but no budget', rowOf('transport').state === 'none' && rowOf('transport').spent === 1000);
 ok('totals add up', B.totalLimit === 115000 && B.totalSpent === 20500 + 6000 + 3000 + 1000 && B.left === B.totalLimit - B.totalSpent, JSON.stringify([B.totalLimit, B.totalSpent]));
 const near = budgetSummary([{ id: 'b', kind: 'budget', title: 'food', pence: 10000 }, { id: 's', kind: 'spend', title: 'x', pence: 8500, date: '2026-12-01', cat: 'food' }], [], new Map(), '2026-12');
@@ -301,5 +302,28 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   ok('bill without a category counts under Bills', row(dec, 'bills').spent === 8120 + 699, JSON.stringify(row(dec, 'bills')));
   ok('next repeat copies the category', am.get('car2').bc === 'transport' && row(M.budgetSummary(items, rem, am, '2027-01'), 'transport').spent === 5101);
   ok('cleanBillCat falls back to bills', M.cleanBillCat('x') === 'bills' && M.cleanBillCat('fun') === 'fun');
+}
+{ // 0.54.0: due, free, what's in each category and a per-day figure
+  const M = await import('../app/js/money-logic.js');
+  const items = [
+    { kind: 'budget', id: 'b1', title: 'food', pence: 40000 }, { kind: 'budget', id: 'b2', title: 'transport', pence: 24500 }, { kind: 'budget', id: 'b3', title: 'bills', pence: 88000 },
+    { kind: 'spend', id: 's1', title: 'Aldi', pence: 6000, date: '2026-12-05', cat: 'food' },
+    { kind: 'spend', id: 's2', title: 'Fuel', pence: 3000, date: '2026-12-04', cat: 'transport' },
+    { kind: 'amount', id: 'a1', title: 'car', pence: 5101, bc: 'transport' }, { kind: 'amount', id: 'a2', title: 'hal', pence: 5856, bc: 'transport' }, { kind: 'amount', id: 'a3', title: 'rent', pence: 48800 },
+  ];
+  const rem = [
+    { id: 'car', kind: 'bill', title: 'Go Skippy', date: '2026-12-06', done: true },
+    { id: 'hal', kind: 'bill', title: 'Halfords', date: '2026-12-14', done: false },
+    { id: 'rent', kind: 'bill', title: 'Rent', date: '2026-12-14', done: false },
+  ];
+  const b = M.budgetSummary(items, rem, M.amountMap(items), '2026-12', 1, '2026-12-10'), row = (c) => b.rows.find((r) => r.cat === c);
+  const t = row('transport');
+  ok('transport: fuel + Go Skippy spent, Halfords due', t.spent === 8101 && t.due === 5856 && t.free === 24500 - 8101 - 5856, JSON.stringify(t));
+  ok('transport items in date order with their type', t.items.map((i) => `${i.type}:${i.title}`).join() === 'spend:Fuel,paid:Go Skippy,due:Halfords', JSON.stringify(t.items));
+  ok('bar: paid part and due part', t.pct === 33 && t.duePct === 24, `${t.pct} ${t.duePct}`);
+  ok('per day: food free 340 over 22 days (10th to 31st) = £15.45', row('food').perDay === Math.floor(34000 / 22) && row('food').daysLeft === 22);
+  ok('no per-day figure for Bills', row('bills').perDay === 0 && row('bills').due === 48800);
+  ok('no per-day figure when looking at another month', M.budgetSummary(items, rem, M.amountMap(items), '2027-01', 1, '2026-12-10').rows.every((r) => r.perDay === 0));
+  ok('totals include what is due', b.totalDue === 5856 + 48800 && b.free === b.totalLimit - b.totalSpent - b.totalDue);
 }
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

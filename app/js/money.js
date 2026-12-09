@@ -228,18 +228,26 @@ export function initMoney(DM) {
         <p class="fine">Your bills stay free. Everything you enter is private to your account.</p></div>`;
     }
     const items = Store.state.household, amounts = inheritAmounts(Store.state.reminders, amountMap(items));
-    const b = budgetSummary(items, Store.state.reminders.filter((r) => r.kind === 'bill'), amounts, month, pay());
+    const b = budgetSummary(items, Store.state.reminders.filter((r) => r.kind === 'bill'), amounts, month, pay(), todayStr());
     const r = range(), entries = spendInRange(items, r.from, r.to);
-    const noBudget = !b.totalLimit;
-    const row = (r) => `<li class="mn-cat mn-cat--${r.state}" data-cat="${r.cat}"><button type="button" class="mn-cat__btn" data-action="mn-budget" aria-label="${esc(r.label)}: ${r.limit ? `${formatPence(r.spent)} of ${formatPence(r.limit)}, tap to change` : `${formatPence(r.spent)} spent, tap to set a budget`}">
+    const noBudget = !b.totalLimit, P = (n) => esc(formatPence(Math.abs(n)));
+    /* 0.54.0: the line under each bar says what you can really spend: what's left after bills still due, and per day for the rest of the month. */
+    const leftLine = (r) => {
+      if (r.state === 'over') return `<b class="is-neg">${P(r.spent - r.limit)} over</b>`;
+      const main = r.due ? `${P(r.due)} still due · ${r.free < 0 ? `<b class="is-neg">${P(r.free)} short</b>` : `${P(r.free)} free`}` : `${P(r.free)} left`;
+      return `${main}${r.perDay ? ` · about ${esc(formatPence(r.perDay))} a day for ${r.daysLeft} ${r.daysLeft === 1 ? 'day' : 'days'}` : ''}`;
+    };
+    const itemRow = (i) => `<li class="mn-in mn-in--${i.type}"><span class="mn-in__t">${esc(i.title)}<small>${esc(niceDate(i.date))}${i.type === 'due' ? ' · due' : i.type === 'paid' ? ' · bill paid' : ''}</small></span><span class="mn-in__a">${esc(formatPence(i.pence))}</span></li>`;
+    const row = (r) => `<li class="mn-cat mn-cat--${r.state}" data-cat="${r.cat}"><button type="button" class="mn-cat__btn" data-action="mn-budget" aria-label="${esc(r.label)}: ${r.limit ? `${formatPence(r.spent)} spent${r.due ? `, ${formatPence(r.due)} still due` : ''} of ${formatPence(r.limit)}, tap to change` : `${formatPence(r.spent)} spent, tap to set a budget`}">
         <span class="mn-cat__top"><b>${esc(r.label)}</b><span>${r.limit ? `${esc(formatPence(r.spent))} / ${esc(formatPence(r.limit))}` : r.spent ? `${esc(formatPence(r.spent))} · set budget` : 'Set budget'}</span></span>
-        ${r.limit ? `<span class="mn-bar" aria-hidden="true"><i style="width:${r.pct}%"></i></span><span class="mn-cat__left">${r.state === 'over' ? `${esc(formatPence(-r.left))} over` : `${esc(formatPence(r.left))} left`}</span>` : ''}
-      </button></li>`;
+        ${r.limit ? `<span class="mn-bar" aria-hidden="true"><i style="width:${r.pct}%"></i>${r.duePct ? `<i class="mn-bar__due" style="width:${r.duePct}%"></i>` : ''}</span><span class="mn-cat__left">${leftLine(r)}</span>` : ''}
+      </button>${r.items.length ? `<details class="mn-cat__more"><summary>What’s in it (${r.items.length})</summary><ul>${r.items.map(itemRow).join('')}</ul></details>` : ''}</li>`;
     return `${monthNav()}
-      <div class="card mn-sum"><div class="mn-sum__grid">
+      <div class="card mn-sum"><div class="mn-sum__grid${noBudget ? '' : ' mn-sum__grid--3'}">
         <div><small>Spent</small><strong>${esc(formatPence(b.totalSpent))}</strong></div>
-        <div><small>${noBudget ? 'Budget' : b.left >= 0 ? 'Left to spend' : 'Over budget'}</small><strong>${noBudget ? 'Not set' : esc(formatPence(Math.abs(b.left)))}</strong></div></div>
-        <p class="fine">${noBudget ? 'Tap a category below to set a monthly budget.' : `Budget ${esc(formatPence(b.totalLimit))}. Paid bills count under the budget category you gave them (Bills if you didn’t pick one).`}</p></div>
+        ${noBudget ? '' : `<div><small>Still due</small><strong>${esc(formatPence(b.totalDue))}</strong></div>`}
+        <div><small>${noBudget ? 'Budget' : b.free >= 0 ? 'Left to spend' : 'Over budget'}</small><strong>${noBudget ? 'Not set' : P(b.free)}</strong></div></div>
+        <p class="fine">${noBudget ? 'Tap a category below to set a monthly budget.' : `Budget ${esc(formatPence(b.totalLimit))}. Left to spend is after the bills still due this month. Bills count under the budget category you gave them, and the lighter part of each bar is still to pay.`}</p></div>
       <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-spend-new">${icon('plus')} Add spending</button></div>
       <section class="section mn-sec--cats"><div class="section__head"><h2>Categories</h2></div><ul class="hh-list">${b.rows.map(row).join('')}</ul></section>
       <section class="section mn-sec--spend"><div class="section__head"><h2>Spending${entries.length ? `<span class="hh-count">${entries.length}</span>` : ''}</h2></div>
