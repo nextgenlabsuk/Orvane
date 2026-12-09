@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.55.0',
+    version: '0.56.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -83,6 +83,7 @@
     'smart-reminders':    { tier: 'premium', icon: 'bolt',           title: 'Advanced smart reminders',     text: 'Repeating, location-aware reminders that nudge until done.' },
     'budgeting':          { tier: 'premium', icon: 'chart',          title: 'Budgeting & bill management',  text: 'Set budgets, track spending and never miss a bill.' },
     'meal-planning':      { tier: 'premium', icon: 'utensils',       title: 'Meals that fill your shopping list', text: 'Save ingredients with your meals and add what you need to the shopping list in one tap.' },
+    'helpers-plus':       { tier: 'premium', icon: 'star',           title: 'Pocket money and past weeks', text: 'Little Helpers: a pocket money jar for each child and how every week went.' },
     'household-advanced': { tier: 'premium', icon: 'sofa',           title: 'Advanced household management', text: 'Shared homes, chore rotas and maintenance schedules.' },
     'smart-scheduling':   { tier: 'premium', icon: 'clock',          title: 'Intelligent daily scheduling', text: 'A suggested plan for your day, built around your commitments.' },
     'morning-briefing':   { tier: 'premium', icon: 'bell',           title: 'Personalised morning briefings', text: 'A daily push summary of your tasks, appointments and bills.' },
@@ -188,7 +189,7 @@
   ];
   const MEMORY_KEYS = MEMORY_CATEGORIES.map((c) => c.key);
   const NOTIF_TYPES = ['task', 'appointment', 'reminder', 'bill', 'missed', 'summary', 'system', 'evening', 'date', 'chore'];
-  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'wellbeing', 'memories', 'notifications'];
+  const COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'helpers', 'wellbeing', 'memories', 'notifications'];
   const REMINDER_KINDS = ['reminder', 'event', 'bill'];
 
   /* ======================================================================
@@ -246,6 +247,24 @@
       items.push({ id: typeof it.id === 'string' && it.id ? it.id : uid(), name: n, quantity: cleanText(it.quantity, 30), category: SHOP_CAT_KEYS.includes(it.category) ? it.category : 'other' });
     });
     return { name, items };
+  }
+  /** Little Helpers sanitiser (0.56.0). Mirrors normalise() in js/helpers-logic.js, which can't be imported here. */
+  function helperNormalise(h) {
+    if (!h || typeof h !== 'object') return null;
+    const intIn = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+    const EMO = ['🦊', '🐻', '🐼', '🦄', '🚀', '⚽', '🦖', '🌟', '🐱', '🐶', '🦁', '🐸'], COL = ['blue', 'green', 'pink', 'purple', 'orange', 'teal'];
+    if (h.kind === 'child') {
+      const name = cleanText(h.name, 40); if (!name) return null;
+      const jobs = []; const seen = new Set();
+      (Array.isArray(h.jobs) ? h.jobs : []).forEach((j) => { const t = cleanText(j, 40); const k = t.toLowerCase(); if (t && !seen.has(k) && jobs.length < 12) { seen.add(k); jobs.push(t); } });
+      return { kind: 'child', name, emoji: EMO.includes(h.emoji) ? h.emoji : EMO[0], colour: COL.includes(h.colour) ? h.colour : COL[0], goal: intIn(h.goal, 1, 100) || 10,
+        prize: cleanText(h.prize, 60), moneyPence: intIn(h.moneyPence, 0, 100000), starPence: intIn(h.starPence, 0, 10000), jobs };
+    }
+    const childId = typeof h.childId === 'string' ? h.childId.slice(0, 64) : '';
+    if (!childId || !/^\d{4}-\d{2}-\d{2}$/.test(String(h.date || ''))) return null;
+    if (h.kind === 'star') return { kind: 'star', childId, date: h.date, name: cleanText(h.name, 60), source: h.source === 'job' ? 'job' : '' };
+    if (h.kind === 'payout') { const pence = intIn(h.pence, 0, 1000000); return pence === null ? null : { kind: 'payout', childId, date: h.date, pence }; }
+    return null;
   }
   /** Meal planner sanitiser. Mirrors normalise() in js/meals-logic.js, which can't be imported here. */
   function mealNormalise(m) {
@@ -374,7 +393,7 @@
     let tracking = false;               // true while signed in: record dirty ids + tombstones for sync
     const subs = new Set();
 
-    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], shoplists: [], routines: [], household: [], meals: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
+    function emptySync() { return { dirty: { tasks: [], reminders: [], shopping: [], shoplists: [], routines: [], household: [], meals: [], helpers: [], wellbeing: [], memories: [], notifications: [] }, tombstones: [], settingsDirty: false }; }
 
     function blank() {
       return {
@@ -387,6 +406,7 @@
         routines: [],
         household: [],
         meals: [],
+        helpers: [],
         wellbeing: [],
         memories: [],
         notifications: [],
@@ -535,6 +555,12 @@
         raw.meals.forEach((m) => {
           const rec = mealNormalise(m);
           if (rec) s.meals.push({ id: id(m.id), ...rec, createdAt: stamp(m.createdAt), updatedAt: stamp(m.updatedAt), ...shareBits(m) });
+        });
+      }
+      if (Array.isArray(raw.helpers)) {
+        raw.helpers.forEach((h) => {
+          const rec = helperNormalise(h);
+          if (rec) s.helpers.push({ id: id(h.id), ...rec, createdAt: stamp(h.createdAt), updatedAt: stamp(h.updatedAt), ...shareBits(h) });
         });
       }
       if (Array.isArray(raw.memories)) {
@@ -1139,7 +1165,7 @@
   const SAVE_SNOOZE_MS = 2 * 24 * 3600 * 1000;
   function localItemCount() {
     let n = 0;
-    for (const col of ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'wellbeing', 'memories']) {
+    for (const col of ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'helpers', 'wellbeing', 'memories']) {
       const list = Store.state[col]; if (Array.isArray(list)) n += list.filter((x) => x && !x.deletedAt).length;
     }
     return n;

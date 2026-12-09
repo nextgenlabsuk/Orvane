@@ -1,0 +1,3 @@
+-- Undo migration 030: removes Little Helpers (every child profile, star and pocket-money payout in it).
+-- Only run this if you really mean to throw the star charts away. The app copes with the table missing (it stops syncing helpers).
+drop table if exists public.helpers;

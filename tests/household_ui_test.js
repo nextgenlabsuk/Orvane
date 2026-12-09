@@ -23,7 +23,7 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
   const browser = await chromium.launch();
   for (const theme of ['dark', 'light']) for (const w of [320, 390]) {
     const { ctx, page, errors } = await boot(browser, { width: w, height: 844 }, theme); const tag = `${theme} ${w}px`;
-    ok(`${tag}: five tabs, Overview first`, (await page.$$eval('#view-household .hh-tab', (b) => b.map((x) => x.textContent.trim()).join())) === 'Overview,Meals,Shopping,Chores,Notes' && (await page.$eval('.hh-tab.is-on', (b) => b.dataset.tab)) === 'overview');
+    ok(`${tag}: six tabs, Overview first`, (await page.$$eval('#view-household .hh-tab', (b) => b.map((x) => x.textContent.trim()).join())) === 'Overview,Meals,Shopping,Chores,Helpers,Notes' && (await page.$eval('.hh-tab.is-on', (b) => b.dataset.tab)) === 'overview');
     const startersIn = async (t) => { await tab(page, t); return (await page.$$('#view-household .hh-starters')).length; };
     ok(`${tag}: empty state offers quick starts for dates, chores and notes`, (await startersIn('overview')) === 1 && (await startersIn('chores')) === 1 && (await startersIn('notes')) === 1);
     await tab(page, 'overview');

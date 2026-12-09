@@ -63,6 +63,7 @@
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3.2 3.4-3.2 13.6 0 17M12 3.5c3.2 3.4 3.2 13.6 0 17"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.2 12.8 4.3 4.2L18.8 7.6"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></symbol>
       <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.2 16.8V11a5.8 5.8 0 0 1 11.6 0v5.8l1.6 1.9H4.6Z"/><path d="M10 21.2a2.3 2.3 0 0 0 4 0"/><path d="M12 3.2V4.6"/></symbol>
@@ -669,6 +670,56 @@
           <p class="field__error" id="mnIcError" role="alert"></p>
         </div>
         <div class="sheet__actions"><button type="button" class="btn btn--danger" id="mnIcDelete" data-action="mn-income-delete" hidden>Delete</button><button type="submit" class="btn btn--primary" id="mnIcSave">Add</button></div>
+      </form>
+    </section>
+  </div>
+
+  <!-- 0.56.0: Little Helpers — give a star -->
+  <div class="modal" id="m-star" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="starTitle">
+      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar"><h2 id="starTitle">Give a star</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div></div>
+      <form class="sheet__form" id="starForm" novalidate>
+        <div class="sheet__scroll">
+          <p class="field__label">What for?</p>
+          <div class="chips lh-reasons" id="starReasons"></div>
+          <div class="field"><label class="field__label" for="starOther">Or type your own</label><input class="input" id="starOther" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Helped Grandma"></div>
+          <p class="field__error" id="starError" role="alert"></p>
+        </div>
+        <div class="sheet__actions"><button type="submit" class="btn btn--primary" id="starSave">Give a star</button></div>
+      </form>
+    </section>
+  </div>
+
+  <!-- 0.56.0: Little Helpers — add or edit a child -->
+  <div class="modal" id="m-child" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="childTitle">
+      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar"><h2 id="childTitle">Add a helper</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div></div>
+      <form class="sheet__form" id="childForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="field"><label class="field__label" for="childName">First name</label><input class="input" id="childName" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Sam"></div>
+          <p class="field__label">Pick a picture</p>
+          <div class="lh-emojis" id="childEmojis" role="radiogroup" aria-label="Picture"></div>
+          <p class="field__label">And a colour</p>
+          <div class="lh-colours" id="childColours" role="radiogroup" aria-label="Colour"></div>
+          <div class="field"><label class="field__label" for="childGoal">Stars to aim for each week</label><input class="input" id="childGoal" type="number" inputmode="numeric" min="1" max="100" value="10"></div>
+          <div class="field"><label class="field__label" for="childPrize">Prize for reaching it</label><input class="input" id="childPrize" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Toy car, chocolate bar, trip to the park"></div>
+          <div class="field"><label class="field__label" for="childJobs">Daily jobs (one per line)</label><textarea class="input" id="childJobs" rows="4" maxlength="500" placeholder="Make my bed&#10;Brush teeth&#10;Put toys away"></textarea>
+            <p class="fine">Ticking a job gives a star, once a day.</p></div>
+          <div id="childMoney">
+            <p class="field__label">Pocket money <span class="lh-prem">Premium</span></p>
+            <div class="lh-money">
+              <div class="field"><label class="field__label" for="childStarPence">Per star (p)</label><input class="input" id="childStarPence" type="number" inputmode="numeric" min="0" max="10000" placeholder="0"></div>
+              <div class="field"><label class="field__label" for="childBonus">For reaching the goal (£)</label><input class="input" id="childBonus" type="text" inputmode="decimal" maxlength="8" placeholder="0.00"></div>
+            </div>
+          </div>
+          <p class="field__error" id="childError" role="alert"></p>
+          <button type="button" class="btn btn--sm btn--ghost lh-del" id="childDelete" data-action="lh-delete" hidden>Remove this helper</button>
+        </div>
+        <div class="sheet__actions"><button type="submit" class="btn btn--primary" id="childSave">Save</button></div>
       </form>
     </section>
   </div>

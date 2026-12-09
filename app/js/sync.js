@@ -13,9 +13,9 @@ import { SYNC_COLLECTIONS, tableFor, colFor, toRow, fromRow, stampOf, settingsTo
 
 const OVERLAP_MS = 2 * 60 * 1000;
 const PAGE = 500;
-const PULL_TABLES = ['tasks', 'appointments', 'reminders', 'shopping_items', 'shopping_lists', 'routines', 'household_info', 'meals', 'wellbeing_entries', 'memories'];
+const PULL_TABLES = ['tasks', 'appointments', 'reminders', 'shopping_items', 'shopping_lists', 'routines', 'household_info', 'meals', 'helpers', 'wellbeing_entries', 'memories'];
 /** Tables a database may not have yet (added by a later migration). Until it does, their changes wait on this device. */
-const NEWER_TABLES = new Set(['meals']);
+const NEWER_TABLES = new Set(['meals', 'helpers']);
 const isMissingTable = (err) => /PGRST205|42P01|could not find the table|does not exist/i.test(`${err && err.code} ${err && err.message}`);
 const PRIVATE_TEXT_COLS = new Set(['memories']);   // wipe content when deleting
 
@@ -32,7 +32,7 @@ export function createSync({ client, user, DM }) {
   let stopped = false, running = null, rerun = false, pushTimer = null, pollTimer = null, retryTimer = null, retryMs = 0;
   let unsub = null;
   const quarantined = [];
-  const SHARED_COLS = ['shopping', 'household', 'reminders', 'meals'];   // collections whose rows can be shared with my partner
+  const SHARED_COLS = ['shopping', 'household', 'reminders', 'meals', 'helpers'];   // collections whose rows can be shared with my partner
   const missing = new Set();            // tables this database doesn't have yet (see NEWER_TABLES)
   /** What I may change on a row my partner owns (never who owns it, which circle it is in, or when it was created). */
   const foreignPatch = (col, it) => {
@@ -74,8 +74,10 @@ export function createSync({ client, user, DM }) {
     }
     // Meals are shared like the shopping list: once in a circle, my meals that aren't in it yet are sent again with it.
     if (id) {
-      const dirty = Store.state.sync.dirty.meals;
-      (Store.state.meals || []).filter((m) => !isForeign(m, user.id) && m.circleId !== id).forEach((m) => { Store.patchQuiet('meals', m.id, { circleId: id }); if (!dirty.includes(m.id)) dirty.push(m.id); });
+      for (const col of ['meals', 'helpers']) {      // Little Helpers (0.56.0) are shared the same way
+        const dirty = Store.state.sync.dirty[col];
+        (Store.state[col] || []).filter((m) => !isForeign(m, user.id) && m.circleId !== id).forEach((m) => { Store.patchQuiet(col, m.id, { circleId: id }); if (!dirty.includes(m.id)) dirty.push(m.id); });
+      }
     }
     return id;
   }

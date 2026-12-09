@@ -2,7 +2,7 @@
 // real database enforces (per-user filtering, stale-write guard, synced_at stamping, dedupe keys).
 window.makeFakeBackend = () => {
   const tables = {};
-  ['tasks', 'appointments', 'reminders', 'shopping_items', 'shopping_lists', 'routines', 'household_info', 'meals', 'wellbeing_entries', 'memories', 'notifications'].forEach((t) => { tables[t] = []; });
+  ['tasks', 'appointments', 'reminders', 'shopping_items', 'shopping_lists', 'routines', 'household_info', 'meals', 'helpers', 'wellbeing_entries', 'memories', 'notifications'].forEach((t) => { tables[t] = []; });
   const settings = { profiles: [], user_preferences: [], notification_preferences: [], entitlements: [], display_devices: [] };   // display_devices rows carry user_id = owner_id here
   let tick = Date.parse('2030-01-01T00:00:00Z');
   const stamp = () => new Date((tick += 1000)).toISOString();
@@ -42,7 +42,7 @@ window.makeFakeBackend = () => {
         if (be.noDisplays && this.t === 'display_devices') return { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.display_devices'" } };
         const store = tables[this.t] || settings[this.t];
         if (!store) return { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public." + this.t + "'" } };
-        const own = (r) => ((this.t === 'shopping_items' || this.t === 'meals' || (this.t === 'household_info' && (['note', 'date', 'chore'].includes(r.category) || (be.eventsBills && r.category === 'amount') || (be.incomeShare && r.category === 'income'))) || (be.eventsBills && (this.t === 'appointments' || this.t === 'reminders'))) && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
+        const own = (r) => ((this.t === 'shopping_items' || this.t === 'meals' || this.t === 'helpers' || (this.t === 'household_info' && (['note', 'date', 'chore'].includes(r.category) || (be.eventsBills && r.category === 'amount') || (be.incomeShare && r.category === 'income'))) || (be.eventsBills && (this.t === 'appointments' || this.t === 'reminders'))) && r.circle_id && r.circle_id === myCircle()) || r[tables[this.t] ? 'user_id' : (this.t === 'profiles' ? 'id' : 'user_id')] === uid;
         if (this.op === 'select') {
           let rows = store.filter(own).filter((r) => this.filters.every((f) => f(r)));
           if (this.ord) rows = rows.slice().sort((a, b) => (a[this.ord[0]] < b[this.ord[0]] ? -1 : 1) * (this.ord[1] ? 1 : -1));
