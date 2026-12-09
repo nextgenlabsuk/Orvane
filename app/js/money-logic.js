@@ -360,3 +360,15 @@ export function directDebitsDue(reminders, amounts, today, skip = () => false, m
     && amounts && amounts.get(b.id) && amounts.get(b.id).dd && !skip(b))
     .sort((a, b) => a.date.localeCompare(b.date)).map((b) => b.id);
 }
+
+/* ---------------- 0.56.0: the five figures for Money on the kitchen display (behind a PIN) ---------------- */
+/** The money month you're in today: Money in, Bills, Spending, Left and (once a budget is set) Spare after budget,
+ *  the same sums as Money › Overview. Only these numbers ever leave the phone for the display. */
+export function displayFigures(items, reminders, amounts, today, payDay = 1, withSpending = false) {
+  const ym = periodKeyFor(today, payDay), p = periodFor(ym, payDay);
+  const o = monthOverview(items, reminders, amounts, ym, withSpending, payDay);
+  const b = withSpending ? budgetSummary(items, reminders, amounts, ym, payDay) : null;
+  const out = { from: p.from, to: p.to, in: o.incomeTotal, bills: o.bills, spending: o.spending, left: withSpending ? o.left : o.leftAfterBills };
+  if (b && b.totalLimit) { out.spare = o.left - b.toCome; out.toCome = b.toCome; }
+  return out;
+}

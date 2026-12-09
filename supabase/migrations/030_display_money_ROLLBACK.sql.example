@@ -1,0 +1,12 @@
+-- Undo migration 030: removes Money on the kitchen display (every PIN and saved figures with it).
+drop function if exists public.display_money(text, text);
+drop function if exists public.money_display_get(text);
+drop function if exists public.money_display_off();
+drop function if exists public.money_display_status();
+drop function if exists public.money_display_put(jsonb);
+drop function if exists public.money_display_set_pin(text);
+drop function if exists public.dm_money_unlock(uuid, uuid, text);
+drop function if exists public.dm_money_hash(text, text);
+drop function if exists public.dm_money_pin_ok(text);
+drop table if exists public.display_money_attempts;
+drop table if exists public.display_money;

@@ -336,4 +336,20 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   const b = M.budgetSummary(items, [{ id: 'rent', kind: 'bill', title: 'Rent', date: '2026-12-14', done: false }], M.amountMap(items), '2026-12');
   ok('toCome = food 340 left + bills 10 free; overspent fun adds nothing', b.toCome === 34000 + 1000, String(b.toCome));
 }
+{ // 0.56.0: the five figures for the kitchen display
+  const M = await import('../app/js/money-logic.js');
+  const items = [
+    { kind: 'income', id: 'i1', title: 'UC', pence: 278760, freq: 'once', date: '2026-12-02' },
+    { kind: 'budget', id: 'b1', title: 'food', pence: 40000 }, { kind: 'budget', id: 'b2', title: 'bills', pence: 130000 },
+    { kind: 'spend', id: 's1', title: 'Aldi', pence: 6000, date: '2026-12-05', cat: 'food' },
+    { kind: 'amount', id: 'a1', title: 'rent', pence: 123514 },
+  ];
+  const rem = [{ id: 'rent', kind: 'bill', title: 'Rent', date: '2026-12-14', done: false }];
+  const f = M.displayFigures(items, rem, M.amountMap(items), '2026-12-09', 1, true);
+  ok('display figures: in, bills, spending, left', f.in === 278760 && f.bills === 123514 && f.spending === 6000 && f.left === 278760 - 123514 - 6000 && f.from === '2026-12-01' && f.to === '2026-12-31', JSON.stringify(f));
+  ok('display figures: spare = left - what budgets can still spend', f.toCome === 34000 + (130000 - 123514) && f.spare === f.left - f.toCome, JSON.stringify(f));
+  const free = M.displayFigures(items, rem, M.amountMap(items), '2026-12-09', 1, false);
+  ok('free plan: left after bills, no spare', free.left === 278760 - 123514 && !('spare' in free) && free.spending === 0, JSON.stringify(free));
+  ok('only numbers and two dates', Object.keys(f).sort().join() === 'bills,from,in,left,spare,spending,to,toCome');
+}
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

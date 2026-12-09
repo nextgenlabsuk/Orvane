@@ -98,6 +98,16 @@ window.makeFakeBackend = () => {
         settings.display_devices.push({ id, user_id: uid, owner_id: uid, name: String(args.p_name || '').trim().slice(0, 40) || 'Kitchen display', night_start: 1320, night_end: 360, created_at: stamp(), last_seen_at: null });
         return { data: { ok: true, id }, error: null };
       }
+      // 0.56.0: Money on the kitchen display (migration 030)
+      if (name.startsWith('money_display_')) {
+        if (be.noDisplayMoney) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + name } };
+        be.money = be.money || {};
+        const m = be.money[uid];
+        if (name === 'money_display_status') return { data: { ok: true, enabled: !!m, updated_at: m ? m.at : null }, error: null };
+        if (name === 'money_display_set_pin') { if (!/^[0-9]{4}$/.test(args.p_pin || '')) return { data: { ok: false, error: 'bad_pin' }, error: null }; be.money[uid] = { ...(m || {}), pin: args.p_pin, at: stamp() }; return { data: { ok: true }, error: null }; }
+        if (name === 'money_display_put') { if (!m) return { data: { ok: false, error: 'off' }, error: null }; m.figures = args.p_figures; m.at = stamp(); be.moneyPuts = (be.moneyPuts || 0) + 1; return { data: { ok: true }, error: null }; }
+        if (name === 'money_display_off') { delete be.money[uid]; return { data: { ok: true }, error: null }; }
+      }
       if (be.noCircles) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + name } };
       const cid = myCircle();
       const names = (c) => circles.members.filter((m) => m.cid === c).map((m) => ({ user_id: m.uid, name: (settings.profiles.find((p) => p.id === m.uid) || {}).display_name || 'Your partner', me: m.uid === uid }));

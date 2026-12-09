@@ -367,3 +367,26 @@ html[data-kd-size="l"] .kd-meals--live .kd-meal.is-past:not(.is-focus) { display
   .kd-clock__hm { font-size: 6.2rem; }
   .kd-clock__ampm { font-size: 2.1rem; }
 }
+
+/* 0.56.0: Money behind a PIN */
+#kdMoneyBtn .ic { width: 1.3rem; height: 1.3rem; }
+.kd-sheet h2 .ic { width: 1.8rem; height: 1.8rem; vertical-align: -0.2rem; }
+.kd-pin__dots { display: flex; justify-content: center; gap: 1.4rem; margin: 0.6rem 0 0.4rem; }
+.kd-pin__dot { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2px solid var(--text); opacity: 0.5; }
+.kd-pin__dot.is-on { background: var(--text); opacity: 1; }
+.kd-pin__dots.is-wrong .kd-pin__dot { border-color: #ff6b86; animation: kd-shake 0.35s; }
+@keyframes kd-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.kd-pin { display: grid; grid-template-columns: repeat(3, minmax(0, 6.5rem)); justify-content: center; gap: 1rem; }
+.kd-pin__key { height: max(56px, 5.2rem); border-radius: 1.2rem; border: 2px solid var(--card-line); background: var(--chip); color: var(--text); font: 700 2.2rem var(--font); cursor: pointer; touch-action: manipulation; display: grid; place-items: center; }
+.kd-pin__key:active { transform: scale(0.96); }
+.kd-pin__key .ic { width: 2rem; height: 2rem; }
+.kd-pin[aria-disabled="true"] .kd-pin__key { opacity: 0.45; pointer-events: none; }
+.kd-mn { list-style: none; margin: 0; padding: 0; }
+.kd-mn__row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--card-line); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.kd-mn__row:last-child { border-bottom: 0; }
+.kd-mn__row small { display: block; font-size: 1.15rem; font-weight: 500; opacity: 0.7; }
+.kd-mn__row strong { font-size: 1.9rem; white-space: nowrap; }
+.kd-mn__row.is-total strong { font-size: 2.3rem; }
+.kd-mn__row.is-in strong, .kd-mn__row.is-pos strong { color: #4fd6a0; }
+.kd-mn__row.is-neg strong { color: #ff6b86; }
+.kd-mn__when { font-size: 1.3rem; font-weight: 600; opacity: 0.7; margin-left: 0.6rem; }

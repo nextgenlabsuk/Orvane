@@ -81,7 +81,7 @@ export function initDisplays(DM) {
         <p class="fine">On the tablet, laptop or TV, open <strong>${esc(displayAddress())}</strong>. It shows a 6-digit code. Scan its QR code with this phone, or type the code here.</p>
         <label class="field"><span class="field__label">Code on the display</span><input class="input hh-kd__code" id="hhKdCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" value="${esc(st.code)}"></label>
         <label class="field"><span class="field__label">Name it</span><input class="input" id="hhKdName" maxlength="40" value="${esc(st.name)}"></label>
-        <p class="fine">It will show your chores, shopping list and calendar (no Money, notes or settings), and can tick chores and add shopping and events. Remove it any time in Settings.</p>
+        <p class="fine">It will show your chores, shopping list and calendar (no notes or settings, and Money only behind a PIN if you turn it on), and can tick chores and add shopping and events. Remove it any time in Settings.</p>
         ${setupGuideHtml(displayAddress(), esc)}
         <div class="hh-kd__btns"><button type="button" class="btn btn--primary" data-action="kd-approve"${st.busy ? ' disabled' : ''}>${st.busy ? 'Pairing…' : 'Pair display'}</button><button type="button" class="btn btn--ghost" data-action="kd-cancel">Cancel</button></div>
       </div>` : '';
@@ -115,7 +115,7 @@ export function initDisplays(DM) {
       <p class="fine">Night clock: between these times the display shows a dim clock (tap it to see everything for 2 minutes).</p>
       ${setupGuideHtml(displayAddress(), esc)}`;
   }
-  function drawPage() { const host = $('#displaysPage'); if (!host) return; const html = pageHtml(); if (host.dataset.html === html) return; if (host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; host.dataset.html = html; host.innerHTML = html; }
+  function drawPage() { const host = $('#displaysPage'); if (!host) return; const html = pageHtml(); if (host.dataset.html === html) return; if (host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; const km = host.querySelector('#kdMoney'); host.dataset.html = html; host.innerHTML = html; if (km) host.appendChild(km); }
 
   function draw() { drawCard(); drawPage(); const v = $('#displaysCount'); if (v) v.textContent = st.list && st.list.length ? String(st.list.length) : ''; }
 

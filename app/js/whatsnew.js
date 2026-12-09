@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.56.0', title: 'Money on the kitchen display, behind a PIN', lines: ['Turn it on in Settings › Paired displays with a 4-number PIN.', 'Your display gets a locked Money button: Money in, Bills, Spending, Left and Spare for this month. It locks itself again after a minute.'] },
   { v: '0.55.0', title: 'Spare after budget', lines: ['Money › Overview now shows what’s really spare once every budget is used, not just what’s left after bills.'] },
   { v: '0.54.0', title: 'Budget you can trust', lines: ['Each budget now shows bills still due, so Left is what you can really spend.', 'Tap What’s in it under a category to see every bill and spend that makes it up.', 'See roughly how much a day you have left for food, fun and more.'] },
   { v: '0.53.0', title: 'Bills in the right budget', lines: ['Give each bill a budget category, like Transport for car insurance or Fun for Netflix.', 'When you mark it paid, it counts towards that budget instead of always going under Bills.'] },
