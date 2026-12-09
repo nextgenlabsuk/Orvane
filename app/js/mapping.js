@@ -16,11 +16,12 @@ import { normalise as wbNormalise } from './wellbeing-logic.js';
 import { normaliseList as listNormalise } from './shoplists-logic.js';
 import { normalise as routineNormalise } from './routines-logic.js';
 import { normalise as mealNormalise } from './meals-logic.js';
+import { normalise as helperNormalise } from './helpers-logic.js';
 const iso = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
 
 /** Household kinds that are shared with a partner automatically. Pay (income) and bill amounts are shared one item at a time, never automatically; budgets and spending are never shared. */
 export const SHARED_KINDS = ['note', 'date', 'chore'];
-export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'wellbeing', 'memories', 'notifications'];
+export const SYNC_COLLECTIONS = ['tasks', 'reminders', 'shopping', 'shoplists', 'routines', 'household', 'meals', 'helpers', 'wellbeing', 'memories', 'notifications'];
 
 export function tableFor(col, item) {
   switch (col) {
@@ -31,6 +32,7 @@ export function tableFor(col, item) {
     case 'routines': return 'routines';
     case 'household': return 'household_info';
     case 'meals': return 'meals';
+    case 'helpers': return 'helpers';
     case 'wellbeing': return 'wellbeing_entries';
     case 'memories': return 'memories';
     case 'notifications': return 'notifications';
@@ -39,7 +41,7 @@ export function tableFor(col, item) {
 }
 
 export function colFor(tbl) {
-  const c = { tasks: 'tasks', appointments: 'reminders', reminders: 'reminders', shopping_items: 'shopping', shopping_lists: 'shoplists', routines: 'routines', household_info: 'household', meals: 'meals', wellbeing_entries: 'wellbeing', memories: 'memories', notifications: 'notifications' }[tbl];
+  const c = { tasks: 'tasks', appointments: 'reminders', reminders: 'reminders', shopping_items: 'shopping', shopping_lists: 'shoplists', routines: 'routines', household_info: 'household', meals: 'meals', helpers: 'helpers', wellbeing_entries: 'wellbeing', memories: 'memories', notifications: 'notifications' }[tbl];
   if (!c) throw new Error(`Unknown table ${tbl}`);
   return c;
 }
@@ -75,6 +77,12 @@ export function toRow(col, item, userId, ctx = {}) {
     case 'meals':   // shared with my partner like the shopping list
       return { ...base, kind: item.kind, title: item.title, note: item.note || '', day: item.kind === 'plan' ? item.date : null, slot: item.kind === 'plan' ? item.slot : null,
         ingredients: item.kind === 'recipe' ? (item.ingredients || []) : [], recipe_id: isUuid(item.recipeId) ? item.recipeId : null, ...(ctx.circleId ? { circle_id: ctx.circleId } : {}), ...stamps };
+    case 'helpers':   // Little Helpers, shared with my partner like the meal planner
+      return { ...base, kind: item.kind, name: item.name || '', emoji: item.kind === 'child' ? item.emoji : '', colour: item.kind === 'child' ? item.colour : '',
+        child_id: item.kind === 'child' ? null : (isUuid(item.childId) ? item.childId : null), day: item.kind === 'child' ? null : item.date, source: item.kind === 'star' ? (item.source || '') : '',
+        goal: item.kind === 'child' ? item.goal : null, prize: item.kind === 'child' ? (item.prize || '') : '', money_pence: item.kind === 'child' ? item.moneyPence : null,
+        star_pence: item.kind === 'child' ? item.starPence : null, jobs: item.kind === 'child' ? (item.jobs || []) : [], pence: item.kind === 'payout' ? item.pence : null,
+        ...(ctx.circleId ? { circle_id: ctx.circleId } : {}), ...stamps };
     case 'wellbeing':
       return { ...base, day: item.day, kind: item.kind, ref: item.ref || '', value: item.value | 0, text: item.text || '', ...stamps };
     case 'memories':
@@ -120,6 +128,12 @@ export function fromRow(tbl, row) {
     case 'meals': {
       const rec = mealNormalise({ kind: row.kind, title: row.title, note: row.note, date: typeof row.day === 'string' ? row.day.slice(0, 10) : '', slot: row.slot, ingredients: row.ingredients, recipeId: row.recipe_id || '' })
         || { kind: 'recipe', title: String(row.title || 'Meal').slice(0, 80) || 'Meal', note: '', ingredients: [], invalid: true };
+      return { ...common, ...rec, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}) };
+    }
+    case 'helpers': {
+      const rec = helperNormalise({ kind: row.kind, name: row.name, emoji: row.emoji, colour: row.colour, childId: row.child_id || '', date: typeof row.day === 'string' ? row.day.slice(0, 10) : '',
+        source: row.source, goal: row.goal, prize: row.prize, moneyPence: row.money_pence, starPence: row.star_pence, jobs: row.jobs, pence: row.pence })
+        || { kind: 'star', childId: String(row.child_id || '-'), date: '1970-01-01', name: '', source: '', invalid: true };
       return { ...common, ...rec, ...(row.circle_id ? { circleId: row.circle_id, ownerId: row.user_id } : {}) };
     }
     case 'wellbeing_entries': {

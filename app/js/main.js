@@ -27,6 +27,7 @@ import { initSharing } from './sharing.js';
 import { initDisplays } from './displays.js';
 import { initDisplayMoney } from './display-money.js';
 import { initMeals } from './meals.js';
+import { initHelpers } from './helpers.js';
 import { initIcsImport } from './ics-import.js';
 import { initHousehold } from './household.js';
 import { initMoney } from './money.js';
@@ -73,5 +74,6 @@ ready().then((DM) => {
   try { initDisplays(DM); } catch (err) { console.error('[Hivora] Kitchen displays failed to start:', err); }
   try { initDisplayMoney(DM); } catch (err) { console.error('[Hivora] Money on the display failed to start:', err); }
   try { initMeals(DM); } catch (err) { console.error('[Hivora] Meal planner failed to start:', err); }
+  try { initHelpers(DM); } catch (err) { console.error('[Hivora] Little Helpers failed to start:', err); }
   try { initAuth(DM); } catch (err) { console.error('[Hivora] Accounts failed to start:', err); }
 }).catch((err) => console.error('[Hivora] Part 2 failed to start:', err));
