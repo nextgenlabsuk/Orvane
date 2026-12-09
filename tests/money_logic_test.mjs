@@ -189,4 +189,25 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   const nx = M.moneyTimeline(items, rem, am, '2026-12', 25, '2026-12-09');
   ok('timeline: next month projects repeating bills', nx.rows.some((r) => r.title === 'Rent' && r.projected && r.date === '2027-01-01'));
 }
+
+// 0.48.0: direct debits
+{
+  const M = await import('../app/js/money-logic.js');
+  const H = await import('../app/js/household-logic.js');
+  const r = H.normalise({ kind: 'amount', title: 'b1', pence: 1500, dd: true });
+  ok('dd: normalise keeps it', r.dd === true && H.normalise({ kind: 'amount', title: 'b1', pence: 1500, dd: 'yes' }).dd === undefined);
+  ok('dd: encode/decode round trip', H.encode(r) === '{"a":1500,"dd":1}' && H.decode('amount', H.encode(r)).dd === true);
+  ok('dd: old rows without it are fine', H.decode('amount', '{"a":200}').dd === undefined && H.encode({ kind: 'amount', pence: 200 }) === '{"a":200}');
+  const items = [{ kind: 'amount', id: 'x', title: 'b1', pence: 1000, dd: true }, { kind: 'amount', id: 'y', title: 'c1', pence: 500 }];
+  const rem = [{ id: 'b1', kind: 'bill', title: 'Rent', date: '2026-11-01', repeat: 'monthly', done: true },
+    { id: 'b2', kind: 'bill', title: 'Rent', date: '2026-12-01', repeat: 'monthly', done: false },
+    { id: 'b3', kind: 'bill', title: 'Rent', date: '2027-01-01', repeat: 'monthly', done: false },
+    { id: 'c1', kind: 'bill', title: 'Phone', date: '2026-12-02', repeat: 'monthly', done: false },
+    { id: 'o1', kind: 'bill', title: 'Old', date: '2026-06-01', repeat: '', done: false, ownerId: 'p' }];
+  const am = M.inheritAmounts(rem, M.amountMap([...items, { kind: 'amount', id: 'z', title: 'o1', pence: 1, dd: true }]));
+  ok('dd: copied to the next payment of the same bill', am.get('b2').dd === true && am.get('b2').inherited === true);
+  ok('dd: due ones only (not future, not without dd, not too old)', JSON.stringify(M.directDebitsDue(rem, am, '2026-12-09')) === '["b2"]');
+  ok('dd: a partner’s bill is skipped', M.directDebitsDue([{ ...rem[1], ownerId: 'p' }], am, '2026-12-09', (b) => b.ownerId === 'p').length === 0);
+  ok('dd: due today counts', JSON.stringify(M.directDebitsDue(rem, am, '2026-12-01')) === '["b2"]');
+}
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

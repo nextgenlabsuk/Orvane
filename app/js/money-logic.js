@@ -27,7 +27,7 @@ export const penceToInput = (p) => (Number.isFinite(p) ? `${Math.floor(p / 100)}
 /** household items -> Map(billId -> { recId, pence }) */
 export function amountMap(items) {
   const m = new Map();
-  for (const i of items || []) if (i && i.kind === 'amount' && i.title && Number.isInteger(i.pence)) m.set(i.title, { recId: i.id, pence: i.pence });
+  for (const i of items || []) if (i && i.kind === 'amount' && i.title && Number.isInteger(i.pence)) m.set(i.title, { recId: i.id, pence: i.pence, dd: !!i.dd });
   return m;
 }
 
@@ -40,9 +40,9 @@ export function inheritAmounts(reminders, amounts) {
     let best = null;
     for (const o of bills) {
       if (o.id === b.id || o.title !== b.title || o.repeat !== b.repeat || o.date >= b.date) continue;
-      const a = out.get(o.id); if (a && (!best || o.date > best.date)) best = { date: o.date, pence: a.pence };
+      const a = out.get(o.id); if (a && (!best || o.date > best.date)) best = { date: o.date, pence: a.pence, dd: !!a.dd };
     }
-    if (best) out.set(b.id, { recId: null, pence: best.pence, inherited: true });
+    if (best) out.set(b.id, { recId: null, pence: best.pence, dd: best.dd, inherited: true });
   }
   return out;
 }
@@ -273,10 +273,21 @@ export function moneyTimeline(items, reminders, amounts, ym, payDay = 1, today =
   for (const x of incomeInRange(items, p.from, p.to)) rows.push({ type: 'in', id: x.id, title: x.title, date: x.date, pence: x.pence, paid: false, projected: false });
   for (const { bill, date, projected } of billsInRange(reminders, p.from, p.to)) {
     const a = amounts && amounts.get(bill.id);
-    rows.push({ type: 'out', id: bill.id, title: bill.title, date, pence: a ? a.pence : null, paid: !projected && !!bill.done, projected });
+    rows.push({ type: 'out', id: bill.id, title: bill.title, date, pence: a ? a.pence : null, paid: !projected && !!bill.done, projected, dd: !!(a && a.dd) });
   }
   rows.sort((a, b) => a.date.localeCompare(b.date) || (a.type === b.type ? a.title.localeCompare(b.title) : a.type === 'in' ? -1 : 1));
   let bal = 0;
   for (const r of rows) { if (r.pence != null) bal += r.type === 'in' ? r.pence : -r.pence; r.balance = bal; r.past = !!today && r.date < today; }
   return { from: p.from, to: p.to, rows, end: bal, pastCount: rows.filter((r) => r.past).length };
+}
+
+/* ---------------- 0.48.0: bills paid by direct debit ---------------- */
+/** Bills that should tick themselves today: paid by direct debit (own or copied from the last payment of the same bill),
+ *  not paid yet, due today or earlier (up to `maxDays` back, so switching it on doesn't rewrite old history), and not
+ *  skipped by `skip(bill)` (e.g. a partner's bill, which ticks on their phone). Oldest first. */
+export function directDebitsDue(reminders, amounts, today, skip = () => false, maxDays = 62) {
+  const oldest = addDays(today, -maxDays);
+  return (reminders || []).filter((b) => b && b.kind === 'bill' && b.date && !b.done && b.date <= today && b.date >= oldest
+    && amounts && amounts.get(b.id) && amounts.get(b.id).dd && !skip(b))
+    .sort((a, b) => a.date.localeCompare(b.date)).map((b) => b.id);
 }
