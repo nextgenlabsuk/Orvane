@@ -1,0 +1,10 @@
+-- Undo 033 (Little Helpers on the kitchen display). Stars already given stay (they're ordinary helpers rows).
+drop function if exists public.display_give_star(text, text, uuid, text, text);
+drop function if exists public.helpers_give_star_pin(text, uuid, text, text);
+drop function if exists public.helpers_pin_status();
+drop function if exists public.display_helpers(text);
+drop function if exists public.dm_give_star(uuid, uuid, uuid, text, text);
+drop function if exists public.dm_helpers_for(uuid, uuid);
+drop function if exists public.dm_pin_check(uuid, uuid, text);
+drop function if exists public.dm_uk_today();
+-- then re-run the display_version definition from 029_meals.sql

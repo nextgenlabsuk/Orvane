@@ -29,6 +29,10 @@ function installFake() {
       { user_id: 'u1', id: 's2', name: 'Bread', checked: true, created_at: '2026-01-01T00:00:02Z', updated_at: ts, deleted_at: null }],
     user_preferences: [{ user_id: 'u1', home_name: null, home_lat: null, home_lon: null }],
     circle_members: [{ user_id: 'u1', circle_id: 'c1' }],
+    helpers: [{ user_id: 'u1', id: 'k1', kind: 'child', name: 'Sam', emoji: '🚀', colour: 'blue', goal: 5, prize: 'Toy car', jobs: ['Make my bed'], created_at: ts, updated_at: ts, deleted_at: null },
+      { user_id: 'u1', id: 'st1', kind: 'star', name: 'Kind', child_id: 'k1', day: day(0), source: '', created_at: ts, updated_at: ts, deleted_at: null },
+      { user_id: 'u1', id: 'st2', kind: 'star', name: 'Make my bed', child_id: 'k1', day: day(0), source: 'job', created_at: ts, updated_at: ts, deleted_at: null },
+      { user_id: 'u1', id: 'st3', kind: 'star', name: 'Gone', child_id: 'k1', day: day(0), source: '', created_at: ts, updated_at: ts, deleted_at: ts }],
   };
   window.__db = db; window.__updates = []; window.__failIds = new Set();
   const q = (tbl) => {
@@ -36,7 +40,7 @@ function installFake() {
     const b = {
       select() { return b; }, order() { return b; }, limit() { return b; },
       eq(k, v) { filters.push((r) => r[k] === v); return b; }, neq(k, v) { filters.push((r) => r[k] !== v); return b; },
-      is(k, v) { filters.push((r) => (r[k] ?? null) === v); return b; }, gte() { return b; },
+      is(k, v) { filters.push((r) => (r[k] ?? null) === v); return b; }, gte() { return b; }, or() { return b; },
       update(p) { patch = p; return b; },
       insert(row) { window.__inserts = (window.__inserts || []).concat([{ tbl, row }]); db[tbl].push({ created_at: new Date().toISOString(), updated_at: new Date().toISOString(), deleted_at: null, checked: false, ...row }); return Promise.resolve({ data: null, error: null }); },
       maybeSingle() { const r = rows.filter((x) => filters.every((f) => f(x))); return Promise.resolve({ data: r[0] || null, error: null }); },
@@ -53,7 +57,13 @@ function installFake() {
     };
     return b;
   };
-  window.__hivoraDisplayConn = { client: { from: q }, user: { id: 'u1' } };
+  window.__rpcs = [];
+  const rpc = async (name, args) => { window.__rpcs.push({ name, args });
+    if (name === 'helpers_pin_status') return { data: { ok: true, pin: true }, error: null };
+    if (name === 'helpers_give_star_pin') { if (args.p_pin !== '2468') return { data: { ok: false, error: 'wrong', left: 4 }, error: null };
+      db.helpers.push({ user_id: 'u1', id: 'new' + window.__rpcs.length, kind: 'star', name: args.p_name, child_id: args.p_child, day: day(0), source: args.p_source, created_at: ts, updated_at: ts, deleted_at: null }); return { data: { ok: true, removed: false }, error: null }; }
+    return { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }; };
+  window.__hivoraDisplayConn = { client: { from: q, rpc }, user: { id: 'u1' } };
 }
 
 (async () => {
@@ -70,6 +80,14 @@ function installFake() {
     ok('live: coming up = all-day today, tonight, tomorrow; the bill is left out', up.length === 3 && /Call Mum/.test(up[0]) && /Late film/.test(up[1]) && /Tomorrow 5:00pm Parents/.test(up[2]) && !up.some((x) => /Council tax/.test(x)), up.join(' / '));
     ok('live: shopping list (Milk to get, Bread got), "1 to get"', /Milk/.test(await page.innerText('.kd-shop')) && (await page.$$('.kd-shop .kd-item.is-got')).length === 1 && /1 to get/.test(await page.innerText('.kd-card--shop h2')));
     ok('live: sample weather is not shown', !(await page.$('.kd-weather')));
+    ok('live: Little Helpers from the helpers table (2 stars today, deleted one left out, bed ticked)', (await page.$$('.kd-lh')).length === 1 && (await page.$$('.kd-lh .kd-star.is-on')).length === 2 && /3 more for Toy car/.test(await page.innerText('.kd-card--kids')));
+    await page.click('[data-star="k1"]'); await page.waitForTimeout(100);
+    ok('live: Make my bed shows as ticked', (await page.getAttribute('[data-star-pick="Make my bed"]', 'aria-pressed')) === 'true');
+    await page.click('[data-star-pick="Helpful"]'); for (const k of '2468') await page.click(`[data-spin="${k}"]`); await page.waitForTimeout(400);
+    const gs = await page.evaluate(() => window.__rpcs.filter((r) => r.name === 'helpers_give_star_pin').slice(-1)[0]);
+    ok('live: Star sends child, reason and PIN to the database', gs && gs.args.p_child === 'k1' && gs.args.p_name === 'Helpful' && gs.args.p_source === '' && gs.args.p_pin === '2468', JSON.stringify(gs));
+    ok('live: tile shows 3 stars after the refresh', /Star for Sam/.test(await page.innerText('#kdSheetH')) && (await page.$$('.kd-lh .kd-star.is-on')).length === 3);
+    await page.keyboard.press('Escape');
     // tick a repeating chore of mine
     await page.click('[data-chore="h1"]'); await page.waitForTimeout(300);
     let u = await page.evaluate(() => window.__updates.slice(-1)[0]);
