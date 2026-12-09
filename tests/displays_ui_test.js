@@ -47,7 +47,7 @@ const txt = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {}
   ok('it’s not a main navigation tab', !(await page.$('.nav a[href="#/display"], nav [href*="display"]')));
   await page.click('#hhDisplay [data-action="kd-setup"]');
   ok('Set up display: tells you the address to open and asks for the code', /nextgenlabsuk|localhost/.test(await txt(page, '#hhKdForm')) && /display\//.test(await txt(page, '#hhKdForm')) && (await page.evaluate(() => document.activeElement.id)) === 'hhKdCode');
-  ok('…and says what the display will and won’t see', /no Money, notes or settings/.test(await txt(page, '#hhKdForm')));
+  ok('…and says what the display will and won’t see', /no notes or settings, and Money only behind a PIN/.test(await txt(page, '#hhKdForm')));
   await page.click('#hhKdForm .kd-guide summary');
   ok('…with a setup guide for Fully Kiosk, iPad Guided Access and laptops/TVs', /Fully Kiosk/.test(await txt(page, '#hhKdForm .kd-guide')) && /Guided Access/.test(await txt(page, '#hhKdForm .kd-guide')) && /F11/.test(await txt(page, '#hhKdForm .kd-guide')));
   await page.click('#hhKdForm .kd-guide summary');

@@ -22,7 +22,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
     window.location.hash = '#/money';
     return { left: last - Number(t.slice(8, 10)) + 1 };
   });
-  await page.waitForTimeout(500); await page.click('[data-action="mn-tab"][data-tab="budget"]'); await page.waitForTimeout(400);
+  await page.waitForSelector('[data-action="mn-tab"][data-tab="budget"]', { timeout: 60000 }); await page.click('[data-action="mn-tab"][data-tab="budget"]'); await page.waitForTimeout(400);
   const tr = await page.textContent('.mn-cat[data-cat="transport"]');
   ok('transport shows spent of budget', /£81\.01 \/ £245\.00/.test(tr), tr);
   ok('transport shows Halfords still due and what is free', /£58\.56 still due · £105\.43 free/.test(tr), tr);
