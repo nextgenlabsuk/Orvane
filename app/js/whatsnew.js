@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.48.0', title: 'Money: quicker and self-ticking', lines: ['Add a bill and its amount in one go, with quick picks like Council tax, Energy and Phone.', 'Tick Paid by direct debit and a bill marks itself paid on its due date.', 'New to Money? A 3-step setup and a How Money works guide show you what to add.'] },
   { v: '0.47.0', title: 'Money: safe to spend', lines: ['Money now shows what’s safe to spend until payday, and how much that is per day.', 'New Timeline: your pay and bills in date order, with what’s left after each one.'] },
   { v: '0.46.3', title: 'Password reset fix', lines: ['Fixed Save new password failing after opening a reset link while an older Hivora tab was open.'] },
   { v: '0.46.2', title: 'Reset links that just work', lines: ['Password reset and sign-up links now work wherever you open them, even inside the Gmail app.'] },

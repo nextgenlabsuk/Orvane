@@ -2159,6 +2159,29 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-tl__today::after { content: ''; flex: 1; height: 2px; border-radius: 2px; background: var(--accent-text); opacity: 0.5; }
 .mn-tl__earlier summary { cursor: pointer; padding: 6px 4px; font-size: 13px; color: var(--muted); }
 .mn-tl__end { margin: 8px 4px 2px; text-align: right; }
+.mn-ddtag { font-weight: 650; color: var(--accent-text); }
+.mn-add__seg { margin-bottom: 14px; }
+.mn-add__pick { margin: 0 0 8px; }
+.mn-add__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.mn-add__amount { font-size: 26px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.mn-add__more { margin-top: 10px; }
+.mn-help h3 { margin: 18px 0 6px; font-size: 16px; }
+.mn-help p, .mn-help li { font-size: 14.5px; line-height: 1.5; }
+.mn-help ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.mn-helprow em { font-style: normal; }
+.mn-setup h2 { margin: 0 0 2px; font-size: 18px; }
+.mn-setup__list { list-style: none; margin: 12px 0 6px; padding: 0; display: grid; gap: 10px; }
+.mn-setup__step { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.mn-setup__step > .btn + .btn { margin-left: 4px; }
+.mn-setup__step { grid-template-columns: 30px minmax(0, 1fr) auto auto; }
+.mn-setup__n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: rgba(var(--blue-rgb), 0.18); }
+.mn-setup__step.is-done .mn-setup__n { background: rgba(79, 214, 160, 0.25); color: var(--low, #4fd6a0); }
+.mn-setup__n .icon { width: 16px; height: 16px; }
+.mn-setup__txt { display: grid; min-width: 0; }
+.mn-setup__txt small { color: var(--muted); font-size: 12.5px; }
+.mn-setup__ok { grid-column: 3 / -1; justify-self: end; font-size: 13px; font-weight: 700; color: var(--low, #4fd6a0); }
+.mn-setup__help { margin-top: 4px; }
+#mnDdRow { margin-top: 4px; }
 
 /* ---- The Orb: phone navigation (replaces the bottom bar below 900px) ---- */
 .orb { display: none; }

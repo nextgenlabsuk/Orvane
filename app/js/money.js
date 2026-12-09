@@ -3,7 +3,7 @@
    Bills are reminders of kind "bill"; each can have an optional amount, kept as a small
    household_info record (see money-logic.js). Local-first and private to the signed-in person.
    ========================================================================== */
-import { safeToSpend, moneyTimeline, inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInRange, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, cleanPayDay, dueLabel, formatPence, monthSummary, ordinal, parseAmount, penceToInput, periodFor, periodKeyFor, periodLabel, shiftMonth, spendInRange, suggestedPayDay } from './money-logic.js';
+import { directDebitsDue, safeToSpend, moneyTimeline, inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInRange, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, cleanPayDay, dueLabel, formatPence, monthSummary, ordinal, parseAmount, penceToInput, periodFor, periodKeyFor, periodLabel, shiftMonth, spendInRange, suggestedPayDay } from './money-logic.js';
 import { readP, writeP } from './look.js';
 import { getPref, setPref } from './prefs.js';
 
@@ -31,7 +31,7 @@ export function initMoney(DM) {
     return `<li class="mn-row mn-row--bill mn-row--${st}" data-id="${esc(b.id)}">
       <button type="button" class="mn-row__main" data-action="edit-reminder" aria-label="Edit ${esc(b.title)}">
         <span class="mn-row__title">${esc(b.title)}${sharedDot(b)}</span>
-        <span class="mn-row__meta">${b.done ? `<span class="mn-paidtag">${icon('check')}Paid</span> · was due ${esc(niceDate(b.date))}` : `${esc(dueLabel(b.date, today))} · ${esc(niceDate(b.date))}`}</span>
+        <span class="mn-row__meta">${b.done ? `<span class="mn-paidtag">${icon('check')}Paid</span> · was due ${esc(niceDate(b.date))}` : `${esc(dueLabel(b.date, today))} · ${esc(niceDate(b.date))}`}${a && a.dd ? ' · <span class="mn-ddtag">Direct debit</span>' : ''}</span>
       </button>
       <div class="mn-row__side">
         <button type="button" class="mn-amt${a ? '' : ' mn-amt--add'}" data-action="mn-amount" aria-label="${a ? `Amount ${formatPence(a.pence)}, tap to change` : `Add an amount for ${esc(b.title)}`}">${a ? esc(formatPence(a.pence)) : '+ Amount'}</button>
@@ -60,7 +60,7 @@ export function initMoney(DM) {
         </div>
         <p class="fine">${s.open ? `${s.open} ${s.open === 1 ? 'bill' : 'bills'} to pay${s.missing ? `. ${s.missing} ${s.missing === 1 ? 'has' : 'have'} no amount yet, so the total is a little low.` : '.'}` : payDay() === 1 ? 'Nothing left to pay this month.' : 'Nothing left to pay before payday.'}</p>
       </div>
-      <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-new">${icon('plus')} Add a bill</button></div>
+      <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-add" data-dir="out">${icon('plus')} Add a bill</button></div>
       ${empty ? `<div class="empty"><div class="empty__art">${icon('receipt')}</div><h3>No bills yet</h3><p>Add rent, council tax, energy, phone: anything you pay regularly. Hivora will remind you before it’s due.</p></div>` : ''}
       ${section('Overdue', g.overdue, amounts, today, 'mn-sec--overdue', g.overdue.length > 1 ? `<button type="button" class="btn btn--sm" data-action="mn-paid-all">${icon('check')} All paid</button>` : '')}
       ${section('Due in the next 7 days', g.soon, amounts, today, 'mn-sec--soon')}
@@ -115,7 +115,7 @@ export function initMoney(DM) {
       return `<li class="mn-tl__row mn-tl__row--${r.type}${r.past ? ' is-past' : ''}${r.type === 'out' && !r.paid && r.date < today ? ' is-overdue' : ''}" data-id="${esc(r.id)}">
         <button type="button" class="mn-tl__btn" data-action="${act}" aria-label="${esc(r.title)}, ${esc(niceDate(r.date))}, ${r.pence == null ? 'no amount' : `${r.type === 'in' ? 'in' : 'out'} ${formatPence(r.pence)}`}. Tap to edit">
           <span class="mn-tl__date"><b>${esc(String(Number(r.date.slice(8, 10))))}</b><small>${esc(niceDate(r.date).split(' ')[0].replace(',', ''))}</small></span>
-          <span class="mn-tl__main"><span class="mn-tl__title">${esc(r.title)}</span><span class="mn-tl__meta">${r.paid ? `${icon('check')}` : ''}${esc(st)}</span></span>
+          <span class="mn-tl__main"><span class="mn-tl__title">${esc(r.title)}</span><span class="mn-tl__meta">${r.paid ? `${icon('check')}` : ''}${esc(st)}${r.type === 'out' && r.dd ? ' · Direct debit' : ''}</span></span>
           <span class="mn-tl__amts"><span class="mn-tl__amt">${amt}</span>${r.balance == null ? '' : `<small class="mn-tl__bal${r.balance < 0 ? ' is-neg' : ''}">${r.balance < 0 ? '-' : ''}${esc(formatPence(Math.abs(r.balance)))} left</small>`}</span>
         </button></li>`;
     };
@@ -146,9 +146,10 @@ export function initMoney(DM) {
     const line = (label, val, cls = '', sub = '') => `<li class="mn-ov__row ${cls}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><strong>${esc(val)}</strong></li>`;
     const next = nextPay(items, todayStr());
     const today = todayStr(), isNow = month === periodKeyFor(today, pd);
+    const setup = setupHtml(items, pd);
     const st = isNow ? safeToSpend(items, Store.state.reminders, amounts, today, pd, premium) : null;
     const hero = st && st.hasPay ? safeHero(st, premium, next) : '';
-    return `${monthNav()}${nudge}
+    return `${monthNav()}${setup || nudge}
       ${hero || `<div class="card mn-sum mn-hero mn-hero--${o.left < 0 ? 'neg' : 'pos'}"><small>${o.left < 0 ? (pd === 1 ? 'Short by the end of the month' : 'Short by payday') : premium ? (pd === 1 ? 'Left at the end of the month' : 'Left by payday') : 'Left after bills'}</small>
         <strong class="mn-hero__big">${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong>
         <p class="fine">${nothing ? 'Add your pay and your bills to see what is left each month.' : next ? `Next pay: ${esc(next.title)} on ${esc(niceDate(next.date))}.` : (pd === 1 ? 'No more pay expected this month.' : 'No more pay expected before the next money month.')}</p></div>`}
@@ -160,10 +161,27 @@ export function initMoney(DM) {
         <li class="mn-ov__row mn-ov__total"><span>Left</span><strong>${o.left < 0 && premium || o.leftAfterBills < 0 && !premium ? '-' : ''}${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong></li>
       </ul></div>
       ${premium ? '' : `<div class="card mn-lock mn-lock--slim"><p>Log your day-to-day spending too and Hivora subtracts it, so you see what is really left.</p><button type="button" class="btn btn--gold" data-action="open-premium" data-feature="budgeting">${icon('sparkles')} See Premium</button></div>`}
-      <div class="mn-actions mn-actions--two"><button type="button" class="btn btn--primary" data-action="mn-income-new">${icon('plus')} Add pay</button><button type="button" class="btn" data-action="mn-new">${icon('plus')} Add a bill</button></div>
+      <div class="mn-actions mn-actions--two"><button type="button" class="btn btn--primary" data-action="mn-add" data-dir="out">${icon('plus')} Add a bill</button><button type="button" class="btn" data-action="mn-add" data-dir="in">${icon('plus')} Add pay</button></div>
       ${o.billsMissing ? `<p class="fine mn-note">Bills without an amount are left out, so the total is a little low. Add amounts on the Bills tab.</p>` : ''}
       ${pdRow}
+      <button type="button" class="mn-pdrow mn-helprow" data-action="mn-help">${icon('sparkles')}<span><b>How Money works</b>: adding pay and bills so the dates line up</span><em>Read</em></button>
       <p class="fine mn-note">Hivora never connects to your bank. You enter pay and bills yourself.</p>`;
+  }
+
+  /** 0.48.0: first-time setup, three steps, shown until there is pay and at least one bill. */
+  function setupHtml(items, pd) {
+    const hasPay = items.some((i) => i.kind === 'income'), hasBill = Store.state.reminders.some((r) => r.kind === 'bill');
+    if (hasPay && hasBill) return '';
+    const pdDone = pd > 1 || getPref('mnSetupPayday') === true;
+    const step = (n, done, title, text, btn) => `<li class="mn-setup__step${done ? ' is-done' : ''}"><span class="mn-setup__n" aria-hidden="true">${done ? icon('check') : n}</span>
+        <span class="mn-setup__txt"><b>${title}</b><small>${text}</small></span>${done ? '<span class="mn-setup__ok">Done</span>' : btn}</li>`;
+    return `<div class="card mn-setup mn-nudge"><h2>Set up Money in 3 steps</h2><p class="fine">About two minutes. Then Hivora shows what’s safe to spend until payday.</p>
+      <ol class="mn-setup__list">
+        ${step(1, pdDone, 'Your payday', pd > 1 ? `Your month starts on the ${esc(ordinal(pd))}` : 'Paid monthly? Start your money month on payday', `<button type="button" class="btn btn--sm btn--primary" data-action="mn-payday">Set</button><button type="button" class="btn btn--sm btn--ghost" data-action="mn-setup-skip" aria-label="Skip: I'm not paid monthly">Skip</button>`)}
+        ${step(2, hasPay, 'Your pay', 'Wages, Universal Credit, Child benefit…', `<button type="button" class="btn btn--sm btn--primary" data-action="mn-add" data-dir="in">Add</button>`)}
+        ${step(3, hasBill, 'Your bills', 'Rent, council tax, energy… with amounts', `<button type="button" class="btn btn--sm btn--primary" data-action="mn-add" data-dir="out">Add</button>`)}
+      </ol>
+      <button type="button" class="btn btn--sm btn--ghost mn-setup__help" data-action="mn-help">How Money works</button></div>`;
   }
 
   function incomeHtml() {
@@ -220,6 +238,7 @@ export function initMoney(DM) {
     const own = amountMap(Store.state.household).get(billId), a = own || inheritAmounts(Store.state.reminders, amountMap(Store.state.household)).get(billId);
     $('#mnSheetTitle').textContent = bill.title;
     input.value = a ? penceToInput(a.pence) : '';
+    $('#mnDd').checked = !!(a && a.dd);
     err.textContent = ''; $('#mnClear').hidden = !own;
     Modal.open('m-money', { focus: '#mnAmount' });
   }
@@ -228,10 +247,11 @@ export function initMoney(DM) {
     if (!editing) return;
     const pence = parseAmount(input.value);
     if (pence === null) { err.textContent = 'Enter an amount like 45 or 45.50.'; input.focus(); return; }
-    const cur = amountMap(Store.state.household).get(editing);
-    if (cur) Store.update('household', cur.recId, { pence });
-    else Store.add('household', { kind: 'amount', title: editing, text: '', pence });
-    Modal.close('m-money'); editing = ''; UI.toast('Amount saved');
+    const cur = amountMap(Store.state.household).get(editing), dd = $('#mnDd').checked;
+    if (cur) Store.update('household', cur.recId, { pence, dd });
+    else Store.add('household', { kind: 'amount', title: editing, text: '', pence, dd });
+    Modal.close('m-money'); editing = ''; UI.toast(dd ? 'Saved. It will mark itself paid when it’s due' : 'Amount saved');
+    autoPay();
   });
   /* spending sheet */
   const sp = { amount: $('#mnSpAmount'), cat: $('#mnSpCat'), note: $('#mnSpNote'), date: $('#mnSpDate'), err: $('#mnSpError'), form: $('#mnSpForm') };
@@ -332,6 +352,57 @@ export function initMoney(DM) {
     } } });
   }
 
+  /* 0.48.0: quick add. Money out = a bill with its amount in one go; Money in = pick a kind of pay, then the pay sheet. */
+  const OUT_PICKS = [['Rent', 'monthly', false], ['Mortgage', 'monthly', true], ['Council tax', 'monthly', true], ['Energy', 'monthly', true], ['Water', 'monthly', true],
+    ['Phone', 'monthly', true], ['Broadband', 'monthly', true], ['TV licence', 'monthly', true], ['Car insurance', 'yearly', false], ['Childcare', 'monthly', false],
+    ['Netflix', 'monthly', false], ['Spotify', 'monthly', false], ['Gym', 'monthly', true]];
+  const IN_PICKS = [['Wages', 'monthly'], ['Partner’s wages', 'monthly'], ['Universal Credit', 'monthly'], ['Child benefit', 'fourweekly'], ['Carer’s allowance', 'weekly'], ['Pension', 'monthly'], ['Something else', 'monthly']];
+  const qa = { form: $('#mnAddForm'), name: $('#mnAddName'), amount: $('#mnAddAmount'), date: $('#mnAddDate'), repeat: $('#mnAddRepeat'), dd: $('#mnAddDd'), err: $('#mnAddError') };
+  let openQuickAdd = () => {};
+  if (qa.form) {
+    $('#mnAddOutChips').innerHTML = OUT_PICKS.map(([n]) => `<button type="button" class="chip" data-action="mn-add-pick" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+    $('#mnAddInChips').innerHTML = IN_PICKS.map(([n, f]) => `<button type="button" class="chip" data-action="mn-add-pay" data-name="${esc(n)}" data-freq="${f}">${esc(n)}</button>`).join('');
+    const dir = () => (qa.form.querySelector('input[name="mnAddDir"]:checked') || {}).value || 'out';
+    const showDir = () => { const out = dir() === 'out'; $('#mnAddOut').hidden = !out; $('#mnAddIn').hidden = out; $('#mnAddActions').hidden = !out; qa.err.textContent = ''; };
+    qa.form.querySelectorAll('input[name="mnAddDir"]').forEach((i) => i.addEventListener('change', showDir));
+    openQuickAdd = (d = 'out') => {
+      qa.form.reset(); qa.date.value = todayStr(); qa.err.textContent = '';
+      qa.form.querySelector(`input[name="mnAddDir"][value="${d === 'in' ? 'in' : 'out'}"]`).checked = true; showDir();
+      qa.form.querySelectorAll('.mn-add__chips .chip').forEach((c) => c.classList.remove('is-on'));
+      const c = Account.circle, other = ((c && c.members) || []).find((m) => !m.me), can = !!(c && c.eventsBills);
+      $('#mnAddShareRow').hidden = !can; if (can) $('#mnAddShareText').textContent = `Share with ${(other && other.name) || 'your partner'}`;
+      Modal.open('m-mnadd', { focus: d === 'in' ? null : '#mnAddName' });
+    };
+    qa.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (dir() !== 'out') return;
+      const title = (qa.name.value || '').replace(/\s+/g, ' ').trim().slice(0, 80), pence = qa.amount.value.trim() ? parseAmount(qa.amount.value) : null;
+      if (!title) { qa.err.textContent = 'Say what it is, like Council tax.'; qa.name.focus(); return; }
+      if (qa.amount.value.trim() && pence === null) { qa.err.textContent = 'Enter an amount like 45 or 45.50.'; qa.amount.focus(); return; }
+      if (!qa.date.value) { qa.err.textContent = 'Pick the next date it’s due.'; return; }
+      const c = Account.circle, share = !$('#mnAddShareRow').hidden && $('#mnAddShare').checked && c && c.eventsBills;
+      const bill = Store.add('reminders', { title, kind: 'bill', category: 'bills', repeat: qa.repeat.value, important: false, date: qa.date.value, time: '', note: '', location: '', organisation: '', building: '', phone: '', parking: '', done: false, ...(share ? { circleId: c.id } : {}) });
+      if (bill && pence !== null) Store.add('household', { kind: 'amount', title: bill.id, text: '', pence, dd: qa.dd.checked });
+      Modal.close('m-mnadd');
+      UI.toast(pence === null ? `${title} added. Add its amount on the Bills tab` : `${title} added`);
+      autoPay();
+    });
+  }
+
+  /* 0.48.0: bills paid by direct debit tick themselves on (or after) their due date. A partner's bill ticks on their phone. */
+  const isTheirs = (r) => { const me = ((Account.circle && Account.circle.members) || []).find((m) => m.me); return !!(r.ownerId && me && r.ownerId !== me.id); };
+  function autoPay() {
+    const amounts = inheritAmounts(Store.state.reminders, amountMap(Store.state.household));
+    const ids = directDebitsDue(Store.state.reminders, amounts, todayStr(), isTheirs);
+    if (!ids.length) return;
+    const names = [];
+    for (const id of ids) { const r = Store.get('reminders', id); if (r && !r.done) { Store.update('reminders', id, { done: true }); DM.fireComplete('reminders', Store.get('reminders', id)); names.push(r.title); } }
+    if (names.length) UI.toast(names.length === 1 ? `${names[0]} went out by direct debit, marked as paid` : `${names.length} direct debits marked as paid`);
+  }
+  setTimeout(autoPay, 2500);                                                         // after the saved data and the first sync are in
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(autoPay, 1500); });
+  setInterval(() => { if (document.visibilityState === 'visible') autoPay(); }, 30 * 60 * 1000);
+
   DM.registerActions({
     'mn-paid': (el) => {
       const li = el.closest('[data-id]'); if (!li) return; const r = Store.get('reminders', li.dataset.id); if (!r) return;
@@ -368,8 +439,29 @@ export function initMoney(DM) {
       if (cur) Store.remove('household', cur.recId);
       Modal.close('m-budget'); budgetCat = ''; UI.toast('Budget removed');
     },
+    'mn-help': () => Modal.open('m-mnhelp'),
+    'mn-setup-skip': () => { setPref('mnSetupPayday', true); DM.views.renderAll(); },
+    'mn-add': (el) => openQuickAdd((el && el.dataset && el.dataset.dir) || 'out'),
+    'mn-add-pick': (el) => {
+      const p = OUT_PICKS.find(([n]) => n === el.dataset.name); if (!p) return;
+      qa.name.value = p[0]; qa.repeat.value = p[1]; qa.dd.checked = p[2];
+      qa.form.querySelectorAll('#mnAddOutChips .chip').forEach((c) => c.classList.toggle('is-on', c === el));
+      qa.amount.focus();
+    },
+    'mn-add-pay': (el) => {
+      Modal.close('m-mnadd');
+      setTimeout(() => {
+        openIncome('');
+        if (el.dataset.name !== 'Something else') ic.name.value = el.dataset.name;
+        ic.freq.value = el.dataset.freq || 'monthly';
+        if (el.dataset.name !== 'Something else') ic.amount.focus();
+      }, 60);
+    },
     'mn-new': () => {
+      const typed = Modal.isOpen('m-mnadd') ? (qa.name.value || '').trim() : '';
+      if (Modal.isOpen('m-mnadd')) Modal.close('m-mnadd');
       DM.views.openReminderSheet();
+      if (typed) { const t = document.getElementById('reminderTitle'); if (t) t.value = typed; }
       const r = document.querySelector('#reminderForm input[name="kind"][value="bill"]');
       if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
     },
