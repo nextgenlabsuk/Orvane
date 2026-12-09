@@ -2,6 +2,8 @@
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
   { v: '0.51.0', title: 'Ingredients under each meal', lines: ['Household › Meals now lists what you need under breakfast, lunch and dinner, and ticks the ones already on the list.'] },
+  { v: '0.50.0', title: 'Money adds up', lines: ['Regular bills you added with their next date now count the payment you made earlier in the month, so Left and Safe to spend take them off.'] },
+  { v: '0.49.0', title: 'Kitchen display fits your screen', lines: ['The kitchen display now shrinks itself to fit laptops and smaller screens, so nothing gets cut off.', 'New Compact text size, and a smaller clock on short screens.', 'New Clock button on the display: just a dim clock to save power. Tap it to wake.'] },
   { v: '0.48.0', title: 'Money: quicker and self-ticking', lines: ['Add a bill and its amount in one go, with quick picks like Council tax, Energy and Phone.', 'Tick Paid by direct debit and a bill marks itself paid on its due date.', 'New to Money? A 3-step setup and a How Money works guide show you what to add.'] },
   { v: '0.47.0', title: 'Money: safe to spend', lines: ['Money now shows what’s safe to spend until payday, and how much that is per day.', 'New Timeline: your pay and bills in date order, with what’s left after each one.'] },
   { v: '0.46.3', title: 'Password reset fix', lines: ['Fixed Save new password failing after opening a reset link while an older Hivora tab was open.'] },
