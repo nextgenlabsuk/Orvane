@@ -18,7 +18,7 @@
   <script>/* Day or Night before first paint (js/display.js decides properly a moment later). */
     (function () { try { var ids = ['night', 'day', 'gold', 'velvet', 'emerald', 'ocean', 'champagne', 'sage'];
       var p = new URLSearchParams(location.search).get('theme'), s = localStorage.getItem('daymate:theme'), l = localStorage.getItem('hivora:display-look');
-      var z = new URLSearchParams(location.search).get('size') || localStorage.getItem('hivora:display-size'); if (z === 's' || z === 'l') document.documentElement.dataset.kdSize = z;
+      var z = new URLSearchParams(location.search).get('size') || localStorage.getItem('hivora:display-size'); if (z === 'xs' || z === 's' || z === 'l') document.documentElement.dataset.kdSize = z;
       if (ids.indexOf(p) >= 0) { document.documentElement.dataset.kd = p; return; }
       if (ids.indexOf(l) >= 0) { document.documentElement.dataset.kd = l; return; }
       var day = s === 'light' || (s !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);

@@ -45,11 +45,39 @@ const undo = new Map();          // chore id -> the chore as it was before a tic
 
 /* ---------- look ---------- */
 const LOOK_KEY = 'hivora:display-look';   // the theme chosen on this display (footer › Theme)
-const SIZE_KEY = 'hivora:display-size';   // text size chosen on this display: s | m | l
-const SIZES = [['s', 'Smaller', 'Fits more on'], ['m', 'Normal', ''], ['l', 'Bigger', 'Easier from across the room']];
-const savedSize = () => { try { const v = localStorage.getItem(SIZE_KEY); return ['s', 'l'].includes(v) ? v : 'm'; } catch (_) { return window.__kdSize || 'm'; } };
-function applySize() { const v = params.get('size') || savedSize(); if (v === 's' || v === 'l') document.documentElement.dataset.kdSize = v; else delete document.documentElement.dataset.kdSize; }
+const SIZE_KEY = 'hivora:display-size';   // text size chosen on this display: xs | s | m | l
+const SIZES = [['xs', 'Compact', 'Small screens and laptops'], ['s', 'Smaller', 'Fits more on'], ['m', 'Normal', ''], ['l', 'Bigger', 'Easier from across the room']];
+const SIZE_IDS = ['xs', 's', 'l'];
+const savedSize = () => { try { const v = localStorage.getItem(SIZE_KEY); return SIZE_IDS.includes(v) ? v : 'm'; } catch (_) { return SIZE_IDS.includes(window.__kdSize) ? window.__kdSize : 'm'; } };
+function applySize() { const v = params.get('size') || savedSize(); if (SIZE_IDS.includes(v)) document.documentElement.dataset.kdSize = v; else delete document.documentElement.dataset.kdSize; fitSoon(); }
 function setSize(v) { try { if (v === 'm') localStorage.removeItem(SIZE_KEY); else localStorage.setItem(SIZE_KEY, v); } catch (_) { window.__kdSize = v; } applySize(); }
+
+/* ---------- fit to the screen ----------
+   Whatever size is picked, if this screen can't show it all (cards cut off, the page scrolling, a list squeezed to a sliver),
+   shrink everything in 5% steps, down to 60%. Re-checked after every redraw and when the window changes size. */
+const ONE_COL = '(max-width: 999.98px), (max-aspect-ratio: 1/1)';   // narrow screens scroll on purpose (display.css)
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 12;
+function crowded() {
+  if (document.documentElement.scrollHeight > window.innerHeight + 2) return 'page';
+  for (const c of document.querySelectorAll('#kdGrid .kd-card')) {
+    if (!c.querySelector('.kd-scroll') && c.scrollHeight > c.clientHeight + 2) return c.className;
+  }
+  for (const s of document.querySelectorAll('#kdGrid .kd-scroll')) {   // a scrolling list must still show about three rows
+    if (s.scrollHeight > s.clientHeight + 2 && s.clientHeight < Math.min(s.scrollHeight, rem() * 9.5)) return 'list';
+  }
+  return '';
+}
+function fitToScreen() {
+  const root = document.documentElement;
+  root.style.setProperty('--kd-fit', '1');
+  if (window.matchMedia && matchMedia(ONE_COL).matches) return;
+  let f = 1;
+  while (f > 0.6 && crowded()) { f = Math.round((f - 0.05) * 100) / 100; root.style.setProperty('--kd-fit', String(f)); }
+  root.dataset.kdFit = String(f);
+}
+let fitTimer = 0;
+function fitSoon() { clearTimeout(fitTimer); fitTimer = setTimeout(fitToScreen, 60); }
+window.addEventListener('resize', fitSoon);
 const savedLook = () => { try { const l = localStorage.getItem(LOOK_KEY); return THEME_IDS.includes(l) ? l : 'auto'; } catch (_) { return 'auto'; } };
 function applyTheme() {
   let saved = null; try { saved = localStorage.getItem('daymate:theme'); } catch (_) { /* private mode */ }
@@ -153,6 +181,7 @@ function render() {
   nightCheck(d);
   $('#kdPlace').textContent = (data.device && data.device.name) || data.place || 'Our kitchen';
   $('#kdStatus').innerHTML = statusHtml();
+  fitSoon();
 }
 function statusHtml() {
   const t = lastOk ? clockParts(lastOk) : null; const at = t ? `${t.hm}${t.ampm}` : '';

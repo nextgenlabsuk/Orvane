@@ -16,7 +16,7 @@ const IDS = ['night', 'day', 'gold', 'velvet', 'emerald', 'ocean', 'champagne', 
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/app/display/`;
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } }); await ctx.route(/jsdelivr|open-meteo|supabase\.co/, (r) => r.abort());
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' }); await ctx.route(/jsdelivr|open-meteo|supabase\.co/, (r) => r.abort());
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base + '?day&sample&at=09:30'); await page.waitForSelector('.kd-card--chores');
   await page.click('#kdLook');
@@ -51,22 +51,45 @@ const IDS = ['night', 'day', 'gold', 'velvet', 'emerald', 'ocean', 'champagne', 
   await page.goto(base + '?day&sample&at=18:30'); await page.waitForSelector('.kd-card--chores');
   const normal = await rootPx();
   await page.click('#kdLook');
-  ok('the Theme button also offers text size, Normal ticked', (await page.$$('[data-size]')).length === 3 && (await page.getAttribute('[data-size="m"]', 'aria-checked')) === 'true');
+  ok('the Theme button also offers text size, Normal ticked', (await page.$$('[data-size]')).length === 4 && (await page.getAttribute('[data-size="m"]', 'aria-checked')) === 'true');
   await page.click('[data-size="s"]'); const smaller = await rootPx();
   await page.click('[data-size="l"]'); const bigger = await rootPx();
-  ok(`Smaller and Bigger change the size (${smaller.toFixed(1)} < ${normal.toFixed(1)} < ${bigger.toFixed(1)}px)`, smaller < normal && bigger > normal);
+  await page.click('[data-size="xs"]'); const compact = await rootPx();
+  ok(`Compact, Smaller and Bigger change the size (${compact.toFixed(1)} < ${smaller.toFixed(1)} < ${normal.toFixed(1)} < ${bigger.toFixed(1)}px)`, compact < smaller && smaller < normal && bigger > normal);
   await page.click('[data-size="s"]'); await page.click('[data-sheet-close]'); await page.reload(); await page.waitForSelector('.kd-card--chores');
-  ok('the size is saved on this display', (await page.evaluate(() => document.documentElement.dataset.kdSize)) === 's' && Math.abs((await rootPx()) - smaller) < 0.1);
+  ok('the size is saved on this display', await page.evaluate(() => document.documentElement.dataset.kdSize === 's' && getComputedStyle(document.documentElement).getPropertyValue('--kd-scale').trim() === '0.84'));
   ok('Tomorrow is its own tile, at least as big as body text', await page.evaluate(() => { const t = document.querySelector('.kd-tomorrow'); const b = document.querySelector('.kd-chore__t'); return !!t && parseFloat(getComputedStyle(t).fontSize) >= parseFloat(getComputedStyle(b).fontSize); }));
-  for (const [w, h] of [[1024, 768], [1280, 800], [1366, 768], [1920, 1080]]) for (const z of ['s', 'm', 'l']) {
+  const SIZES = [[1024, 768], [1280, 800], [1366, 768], [1920, 1080], [1366, 650], [1280, 600], [1536, 730], [1600, 700]];   // the last four: laptop windows with a title bar and taskbar
+  for (const [w, h] of SIZES) for (const z of ['xs', 's', 'm', 'l']) {
     await page.setViewportSize({ width: w, height: h }); await page.goto(`${base}?day&sample&at=18:30&size=${z}`); await page.waitForSelector('.kd-card--chores'); await page.waitForTimeout(80);
     const r = await page.evaluate(() => {
       const bad = [...document.querySelectorAll('.kd-card')].filter((c) => c.scrollHeight > c.clientHeight + 2 || c.getBoundingClientRect().right > innerWidth + 1).map((c) => c.className);
       const tiles = [...document.querySelectorAll('.kd-meal, .kd-tomorrow')].filter((t) => t.scrollHeight > t.clientHeight + 2).map((t) => t.className);
-      return { bad, tiles, scrolls: document.documentElement.scrollHeight > innerHeight + 1 };
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const lists = [...document.querySelectorAll('.kd-scroll')].filter((x) => x.scrollHeight > x.clientHeight + 2 && x.clientHeight < Math.min(x.scrollHeight, rem * 9.5) - 1).map((x) => x.className);
+      return { bad, tiles, lists, scrolls: document.documentElement.scrollHeight > innerHeight + 1, fit: document.documentElement.dataset.kdFit };
     });
-    ok(`fits at ${w}×${h}, ${z === 's' ? 'Smaller' : z === 'm' ? 'Normal' : 'Bigger'}`, !r.bad.length && !r.tiles.length && !r.scrolls, JSON.stringify(r));
+    ok(`fits at ${w}×${h}, ${({ xs: 'Compact', s: 'Smaller', m: 'Normal', l: 'Bigger' })[z]} (fit ${r.fit})`, !r.bad.length && !r.tiles.length && !r.lists.length && !r.scrolls, JSON.stringify(r));
+    if (SHOTS && w === 1366 && h === 650) await page.screenshot({ path: `${SHOTS}/laptop-${z}.png` });
     if (SHOTS && w === 1280) await page.screenshot({ path: `${SHOTS}/size-${z}-1280.png` });
+  }
+  // A busy day like Luke's laptop (9 Dec): lots coming up, a long shopping list, in a short laptop window → it shrinks to fit
+  await page.route('**/js/display-fake.js', async (route) => {
+    const r = await route.fetch(); let body = await r.text();
+    body = body.replace('upcoming: evening', `upcoming: [${Array.from({ length: 7 }, (_, i) => `{ time: '${String(9 + i).padStart(2, '0')}:00', label: 'Christmas Jumper Day + school nativity rehearsal ${i}' }`).join(',')}],\n    _was: evening`);
+    body = body.replace("{ id: 's6', name: 'Washing-up liquid', got: false },", `{ id: 's6', name: 'Washing-up liquid', got: false },${Array.from({ length: 12 }, (_, i) => `{ id: 'x${i}', name: 'Jacket potatoes frozen ${i}', got: false }`).join(',')}`);
+    route.fulfill({ response: r, body });
+  });
+  for (const [w, h, z] of [[1280, 640, 'm'], [1536, 760, 'm'], [1366, 680, 'm'], [1920, 1000, 'm'], [1280, 600, 'l'], [1100, 560, 'l']]) {
+    await page.setViewportSize({ width: w, height: h }); await page.goto(`${base}?day&sample&at=11:10&size=${z}`); await page.waitForSelector('.kd-card--chores'); await page.waitForTimeout(200);
+    const r = await page.evaluate(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const bad = [...document.querySelectorAll('.kd-card')].filter((c) => !c.querySelector('.kd-scroll') && c.scrollHeight > c.clientHeight + 2).map((c) => c.className);
+      const up = document.querySelector('.kd-scroll--up'); const rows = up ? [...up.querySelectorAll('li')].filter((li) => li.getBoundingClientRect().bottom <= up.getBoundingClientRect().bottom + 1).length : 0;
+      return { bad, rows, scrolls: document.documentElement.scrollHeight > innerHeight + 1, fit: document.documentElement.dataset.kdFit, rem };
+    });
+    ok(`busy day at ${w}×${h} ${z}: nothing cut off, Coming up shows at least 3 rows (fit ${r.fit}, ${r.rows} rows)`, !r.bad.length && !r.scrolls && r.rows >= 3, JSON.stringify(r));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/busy-${w}x${h}-${z}.png` });
   }
   ok('no page errors', !errors.length, errors.join(' | '));
   await ctx.close(); await browser.close(); server.close();
