@@ -208,7 +208,8 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   const am = M.inheritAmounts(rem, M.amountMap([...items, { kind: 'amount', id: 'z', title: 'o1', pence: 1, dd: true }]));
   ok('dd: copied to the next payment of the same bill', am.get('b2').dd === true && am.get('b2').inherited === true);
   ok('dd: due ones only (not future, not without dd, not too old)', JSON.stringify(M.directDebitsDue(rem, am, '2026-12-09')) === '["b2"]');
-  ok('dd: a partner’s bill is skipped', M.directDebitsDue([{ ...rem[1], ownerId: 'p' }], am, '2026-12-09', (b) => b.ownerId === 'p').length === 0);
+  ok('dd: a partner’s bill waits until the day after it’s due (0.57.0)', M.directDebitsDue([{ ...rem[1], ownerId: 'p' }], am, rem[1].date, (b) => b.ownerId === 'p').length === 0
+    && M.directDebitsDue([{ ...rem[1], ownerId: 'p' }], am, '2026-12-09', (b) => b.ownerId === 'p').length === 1);
   ok('dd: due today counts', JSON.stringify(M.directDebitsDue(rem, am, '2026-12-01')) === '["b2"]');
 }
 
