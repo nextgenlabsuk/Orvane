@@ -118,7 +118,7 @@ Useful variations: `node tests/run-all.mjs --only planner,sync` (just those), `-
 2. Deploy the `assistant` function (`supabase/functions/assistant`, JWT required).
 3. Add the secret `GEMINI_API_KEY` (Supabase → Edge Functions → Secrets). Never put it in the app or in GitHub.
 4. Optional secrets: `AI_PROVIDER` (`gemini` | `anthropic` | `openai-compatible`), `AI_MODEL`, `AI_BASE_URL`, `AI_API_KEY`.
-Daily AI allowance (migration 019): Free 5, Premium 15 messages per UTC day (resets at midnight UTC). The plan comes from the `entitlements` table, never from the app, and the count is kept in `ai_usage` by the server only.
+Daily AI allowance (migration 019): Free 3 (was 5 until 0.46.1; set in `ai_settings`), Premium 15 messages per UTC day (resets at midnight UTC). The plan comes from the `entitlements` table, never from the app, and the count is kept in `ai_usage` by the server only.
 The limits are editable in the admin-only `ai_settings` table (Supabase SQL editor; ordinary users cannot read or write it):
 `update public.ai_settings set value = 20 where key = 'premium_daily_messages';`
 Keys: `free_daily_messages`, `premium_daily_messages`, `max_input_tokens` (default 6000), `max_output_tokens` (default 1000). Changes apply on the next message — no redeploy. `ai_usage` also records input/output tokens and the model per user per day.
