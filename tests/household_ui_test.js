@@ -16,14 +16,33 @@ async function boot(browser, vp, theme) {
   await page.evaluate(() => { location.hash = '#/household'; }); await page.waitForSelector('#view-household .hh'); 
   return { ctx, page, errors };
 }
+const tab = async (page, t) => { await page.click(`#view-household .hh-tab[data-tab="${t}"]`); await page.waitForSelector(`#view-household .hh[data-tab="${t}"]`); await page.waitForTimeout(120); };
 const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
 (async () => {
   await new Promise((r) => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
   for (const theme of ['dark', 'light']) for (const w of [320, 390]) {
     const { ctx, page, errors } = await boot(browser, { width: w, height: 844 }, theme); const tag = `${theme} ${w}px`;
-    ok(`${tag}: empty state offers quick starts for all three`, (await page.$$('#view-household .hh-starters')).length === 3);
-    ok(`${tag}: Shopping row still opens the list`, await (async () => { await page.click('.hh-shop'); await page.waitForSelector('#m-shopping .sheet', { state: 'visible' }); const o = await page.isVisible('#shoppingInput'); await page.keyboard.press('Escape'); await page.waitForTimeout(350); return o; })());
+    ok(`${tag}: five tabs, Overview first`, (await page.$$eval('#view-household .hh-tab', (b) => b.map((x) => x.textContent.trim()).join())) === 'Overview,Meals,Shopping,Chores,Notes' && (await page.$eval('.hh-tab.is-on', (b) => b.dataset.tab)) === 'overview');
+    const startersIn = async (t) => { await tab(page, t); return (await page.$$('#view-household .hh-starters')).length; };
+    ok(`${tag}: empty state offers quick starts for dates, chores and notes`, (await startersIn('overview')) === 1 && (await startersIn('chores')) === 1 && (await startersIn('notes')) === 1);
+    await tab(page, 'overview');
+    await page.click('.hh-shop'); await page.waitForSelector('#view-household .hh[data-tab="shopping"]');
+    ok(`${tag}: Shopping row opens the Shopping tab with the list on the page`, await page.isVisible('#view-household #shoppingInput') && /#\/household\/shopping$/.test(page.url()));
+    await page.fill('#shoppingInput', 'Milk'); await page.press('#shoppingInput', 'Enter'); await page.waitForTimeout(250);
+    ok(`${tag}: adding on the page keeps the box focused`, await page.evaluate(() => document.activeElement && document.activeElement.id === 'shoppingInput') && /Milk/.test(await page.textContent('#view-household #shoppingList')));
+    await page.click('#view-household .shop__item [data-action="toggle-shop"]'); await page.waitForTimeout(250);
+    ok(`${tag}: ticking on the page works, and Clear ticked shows`, await page.evaluate(() => DAYMATE.Store.state.shopping[0].checked) && await page.isVisible('#view-household [data-action="clear-shopping"]'));
+    await page.click('#view-household [data-action="clear-shopping"]'); await page.waitForTimeout(250);
+    ok(`${tag}: Clear ticked empties it`, await page.evaluate(() => DAYMATE.Store.state.shopping.length === 0));
+    await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(250);
+    await page.evaluate(() => document.querySelector('[data-action="open-shopping"]') ? document.querySelector('[data-action="open-shopping"]').click() : DAYMATE.views.renderAll());
+    await page.waitForSelector('#m-shopping .sheet', { state: 'visible' }).catch(() => {});
+    ok(`${tag}: elsewhere, the sheet still holds the list`, await page.isVisible('#m-shopping #shoppingInput'));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+    await page.evaluate(() => { location.hash = '#/household'; }); await page.waitForSelector('#view-household .hh');
+    ok(`${tag}: Household remembers the last tab (Shopping) and the list is back on the page`, (await page.$eval('.hh-tab.is-on', (b) => b.dataset.tab)) === 'shopping' && await page.isVisible('#view-household #shoppingInput'));
+    await tab(page, 'chores');
     // chore via quick start
     await page.click('.hh-starters [data-title="Take the bins out"]'); await page.waitForSelector('#m-household .sheet', { state: 'visible' });
     ok(`${tag}: quick start prefills the sheet`, (await page.inputValue('#hhTitle')) === 'Take the bins out' && (await page.inputValue('#hhRepeat')) === 'weekly');
@@ -44,12 +63,15 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     await page.evaluate(() => { const S = DAYMATE.Store; const y = new Date(Date.now() - 3 * 864e5).toLocaleDateString('en-CA'); S.add('household', { kind: 'chore', title: 'Fix the gate', text: '', every: '', due: y, lastDone: '', done: false }); });
     await page.waitForTimeout(200);
     ok(`${tag}: overdue chore sorts first with a red "3 days overdue" badge`, await page.$eval('.hh-row', (e) => /Fix the gate/.test(e.textContent) && /3 days overdue/.test(e.textContent)));
+    await tab(page, 'overview');
     ok(`${tag}: overview counts the overdue chore`, /overdue/.test(await page.textContent('.hh-over__top p')) && (await page.$('.sumchip.is-alert')) !== null);
+    await page.click('.sumchip.is-alert'); await page.waitForSelector('#view-household .hh[data-tab="chores"]');
     await page.click('.hh-row--overdue [data-action="hh-done"]'); await page.waitForTimeout(250);
     ok(`${tag}: one-off chore becomes Done and drops to the bottom`, await page.$eval('.hh-list', (l) => { const r = l.lastElementChild; return /Fix the gate/.test(r.textContent) && /Done/.test(r.textContent); }));
     await page.click('.hh-row--done [data-action="hh-done"]'); await page.waitForTimeout(250);
     ok(`${tag}: ticking a done one-off reopens it`, !(await page.evaluate(() => DAYMATE.Store.state.household.find((i) => i.title === 'Fix the gate').done)));
     // date
+    await tab(page, 'overview');
     await page.click('[data-action="hh-new"][data-kind="date"].chip-btn'); await page.waitForSelector('#m-household .sheet', { state: 'visible' });
     await page.fill('#hhTitle', 'Car MOT'); await page.click('#hhSave');
     ok(`${tag}: key date needs a date`, /Pick a date/.test(await page.textContent('#hhDateError')));
@@ -58,6 +80,7 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     ok(`${tag}: key date shows "In 5 days" and repeats yearly`, /In 5 days/.test(await page.textContent('#view-household')) && /every year/.test(await page.textContent('#view-household')));
     ok(`${tag}: overview shows next key date`, /Car MOT/.test(await page.textContent('.hh-next')));
     // note
+    await tab(page, 'notes');
     await page.click('.hh-starters [data-title="Wifi"]'); await page.waitForSelector('#m-household .sheet', { state: 'visible' });
     ok(`${tag}: note sheet hides date and repeat`, !(await page.isVisible('#hhDate')) && !(await page.isVisible('#hhRepeat')));
     await page.fill('#hhText', 'Network: Home\nPassword: hunter2'); await page.click('#hhSave'); await page.waitForTimeout(300);
@@ -78,6 +101,7 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     // offline
     await ctx.setOffline(true);
     await page.evaluate(() => { location.hash = '#/household'; }); await page.waitForSelector('#view-household .hh');
+    await tab(page, 'notes');
     await page.click('[data-action="hh-new"][data-kind="note"].chip-btn'); await page.fill('#hhTitle', 'Offline note'); await page.click('#hhSave'); await page.waitForTimeout(300);
     ok(`${tag}: works offline`, /Offline note/.test(await page.textContent('#view-household')));
     await ctx.setOffline(false);
@@ -87,8 +111,10 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const m = await overflow(page); ok(`${tag}: no horizontal overflow`, m.sw <= m.cw, JSON.stringify(m));
     await page.evaluate(() => DAYMATE.Store.add('household', { kind: 'chore', title: 'A very long chore name '.repeat(3).slice(0, 80), text: '', every: 'monthly', due: new Date().toLocaleDateString('en-CA'), lastDone: '', done: false }));
     await page.waitForTimeout(200); const m2 = await overflow(page); ok(`${tag}: long names wrap, no overflow`, m2.sw <= m2.cw, JSON.stringify(m2));
+    for (const t of ['meals', 'shopping', 'chores', 'notes', 'overview']) { await tab(page, t); const mm = await overflow(page); if (mm.sw > mm.cw) ok(`${tag}: ${t} tab overflows`, false, JSON.stringify(mm)); }
     const small = await page.$$eval('#view-household button:not([data-action="pw-edit"])', (bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 28 || r.width < 28); }).length);
     ok(`${tag}: tap targets at least 28px`, small === 0, String(small));
+    await tab(page, 'overview');
     ok(`${tag}: one Premium entry (meal planning + advanced household)`, (await page.$$('#view-household .feature--premium')).length === 1 && /Meal/i.test(await page.textContent('#view-household .feature--premium')));
     ok(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();

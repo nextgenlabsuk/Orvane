@@ -37,7 +37,9 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await page.evaluate(() => DAYMATE.Modal.close('m-shopping')); await page.waitForTimeout(1200);   // closing a sheet steps the history back
   await page.evaluate(() => { window.location.hash = '#/household'; });
   await page.waitForSelector('#view-household .hh', { timeout: 20000 }); await page.waitForTimeout(500);
-  d = await dots('.hh-row, .hh-note');
+  d = [];
+  for (const t of ['chores', 'overview', 'notes']) { await page.evaluate((t) => { window.location.hash = `#/household/${t}`; }, t); await page.waitForSelector(`#view-household .hh[data-tab="${t}"]`); await page.waitForTimeout(250); d = d.concat(await dots('.hh-row, .hh-note')); }
+  await page.evaluate(() => { window.location.hash = '#/household/chores'; }); await page.waitForSelector('#view-household .hh[data-tab="chores"]');
   ok('household: shared chore, date and note each have a dot', d.length === 3 && d.filter((x) => x === 'Added by Ben').length === 1 && d.filter((x) => x === 'Shared with Ben').length === 2, JSON.stringify(d));
   ok('household: a private chore has no dot', (await page.$$eval('.hh-row', (els) => els.filter((e) => /Private chore/.test(e.innerText) && e.querySelector('.shared-dot')).length)) === 0);
   // a shared item must still know it is shared (and whose it is) after the app is closed and opened again

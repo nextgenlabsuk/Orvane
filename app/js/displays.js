@@ -7,6 +7,7 @@
    If the database doesn't have displays yet, both places say so instead of failing.
    ========================================================================== */
 import { session } from './session.js';
+import { setPref } from './prefs.js';
 
 const ERRORS = {
   invalid_code: 'That code isn’t right, or it has changed. Check the display for the current code.',
@@ -168,6 +169,7 @@ export function initDisplays(DM) {
     const m = /^#\/pair\/(\d{3}\s?\d{3})/.exec(decodeURIComponent(window.location.hash));
     if (!m) return;
     Object.assign(st, { open: true, code: normaliseCode(m[1]), msg: Account.user ? 'Check the name, then tap Pair display.' : 'Sign in first, then come back to this screen.' });
+    setPref('hhTab', 'overview');                      // the Kitchen display card is on Household › Overview
     window.location.replace('#/household');
     setTimeout(() => { draw(); const b = $('#hhDisplay'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }, 60);
   }

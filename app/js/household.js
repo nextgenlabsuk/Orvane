@@ -4,8 +4,13 @@
    like everything else. Items belong to the person who made them; chores, dates and notes can be shared with a partner (see sharing.js).
    ========================================================================== */
 import { makeSharedDot } from './shared-dot.js';
+import { getPref, setPref } from './prefs.js';
+import { dayPlan, addDays } from './meals-logic.js';
 import { CHORE_EVERY, DATE_REPEATS, LIMITS, choreStatus, completeChore, dateInfo, everyLabel, overview, sortChores, sortDates, whenLabel, normalise } from './household-logic.js';
 
+/** Household tabs (0.46.0), like Money's. The last one used is remembered on this device; #/household/<tab> opens one. */
+export const HH_TABS = [['overview', 'Overview'], ['meals', 'Meals'], ['shopping', 'Shopping'], ['chores', 'Chores'], ['notes', 'Notes']];
+const TAB_KEYS = HH_TABS.map(([k]) => k);
 const STARTERS = {
   chore: [['Take the bins out', 'weekly'], ['Change the bedding', 'weekly'], ['Clean the bathroom', 'weekly'], ['Hoover downstairs', 'weekly']],
   date: [['Car MOT', 'yearly'], ['Car tax', 'yearly'], ['Boiler service', 'yearly'], ['Birthday', 'yearly']],
@@ -69,9 +74,35 @@ export function initHousehold(DM) {
   const section = (kind, heading, body, count) => `<section class="section hh-sec" aria-labelledby="hh-h-${kind}">
       <div class="section__head"><h2 id="hh-h-${kind}">${heading}${count ? `<span class="hh-count">${count}</span>` : ''}</h2><button type="button" class="chip-btn" data-action="hh-new" data-kind="${kind}">${icon('plus')}Add</button></div>${body}</section>`;
 
-  function chip(n, label, cls = '') { return `<div class="sumchip ${cls}"><strong>${n}</strong><small>${esc(label)}</small></div>`; }
+
+  const tabFromHash = () => { const m = /^#\/household\/([a-z]+)/.exec(location.hash); return m && TAB_KEYS.includes(m[1]) ? m[1] : ''; };
+  let tab = tabFromHash() || (TAB_KEYS.includes(getPref('hhTab')) ? getPref('hhTab') : 'overview');
+  function setTab(t) {
+    if (!TAB_KEYS.includes(t)) t = 'overview';
+    tab = t; setPref('hhTab', t);
+    try { history.replaceState(null, '', `${location.pathname}${location.search}#/household${t === 'overview' ? '' : `/${t}`}`); } catch (_) { /* fine without */ }
+    DM.views.renderAll();
+    const h = document.getElementById('view-household'); if (h) { const b = h.querySelector(`.hh-tab[data-tab="${t}"]`); if (b && document.activeElement && document.activeElement.classList.contains('hh-tab')) b.focus({ preventScroll: true }); }
+  }
+
+  const tabs = () => `<div class="mn-tabs hh-tabs" role="tablist" aria-label="Household sections">${HH_TABS.map(([k, l]) =>
+    `<button type="button" role="tab" class="mn-tab hh-tab${tab === k ? ' is-on' : ''}" aria-selected="${tab === k}" data-action="hh-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
+
+  /** Tonight's (or the next) planned meal, for the Overview. */
+  function tonightTile(today) {
+    const meals = Store.state.meals || [];
+    const now = new Date().getHours();
+    const p = dayPlan(meals, today); const tm = dayPlan(meals, addDays(today, 1));
+    const pick = (now < 10 && p.breakfast && ['Breakfast', p.breakfast]) || (now < 14 && p.lunch && ['Lunch', p.lunch]) || (p.dinner && ['Dinner', p.dinner]);
+    const label = pick ? (pick[0] === 'Dinner' ? 'Tonight · Dinner' : `Today · ${pick[0]}`) : 'Tonight';
+    const next = tm.dinner ? `Tomorrow: ${tm.dinner.title}${tm.dinner.note ? ` (${tm.dinner.note})` : ''}` : '';
+    return `<button type="button" class="hh-tonight${pick ? '' : ' is-empty'}" data-action="hh-tab" data-tab="meals">
+      <small>${esc(label)}</small><strong>${esc(pick ? pick[1].title : 'Nothing planned yet')}</strong>${pick && pick[1].note ? `<span>${esc(pick[1].note)}</span>` : ''}${next ? `<span>${esc(next)}</span>` : pick ? '' : '<span>Plan this week’s meals</span>'}
+    </button>`;
+  }
 
   function render(host) {
+    const ht = tabFromHash(); if (ht && ht !== tab) { tab = ht; setPref('hhTab', ht); }
     const today = todayStr();
     const all = Store.state.household;
     const o = overview(all, today, shoppingLeft());
@@ -84,25 +115,51 @@ export function initHousehold(DM) {
     else if (o.doneChores) headline = 'Every chore is done. Enjoy the quiet.';
     else headline = 'Your home at a glance.';
     const next = o.nextDate ? `<button type="button" class="hh-next" data-action="hh-edit" data-id="${esc(o.nextDate.d.id)}">${icon('calendar')}<span><small>Next key date</small><strong>${esc(o.nextDate.d.title)}</strong> · ${esc(whenLabel(o.nextDate.info.days).toLowerCase())}</span></button>` : '';
-    host.innerHTML = `<div class="hh">
-      <section class="card hh-over" aria-label="Household overview">
+    const left = shoppingLeft(); const ticked = Store.state.shopping.some((i) => i.checked);
+    const chip2 = (n, label, t, cls = '') => `<button type="button" class="sumchip sumchip--btn ${cls}" data-action="hh-tab" data-tab="${t}"><strong>${n}</strong><small>${esc(label)}</small></button>`;
+    let body = '';
+    if (tab === 'overview') {
+      body = `<section class="card hh-over" aria-label="Household overview">
         <div class="hh-over__top"><span class="hh-over__ico">${icon('sofa')}</span><div><h2>Your home</h2><p>${esc(headline)}</p></div></div>
         <div class="sumrow hh-sum">
-          ${chip(o.overdue + o.dueToday, 'Chores due', o.overdue ? 'is-alert' : '')}${chip(o.datesSoon, 'Dates in 14 days')}${chip(o.notes, 'Notes')}
+          ${chip2(o.overdue + o.dueToday, 'Chores due', 'chores', o.overdue ? 'is-alert' : '')}${chip2(left, 'To buy', 'shopping')}${chip2(o.notes, 'Notes', 'notes')}
         </div>
         ${next}
-        <button type="button" class="hh-shop" data-action="open-shopping">${icon('basket')}<span>Shopping list</span><em>${shoppingLeft() ? `${shoppingLeft()} to buy` : 'Nothing to buy'}</em>${icon('chevron')}</button>
+        <button type="button" class="hh-shop" data-action="hh-tab" data-tab="shopping">${icon('basket')}<span>Shopping list</span><em>${left ? `${left} to buy` : 'Nothing to buy'}</em>${icon('chevron')}</button>
       </section>
-      <section class="section hh-sec hh-meals" id="hhMeals" aria-labelledby="hh-h-meals"></section>
-      ${section('chore', 'Chores', chores.length ? `<ul class="hh-list">${chores.map((c) => choreRow(c, today)).join('')}</ul>` : `<div class="card hh-empty"><p>Recurring jobs that never slip through the cracks.</p>${starters('chore')}</div>`, chores.length)}
+      ${tonightTile(today)}
       ${section('date', 'Key dates', dates.length ? `<ul class="hh-list">${dates.map((d) => dateRow(d, today)).join('')}</ul>` : `<div class="card hh-empty"><p>MOTs, renewals, birthdays: get a heads-up before they sneak up.</p>${starters('date')}</div>`, dates.length)}
-      ${section('note', 'Home notes', notes.length ? `<ul class="hh-notes">${notes.map(noteCard).join('')}</ul>` : `<div class="card hh-empty"><p>Bin days, meter readings, who to ring when the boiler dies.</p>${starters('note')}</div>`, notes.length)}
       <section class="card hh-kd" id="hhDisplay" aria-label="Kitchen display"></section>
       ${DM.Account.showUpsell() ? `      <h3 class="group-title">With Premium</h3>
-      <ul class="features">${(() => { const fs = ['meal-planning', 'household-advanced'].map((f) => DM.FEATURES[f]); return `<li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="household-advanced"><span class="feature__icon">${icon(fs[0].icon)}</span><span class="feature__text"><strong>More for your household</strong><small>${esc(fs.map((x) => x.title).join(' · '))}</small></span><span class="feature__side"><span class="badge badge--premium">${icon('lock')}Premium</span>${icon('chevron', 'feature__chev')}</span></button></li>`; })()}</ul>` : ''}
-    </div>`;
+      <ul class="features">${(() => { const fs = ['meal-planning', 'household-advanced'].map((f) => DM.FEATURES[f]); return `<li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="household-advanced"><span class="feature__icon">${icon(fs[0].icon)}</span><span class="feature__text"><strong>More for your household</strong><small>${esc(fs.map((x) => x.title).join(' · '))}</small></span><span class="feature__side"><span class="badge badge--premium">${icon('lock')}Premium</span>${icon('chevron', 'feature__chev')}</span></button></li>`; })()}</ul>` : ''}`;
+    } else if (tab === 'meals') {
+      body = '<section class="section hh-sec hh-meals" id="hhMeals" aria-labelledby="hh-h-meals"></section>';
+    } else if (tab === 'shopping') {
+      body = `<section class="section hh-sec hh-shopping" aria-labelledby="hh-h-shop">
+        <div class="section__head"><h2 id="hh-h-shop">Shopping list${left ? `<span class="hh-count">${left}</span>` : ''}</h2>${ticked ? '<button type="button" class="chip-btn" data-action="clear-shopping">Clear ticked</button>' : ''}</div>
+        <div class="card hh-shopcard" id="hhShopHost"></div>
+      </section>`;
+    } else if (tab === 'chores') {
+      body = section('chore', 'Chores', chores.length ? `<ul class="hh-list">${chores.map((c) => choreRow(c, today)).join('')}</ul>` : `<div class="card hh-empty"><p>Recurring jobs that never slip through the cracks.</p>${starters('chore')}</div>`, chores.length);
+    } else {
+      body = section('note', 'Home notes', notes.length ? `<ul class="hh-notes">${notes.map(noteCard).join('')}</ul>` : `<div class="card hh-empty"><p>Bin days, meter readings, who to ring when the boiler dies.</p>${starters('note')}</div>`, notes.length);
+    }
+    // The shopping list is one set of controls (shopping.js, shoplists.js): it lives in the Shopping tab here, and in the sheet anywhere else.
+    const panel = document.getElementById('shopPanel');
+    const focused = panel && panel.contains(document.activeElement) ? document.activeElement : null;
+    const sel = focused && 'selectionStart' in focused ? [focused.selectionStart, focused.selectionEnd] : null;
+    host.innerHTML = `${tabs()}<div class="hh" data-tab="${tab}">${body}</div>`;
+    const spot = host.querySelector('#hhShopHost');
+    if (panel) {
+      if (spot && !Modal.isOpen('m-shopping')) {
+        spot.appendChild(panel);
+        if (focused && focused.isConnected) { try { focused.focus({ preventScroll: true }); if (sel) focused.setSelectionRange(sel[0], sel[1]); } catch (_) { /* fine */ } }
+      } else if (!panel.isConnected || panel.closest('#view-household')) DM.shopPanelHome();
+    }
   }
   DM.registerRoute('household', { render });
+  const shopSheet = $('#m-shopping');            // the list goes back to the Shopping tab when the sheet closes
+  if (shopSheet) new MutationObserver(() => { if (shopSheet.hidden && DM.route === 'household' && tab === 'shopping') DM.views.renderAll(); }).observe(shopSheet, { attributes: true, attributeFilter: ['hidden'] });
 
   /* ---------------------------- sheet ---------------------------- */
   const fields = { title: $('#hhTitle'), date: $('#hhDate'), repeat: $('#hhRepeat'), text: $('#hhText') };
@@ -159,6 +216,7 @@ export function initHousehold(DM) {
   });
 
   DM.registerActions({
+    'hh-tab': (el) => setTab(el.dataset.tab),
     'hh-new': (el) => openSheet(el.dataset.kind || 'chore', { title: el.dataset.title || '', repeat: el.dataset.repeat || '' }),
     'hh-edit': (el) => { const id = el.dataset.id || (el.closest('[data-id]') || {}).dataset.id; if (id) openSheet('', { id }); },
     'hh-delete': () => {

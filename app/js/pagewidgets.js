@@ -70,13 +70,11 @@ const PAGES = [
       { id: 'progress', title: 'Your progress', desc: 'Charts of the last few weeks', icon: 'chart', sel: '[aria-labelledby="wb-h-hist"]', sizes: LIST },
       { id: 'notes', title: 'Notes', desc: 'Your private wellbeing notes', icon: 'list', sel: '[aria-labelledby="wb-h-notes"]', sizes: LIST, tall: true },
     ] },
-  { key: 'household', name: 'Household', view: 'household', container: '.hh', pinEnd: '.group-title, .features',
+  { key: 'household', name: 'Household', view: 'household', container: '.hh[data-tab="overview"]', pinEnd: '.group-title, .features',
     widgets: [
-      { id: 'overview', title: 'Your home', desc: 'Chores due, dates and the shopping list', icon: 'home', sel: '.hh-over', sizes: LIST },
-      { id: 'meals', title: 'Meals', desc: 'Breakfast, lunch and dinner for the week', icon: 'calendar', sel: '.hh-meals', sizes: LIST, tall: true },
-      { id: 'chores', title: 'Chores', desc: 'Recurring jobs', icon: 'check', sel: '[aria-labelledby="hh-h-chore"]', sizes: LIST, tall: true },
+      { id: 'overview', title: 'Your home', desc: 'Chores due, the shopping list and the next key date', icon: 'home', sel: '.hh-over', sizes: LIST },
+      { id: 'tonight', title: 'Tonight', desc: 'Today’s meal and tomorrow’s dinner', icon: 'calendar', sel: '.hh-tonight', sizes: ALL },
       { id: 'dates', title: 'Key dates', desc: 'MOTs, renewals, birthdays', icon: 'calendar', sel: '[aria-labelledby="hh-h-date"]', sizes: LIST, tall: true },
-      { id: 'notes', title: 'Home notes', desc: 'Bin days, wifi, handy numbers', icon: 'list', sel: '[aria-labelledby="hh-h-note"]', sizes: LIST, tall: true },
       { id: 'display', title: 'Kitchen display', desc: 'Your day on a kitchen tablet, laptop or TV', icon: 'device', sel: '.hh-kd', sizes: LIST },
     ] },
 ];
@@ -167,6 +165,6 @@ export function pagesSettingsHtml(DM) {
   const { esc, icon } = DM.helpers; const saved = savedPages(DM);
   const rows = PAGES.filter((p) => saved[p.key]).map((p) => `<button type="button" class="row" data-action="pw-reset" data-page="${p.key}"><span class="row__icon">${icon('repeat')}</span><span class="row__text"><strong>${esc(p.name)}</strong><small>Rearranged. Tap to reset</small></span></button>`).join('');
   return `<h3 class="group-title">Page layouts</h3>
-    <p class="field__hint">Press and hold anything on Planner, Money, Wellbeing or Household to resize, move or hide it, just like Home.${rows ? '' : ' Every page is using its usual layout.'}</p>
+    <p class="field__hint">Press and hold anything on Planner, Money, Wellbeing or Household’s Overview to resize, move or hide it, just like Home.${rows ? '' : ' Every page is using its usual layout.'}</p>
     ${rows ? `<div class="rows">${rows}</div>` : ''}`;
 }

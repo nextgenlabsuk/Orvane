@@ -198,7 +198,7 @@ export function initShoplists(DM) {
   new MutationObserver(() => { if (shopSheet.hidden) { ui.prompt = ''; } else draw(); }).observe(shopSheet, { attributes: true, attributeFilter: ['hidden'] });
 
   function draw() { drawSection(); if (!editor.hidden) drawEditor(); }
-  DM.onRender(() => { if (!shopSheet.hidden || !editor.hidden) draw(); });
+  DM.onRender(() => { if (!shopSheet.hidden || !editor.hidden || (DM.shopOnPage && DM.shopOnPage())) draw(); });
   drawSection();
 
   DM.registerActions({
