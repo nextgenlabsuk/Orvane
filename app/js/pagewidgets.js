@@ -33,6 +33,7 @@ const PAGES = [
       { id: 'month', title: 'Month switcher', desc: 'Move between money months', icon: 'calendar', sel: '.mn-month', sizes: LIST },
       { id: 'nudge', title: 'Payday tip', desc: 'Suggests starting your month on payday', icon: 'sparkles', sel: '.mn-nudge', sizes: LIST },
       { id: 'left', title: 'What’s left', desc: 'What’s left this month', icon: 'wallet', sel: '.mn-hero', sizes: ALL },
+      { id: 'timeline', title: 'Timeline', desc: 'Pay and bills in date order', icon: 'calendar', sel: '.mn-tl', sizes: LIST },
       { id: 'flow', title: 'Money in and out', desc: 'Pay, bills and spending', icon: 'chart', sel: '.mn-ov', sizes: LIST },
       { id: 'add', title: 'Add buttons', desc: 'Add pay or a bill', icon: 'plus', sel: '.mn-actions', sizes: LIST },
       { id: 'pday', title: 'Money month', desc: 'When your money month starts', icon: 'calendar', sel: '.mn-pdrow', sizes: LIST },
