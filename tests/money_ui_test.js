@@ -22,7 +22,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await go('#/money');
   ok('Overview is the first tab, with the sections', /Add your pay and your bills/.test(await page.textContent('#view-money')) && (await page.$$('#view-money .mn-tab')).length === 4);
   await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(300);
-  ok('empty state with Add a bill', /No bills yet/.test(await page.textContent('#view-money')) && !!(await page.$('[data-action="mn-new"]')));
+  ok('empty state with Add a bill', /No bills yet/.test(await page.textContent('#view-money')) && !!(await page.$('[data-action="mn-add"][data-dir="out"]')));
   ok('summary starts at £0.00', (await page.textContent('#view-money .mn-sum')).includes('£0.00'));
 
   // seed bills through the real Store
@@ -63,7 +63,8 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('Remove clears the amount', await page.evaluate(() => DAYMATE.Store.state.household.filter((h) => h.kind === 'amount').length === 0));
 
   // add a bill opens the reminder sheet set to Bill
-  await page.click('[data-action="mn-new"]'); await page.waitForSelector('#m-reminder.is-open');
+  await page.click('#view-money [data-action="mn-add"][data-dir="out"]'); await page.waitForSelector('#m-mnadd.is-open');
+  await page.click('#mnAddOut [data-action="mn-new"]'); await page.waitForSelector('#m-reminder.is-open');   // 0.48.0: the full form is behind More options
   ok('Add a bill opens the form with Bill selected', await page.evaluate(() => document.querySelector('#reminderForm input[name=kind]:checked').value === 'bill'));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 

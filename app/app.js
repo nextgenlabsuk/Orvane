@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.47.0',
+    version: '0.48.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -490,6 +490,7 @@
           if (h.kind === 'income') { if (!Number.isInteger(h.pence) || h.pence < 1 || h.pence > 99999999 || !isValidDate(h.date)) return; rec.pence = h.pence; rec.text = ''; rec.date = h.date; rec.freq = ['monthly', 'fourweekly', 'fortnightly', 'weekly', 'once'].includes(h.freq) ? h.freq : 'monthly'; }
           if (h.kind === 'amount' || h.kind === 'budget' || h.kind === 'spend') {
             if (!Number.isInteger(h.pence) || h.pence < 0 || h.pence > 99999999) return; rec.pence = h.pence; rec.text = '';
+            if (h.kind === 'amount' && h.dd === true) rec.dd = true;                       // 0.48.0: paid by direct debit
             if (h.kind === 'budget' && !['food', 'bills', 'transport', 'home', 'kids', 'fun', 'health', 'other'].includes(rec.title)) return;
             if (h.kind === 'spend') { if (!isValidDate(h.date) || h.pence < 1) return; rec.date = h.date; rec.cat = ['food', 'bills', 'transport', 'home', 'kids', 'fun', 'health', 'other'].includes(h.cat) ? h.cat : 'other'; }
           }

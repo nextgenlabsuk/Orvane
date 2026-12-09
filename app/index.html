@@ -635,6 +635,8 @@
             <input class="input" id="mnAmount" type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="e.g. 45.50" enterkeyhint="done">
             <p class="field__error" id="mnAmountError" role="alert"></p>
           </div>
+          <label class="check-row" id="mnDdRow"><input type="checkbox" id="mnDd"> <span>Paid by direct debit</span></label>
+          <p class="fine" id="mnDdHint">Hivora marks it as paid on its due date, so you don’t have to.</p>
         </div>
         <div class="sheet__actions">
           <button type="button" class="btn btn--danger" id="mnClear" data-action="mn-clear" hidden>Remove</button>
@@ -662,6 +664,84 @@
         </div>
         <div class="sheet__actions"><button type="button" class="btn btn--danger" id="mnIcDelete" data-action="mn-income-delete" hidden>Delete</button><button type="submit" class="btn btn--primary" id="mnIcSave">Add</button></div>
       </form>
+    </section>
+  </div>
+
+  <!-- 0.48.0: quick add for Money (money out = a bill with its amount; money in = pick a kind of pay, then the pay sheet) -->
+  <div class="modal" id="m-mnadd" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="mnAddTitle">
+      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar"><h2 id="mnAddTitle">Add to Money</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div></div>
+      <form class="sheet__form" id="mnAddForm" novalidate>
+        <div class="sheet__scroll">
+          <div class="seg mn-add__seg" role="radiogroup" aria-label="Money in or out">
+            <label class="seg__opt"><input type="radio" name="mnAddDir" value="out" checked><span>Money out</span></label>
+            <label class="seg__opt seg__opt--low"><input type="radio" name="mnAddDir" value="in"><span>Money in</span></label>
+          </div>
+          <div id="mnAddOut">
+            <p class="field__label mn-add__pick">Pick one, or type your own</p>
+            <div class="chips mn-add__chips" id="mnAddOutChips"></div>
+            <div class="field"><label class="field__label" for="mnAddName">What is it?</label><input class="input" id="mnAddName" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Council tax"></div>
+            <div class="field"><label class="field__label" for="mnAddAmount">How much (£)</label><input class="input mn-add__amount" id="mnAddAmount" type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="0.00"></div>
+            <div class="field"><label class="field__label" for="mnAddDate">Next time it’s due</label><input class="input" id="mnAddDate" type="date"></div>
+            <div class="field"><label class="field__label" for="mnAddRepeat">How often</label>
+              <select class="input" id="mnAddRepeat"><option value="monthly">Every month</option><option value="weekly">Every week</option><option value="yearly">Every year</option><option value="">Just once</option></select></div>
+            <label class="check-row"><input type="checkbox" id="mnAddDd"> <span>Paid by direct debit</span></label>
+            <p class="fine">Hivora marks it as paid on its due date, so you don’t have to.</p>
+            <label class="check-row" id="mnAddShareRow" hidden><input type="checkbox" id="mnAddShare"> <span id="mnAddShareText">Share with your partner</span></label>
+            <button type="button" class="btn btn--sm mn-add__more" data-action="mn-new">More options (time, notes)</button>
+          </div>
+          <div id="mnAddIn" hidden>
+            <p class="field__label mn-add__pick">What kind of money comes in?</p>
+            <div class="chips mn-add__chips" id="mnAddInChips"></div>
+            <p class="fine">Next you add the amount and a date it lands on.</p>
+          </div>
+          <p class="field__error" id="mnAddError" role="alert"></p>
+        </div>
+        <div class="sheet__actions" id="mnAddActions"><button type="submit" class="btn btn--primary" id="mnAddSave">Add bill</button></div>
+      </form>
+    </section>
+  </div>
+
+  <!-- 0.48.0: How Money works (short in-app guide) -->
+  <div class="modal" id="m-mnhelp" hidden>
+    <div class="modal__scrim" data-action="close-modal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="mnHelpTitle">
+      <div class="sheet__head"><span class="sheet__grab" aria-hidden="true"></span>
+        <div class="sheet__titlebar"><h2 id="mnHelpTitle">How Money works</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div></div>
+      <div class="sheet__scroll mn-help">
+        <p><b>The money from one pay has to cover every bill until the next pay.</b> Hivora adds up your pay since your last payday, takes off every bill up to the day before your next payday, and shows what’s safe to spend. It never connects to your bank: it only knows what you type in.</p>
+        <h3>1. Set your money month to payday</h3>
+        <p>Paid monthly? On Overview tap <b>Money month › Change</b> and pick the day you’re paid, e.g. the 25th. Paid weekly or every 2 or 4 weeks? Leave it on the 1st: Safe to spend still follows your real pay dates.</p>
+        <h3>2. Add your pay</h3>
+        <ul>
+          <li>Add each payment that comes in on its own: wages, Universal Credit, Child benefit and so on.</li>
+          <li>Use the amount that lands in your account, after tax.</li>
+          <li>Pick how often it comes, and any one real date it landed or will land. Hivora works out every other date.</li>
+          <li>Pay that changes? Put your usual amount and edit it when you know.</li>
+        </ul>
+        <h3>3. Add your bills</h3>
+        <ul>
+          <li>Use the date it next comes out, and how often it repeats. Hivora fills in the future ones.</li>
+          <li>Give every bill an amount, even a rough one. A bill with no amount isn’t taken off Safe to spend.</li>
+          <li>Paid by direct debit? Tick it, and the bill marks itself paid on its due date.</li>
+          <li>Council tax over 10 months? Set February and March to £0 when they come round.</li>
+          <li>Bills every 3 months: add four yearly bills, one for each quarter.</li>
+        </ul>
+        <h3>Reading the numbers</h3>
+        <ul>
+          <li><b>Safe to spend</b>: what’s left from your pay after every bill before payday. Below it, the same spread over the days left.</li>
+          <li><b>Short before payday</b>, in red: the bills before payday add up to more than you’ve been paid.</li>
+          <li><b>Timeline</b>: pay and bills in date order, with what you’ll have left after each one.</li>
+        </ul>
+        <h3>Numbers look wrong?</h3>
+        <ul>
+          <li>Too high: a bill has no amount. Add it on the Bills tab.</li>
+          <li>Too low: a bill is in twice, or an old one was never marked paid.</li>
+          <li>Pay not counted: check its date is a real pay date and how often is right.</li>
+        </ul>
+      </div>
     </section>
   </div>
 
