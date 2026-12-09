@@ -2556,6 +2556,10 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-older .hh-list { padding: 0 10px 10px; }
 .mn-row--repeat .mn-row__title { opacity: 0.9; }
 
+/* 0.57.0 — Edit bill: amount + direct debit */
+#reminderDdHint { margin: 2px 0 14px; }
+#reminderAmountError:empty { display: none; }
+.check-row.is-disabled { opacity: 0.5; }
 /* 0.58.0 Little Helpers */
 .lh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .lh-card { padding: 16px; --lh: #5b8cff; border-top: 4px solid var(--lh); }

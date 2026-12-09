@@ -36,7 +36,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   // A bill with no amount: picker locked with a hint
   const wc = await page.evaluate(() => DAYMATE.Store.state.reminders.find((r) => r.title === 'Window cleaner').id);
   await page.evaluate((id) => DAYMATE.views.openReminderSheet(id), wc); await page.waitForSelector('#m-reminder.is-open');
-  ok('no amount: picker is locked and explains why', await page.isDisabled('#reminderBudgetCat') && /Add an amount/.test(await page.textContent('#reminderBudgetHint')));
+  ok('no amount: picker is locked and explains why', await page.isDisabled('#reminderBudgetCat') && /Add (an|the) amount/.test(await page.textContent('#reminderBudgetHint')));
   await page.evaluate(() => DAYMATE.Modal.close('m-reminder')); await page.waitForTimeout(300);
 
   // Budget: paid Go Skippy counts under Transport, not Bills

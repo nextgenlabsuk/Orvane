@@ -2,6 +2,7 @@
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
   { v: '0.58.0', title: 'Little Helpers star chart', lines: ['New Helpers tab in Household: a weekly star chart for your kids, with daily jobs, a goal and a prize.', 'Premium adds a pocket money jar and past weeks. Stars are never taken away.'] },
+  { v: '0.57.0', title: 'Direct debit on every bill', lines: ['Edit any bill to add its amount and tick Paid by direct debit. It then ticks itself off as paid on the due date.'] },
   { v: '0.56.0', title: 'Money on the kitchen display, behind a PIN', lines: ['Turn it on in Settings › Paired displays with a 4-number PIN.', 'Your display gets a locked Money button: Money in, Bills, Spending, Left and Spare for this month. It locks itself again after a minute.'] },
   { v: '0.55.0', title: 'Spare after budget', lines: ['Money › Overview now shows what’s really spare once every budget is used, not just what’s left after bills.'] },
   { v: '0.54.0', title: 'Budget you can trust', lines: ['Each budget now shows bills still due, so Left is what you can really spend.', 'Tap What’s in it under a category to see every bill and spend that makes it up.', 'See roughly how much a day you have left for food, fun and more.'] },

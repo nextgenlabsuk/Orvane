@@ -1130,7 +1130,16 @@
     if (col) col.hidden = bill;
     if (bf) bf.hidden = !bill || !billBudget;
   }
-  /** Set by js/money.js: get(billId) -> { cat, hasAmount }, set(billId, cat). */
+  /** Direct debit and budget need an amount: grey them out until one is typed. */
+  function syncBillMoney() {
+    const has = !!$('#reminderAmount').value.trim();
+    $('#reminderDd').disabled = !has; $('#reminderBudgetCat').disabled = !has;
+    $('#reminderDdRow').classList.toggle('is-disabled', !has);
+    $('#reminderBudgetHint').textContent = has ? 'When you mark it paid, it counts towards this budget.' : 'Add the amount to use direct debit and a budget category.';
+  }
+  document.addEventListener('input', (e) => { if (e.target && e.target.id === 'reminderAmount') syncBillMoney(); });
+  /** Set by js/money.js: get(billId) -> { cat, hasAmount, pence, dd, theirs }, set(billId, cat),
+   *  parse(text) -> pence | null | '' (blank), save(billId, { pence, dd, cat }) (0.57.0: amount + direct debit in Edit bill). */
   let billBudget = null;
 
   const kindLabel = (k) => (k === 'event' ? 'Appointment' : k === 'bill' ? 'Bill' : 'Reminder');
@@ -1753,9 +1762,14 @@
     $('#reminderOrg').value = r ? (r.organisation || '') : ''; $('#reminderBuilding').value = r ? (r.building || '') : '';
     $('#reminderPhone').value = r ? (r.phone || '') : ''; $('#reminderParking').value = r ? (r.parking || '') : '';
     if (billBudget) {
-      const bb = billBudget.get(r && r.kind === 'bill' ? r.id : ''), withAmt = !r || r.kind !== 'bill' || bb.hasAmount;
-      $('#reminderBudgetCat').value = bb.cat; $('#reminderBudgetCat').disabled = !withAmt;
-      $('#reminderBudgetHint').textContent = withAmt ? 'When you mark it paid, it counts towards this budget.' : 'Add an amount to this bill first (tap + Amount on the Bills tab), then pick its budget.';
+      const bb = billBudget.get(r && r.kind === 'bill' ? r.id : '');
+      $('#reminderAmount').value = bb.hasAmount ? bb.amountText : '';
+      $('#reminderDd').checked = !!bb.dd; $('#reminderBudgetCat').value = bb.cat;
+      $('#reminderAmountError').textContent = '';
+      $('#reminderDdHint').textContent = bb.theirs
+        ? `${bb.theirs} added this bill. With this ticked, your phone ticks it off the day after it’s due if ${bb.theirs}’s hasn’t already.`
+        : 'Hivora ticks it off as paid on its due date, so you don’t have to.';
+      syncBillMoney();
     }
     syncLocationField();
     $('#reminderCategory').value = r ? r.category : 'personal';
@@ -1793,10 +1807,16 @@
     const organisation = ev ? cleanText($('#reminderOrg').value, 80) : '', building = ev ? cleanText($('#reminderBuilding').value, 80) : '';
     const phone = ev ? cleanText($('#reminderPhone').value, 30) : '', parking = ev ? cleanText($('#reminderParking').value, 300) : '';
     const shareNow = sh.can && !sh.foreign && $('#reminderShare').checked;
+    let billMoney = null;                                    // 0.57.0: amount + direct debit + budget from the Edit bill form
+    if (kind === 'bill' && billBudget) {
+      const pence = billBudget.parse($('#reminderAmount').value);
+      if (pence === null) { $('#reminderAmountError').textContent = 'Enter an amount like 45 or 45.50, or leave it empty.'; $('#reminderAmount').focus(); return; }
+      billMoney = { pence, dd: $('#reminderDd').checked, cat: $('#reminderBudgetCat').value };
+    }
     let savedId = form.dataset.id;
     if (form.dataset.id) Store.update('reminders', form.dataset.id, { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false, ...(sh.foreign || !sh.can ? {} : { circleId: shareNow ? sh.c.id : '' }) });
     else { const made = Store.add('reminders', { title, kind, category, repeat, important, date, time, note, location, organisation, building, phone, parking, done: false, ...(shareNow ? { circleId: sh.c.id } : {}) }); savedId = made && made.id; }
-    if (kind === 'bill' && billBudget && savedId) billBudget.set(savedId, $('#reminderBudgetCat').value);
+    if (billMoney && savedId) billBudget.save(savedId, billMoney);
     Modal.close('m-reminder');
   }
 
