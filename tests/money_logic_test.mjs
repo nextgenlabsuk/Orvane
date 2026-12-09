@@ -326,4 +326,14 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   ok('no per-day figure when looking at another month', M.budgetSummary(items, rem, M.amountMap(items), '2027-01', 1, '2026-12-10').rows.every((r) => r.perDay === 0));
   ok('totals include what is due', b.totalDue === 5856 + 48800 && b.free === b.totalLimit - b.totalSpent - b.totalDue);
 }
+{ // 0.55.0: budget still to use (for Spare after budget)
+  const M = await import('../app/js/money-logic.js');
+  const items = [
+    { kind: 'budget', id: 'b1', title: 'food', pence: 40000 }, { kind: 'budget', id: 'b2', title: 'fun', pence: 5000 }, { kind: 'budget', id: 'b3', title: 'bills', pence: 10000 },
+    { kind: 'spend', id: 's1', title: 'Aldi', pence: 6000, date: '2026-12-05', cat: 'food' }, { kind: 'spend', id: 's2', title: 'Cinema', pence: 8000, date: '2026-12-05', cat: 'fun' },
+    { kind: 'amount', id: 'a1', title: 'rent', pence: 9000 },
+  ];
+  const b = M.budgetSummary(items, [{ id: 'rent', kind: 'bill', title: 'Rent', date: '2026-12-14', done: false }], M.amountMap(items), '2026-12');
+  ok('toCome = food 340 left + bills 10 free; overspent fun adds nothing', b.toCome === 34000 + 1000, String(b.toCome));
+}
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

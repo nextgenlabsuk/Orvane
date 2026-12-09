@@ -185,7 +185,9 @@ export function budgetSummary(items, reminders, amounts, ym, payDay = 1, today =
     return { cat, label, limit, spent: sp, due: du, free, left: limit ? limit - sp : 0, pct, duePct, state, perDay, daysLeft, items: its };
   });
   const totalLimit = rows.reduce((n, r) => n + r.limit, 0), totalSpent = rows.reduce((n, r) => n + r.spent, 0), totalDue = rows.reduce((n, r) => n + r.due, 0);
-  return { rows, totalLimit, totalSpent, totalDue, left: totalLimit - totalSpent, free: totalLimit - totalSpent - totalDue, daysLeft };
+  // 0.55.0: budget still to use = what each category can still spend (never below 0), for "Spare after budget" on the Overview
+  const toCome = rows.reduce((n, r) => n + (r.limit && r.free > 0 ? r.free : 0), 0);
+  return { rows, totalLimit, totalSpent, totalDue, left: totalLimit - totalSpent, free: totalLimit - totalSpent - totalDue, daysLeft, toCome };
 }
 
 /* ---------------- Income (free): pay days, and the month at a glance ---------------- */
