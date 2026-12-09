@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.51.0',
+    version: '0.52.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -308,6 +308,12 @@
       if (Object.keys(pages).length) out.pages = pages;
     }
     if (Number.isInteger(p.payDay) && p.payDay >= 1 && p.payDay <= 31) out.payDay = p.payDay;   // Money: the day the money month starts (1 = calendar month)
+    if (Number.isInteger(p.payEnd) && p.payEnd >= 0 && p.payEnd <= 31) out.payEnd = p.payEnd;   // Money (0.52.0): the day it ends (0 = the day before the next payday)
+    if (p.payDates && typeof p.payDates === 'object' && !Array.isArray(p.payDates)) {              // Money (0.52.0): months whose payday moved, { 'YYYY-MM': { from, to } }
+      const d = {}, ok = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+      Object.keys(p.payDates).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort().slice(-12).forEach((k) => { const v = p.payDates[k]; if (v && ok(v.from) && ok(v.to) && v.from <= v.to) d[k] = { from: v.from, to: v.to }; });
+      if (Object.keys(d).length) out.payDates = d;
+    }
     if (JSON.stringify(out).length > 3000) delete out.pages;                                       // too big: drop the page layouts, never the theme or Home
     return JSON.stringify(out).length <= 3000 ? out : {};
   }

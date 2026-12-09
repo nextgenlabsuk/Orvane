@@ -38,9 +38,9 @@ ok('groups: paid recent only, non-bills ignored', eq(g.paid.map((b) => b.id), ['
 const am = amountMap([{ id: 'r1', kind: 'amount', title: 'a', pence: 80000 }, { id: 'r2', kind: 'amount', title: 'b', pence: 12000 }, { id: 'r3', kind: 'amount', title: 'd', pence: 3000 }, { id: 'r4', kind: 'note', title: 'x', text: '' }]);
 ok('amountMap ignores other kinds', am.size === 3 && am.get('a').pence === 80000 && am.get('a').recId === 'r1');
 const s = monthSummary(bills, am, T);
-ok('summary: to pay = Rent 800 + Energy 120 (Council tax and Last-month have no amount)', s.toPay === 92000, JSON.stringify(s));
+ok('summary: to pay = Rent 800 + Energy 120 (Council tax has no amount; last month’s is left out)', s.toPay === 92000, JSON.stringify(s));
 ok('summary: paid = Phone 30', s.paid === 3000);
-ok('summary: missing counts bills with no amount', s.missing === 2 && s.open === 4, JSON.stringify(s));
+ok('summary: missing counts bills with no amount, last month’s unpaid is only noted (0.52.0)', s.missing === 1 && s.open === 3 && s.older === 1, JSON.stringify(s));
 ok('dueLabel', dueLabel('2026-12-10', T) === 'Due today' && dueLabel('2026-12-11', T) === 'Due tomorrow' && dueLabel('2026-12-07', T) === '3 days overdue' && dueLabel('2026-12-20', T) === 'Due in 10 days');
 
 // ---- budget ----
@@ -104,7 +104,7 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   const t = (n, c) => { if (c) pass++; else fail++; console.log((c ? 'PASS ' : 'FAIL ') + n); };
   t('monthly bill repeats into later months', billsInMonth(rem, '2026-12').length === 2);
   t('bill does not appear before its start', billsInMonth(rem, '2026-10').length === 1 && billsInMonth(rem, '2026-11').length === 1);
-  { const { monthSummary } = await import('../app/js/money-logic.js'); const m = monthSummary(rem, am, '2026-12-06'); t('bills summary counts a monthly bill in a later month as still to pay', m.toPay === 4967 + 1000 + 999 && m.open === 3, JSON.stringify(m)); }
+  { const { monthSummary } = await import('../app/js/money-logic.js'); const m = monthSummary(rem, am, '2026-12-06'); t('bills summary counts a monthly bill in a later month as still to pay; older unpaid only noted', m.toPay === 4967 + 1000 && m.open === 2 && m.older === 1 && m.olderPence === 999, JSON.stringify(m)); }
   { const { inheritAmounts } = await import('../app/js/money-logic.js');
     const real = [{ id: 'n', kind: 'bill', title: 'Cabot', date: '2026-11-23', repeat: 'monthly', done: true }, { id: 'd', kind: 'bill', title: 'Cabot', date: '2026-12-23', repeat: 'monthly', done: false }];
     const am2 = new Map([['n', { recId: 'r', pence: 4967 }]]);
@@ -176,7 +176,7 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   const sp = M.safeToSpend(items, rem, am, '2026-12-09', 1, true);
   ok('safe: Premium takes off spending since payday', sp.spending === 4500 && sp.safe === 110500);
   const od = M.safeToSpend(items, [...rem, { id: 'old', kind: 'bill', title: 'Old', date: '2026-11-10', done: false }], am, '2026-12-09');
-  ok('safe: an older unpaid bill still counts', od.safe === 112000);
+  ok('safe: an older unpaid bill is not taken off, only noted (0.52.0)', od.safe === s.safe && od.older === 1, JSON.stringify(od));
   const neg = M.safeToSpend(items, rem, M.amountMap([...items, { kind: 'amount', id: 'x9', title: 'tv', pence: 500000 }]), '2026-12-09');
   ok('safe: can go negative, no per-day', neg.safe < 0 && neg.perDay === 0);
   ok('safe: payday itself counts the new pay', M.safeToSpend(items, rem, am, '2026-12-25').moneyIn === 200000);
@@ -244,5 +244,41 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   const tl = M.moneyTimeline(income, rem, amounts, '2026-11', 14, '2026-12-09');
   const rentRow = tl.rows.find((r) => r.id === 'rent');
   ok('timeline: rent on 14 Nov, shown as paid', rentRow && rentRow.date === '2026-11-14' && rentRow.paid === true && tl.end === o.left, JSON.stringify(rentRow));
+}
+
+{ // 0.52.0: pay month with an end day and months whose payday moved
+  const M = await import('../app/js/money-logic.js');
+  const P14 = { day: 14 };
+  ok('pay month: 14th to the 13th', eq(M.periodFor('2026-11', P14), { ym: '2026-11', from: '2026-11-14', to: '2026-12-13' }));
+  ok('pay month: 14 Dec is next month', M.periodKeyFor('2026-12-14', P14) === '2026-12' && M.periodKeyFor('2026-12-13', P14) === '2026-11');
+  const E = { day: 14, end: 12 };
+  ok('end day: 14 Nov to 12 Dec', eq(M.periodFor('2026-11', E), { ym: '2026-11', from: '2026-11-14', to: '2026-12-12' }));
+  ok('end day: 13 Dec is in no month (goes with the one before for "today")', M.periodKeyFor('2026-12-13', E) === '2026-11');
+  ok('end day later than the day before payday is ignored (no overlap)', M.periodFor('2026-11', { day: 14, end: 20 }).to === '2026-12-13');
+  ok('end day with a calendar month: 1st to the 28th', eq(M.periodFor('2026-12', { day: 1, end: 28 }), { ym: '2026-12', from: '2026-12-01', to: '2026-12-28' }) && M.isPayMonth({ day: 1, end: 28 }));
+  const D = { day: 14, dates: { '2026-12': { from: '2026-12-11', to: '2027-01-13' } } };   // paid early on Fri 11 Dec
+  ok('own dates win for that month', eq(M.periodFor('2026-12', D), { ym: '2026-12', from: '2026-12-11', to: '2027-01-13', own: true }));
+  ok('the month before ends the day before', M.periodFor('2026-11', D).to === '2026-12-10');
+  ok('the month after starts the day after', M.periodFor('2027-01', D).from === '2027-01-14');
+  ok('today 11 Dec is in the moved month', M.periodKeyFor('2026-12-11', D) === '2026-12' && M.periodKeyFor('2026-12-10', D) === '2026-11');
+  ok('late payday: month before stretches to meet it', M.periodFor('2026-11', { day: 14, dates: { '2026-12': { from: '2026-12-15', to: '2027-01-13' } } }).to === '2026-12-14');
+  ok('bad own dates are ignored', eq(M.payCfg({ day: 14, dates: { '2026-12': { from: '2026-12-20', to: '2026-12-01' }, x: 1 } }).dates, {}));
+  ok('label for own dates', M.periodLabel('2026-12', D) === '11 Dec – 13 Jan');
+  // Luke's view on 9 Dec: only bills between the paydays; older unpaid noted, not counted
+  const rem = [
+    { id: 'rent', kind: 'bill', title: 'Rent', date: '2026-12-14', repeat: 'monthly', done: false },
+    { id: 'cab', kind: 'bill', title: 'Cabot', date: '2026-11-23', repeat: '', done: false },
+    { id: 'old', kind: 'bill', title: 'Old fine', date: '2026-11-10', repeat: '', done: false },
+    { id: 'jan', kind: 'bill', title: 'Car tax', date: '2027-01-02', repeat: '', done: false },
+  ];
+  const am = new Map([['rent', { pence: 48800 }], ['cab', { pence: 4967 }], ['old', { pence: 3000 }], ['jan', { pence: 1000 }]]);
+  const sm = M.monthSummary(rem, am, '2026-12-09', P14);
+  ok('Bills: only Cabot counts in 14 Nov–13 Dec', sm.toPay === 4967 && sm.open === 1 && sm.older === 1 && sm.olderPence === 3000, JSON.stringify(sm));
+  ok('Bills: next month has rent and car tax', M.monthSummary(rem, am, '2026-12-09', P14, '2026-12').toPay === 48800 + 1000);
+  const inc = [{ kind: 'income', id: 'w', title: 'Wage', pence: 200000, date: '2026-11-14', freq: 'monthly' }];
+  const st = M.safeToSpend(inc, rem, am, '2026-12-09', P14);
+  ok('Safe: wage minus Cabot only', st.safe === 200000 - 4967 && st.older === 1, JSON.stringify(st));
+  const stE = M.safeToSpend(inc, rem, am, '2026-12-09', E);
+  ok('Safe with an end day: window ends on the 12th', stE.to === '2026-12-12' && stE.days === 4, JSON.stringify(stE));
 }
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

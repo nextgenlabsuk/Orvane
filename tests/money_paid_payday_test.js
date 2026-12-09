@@ -32,7 +32,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
 
   // one bill: repeating Ring rolls on, Undo removes the new copy
   await page.click('.mn-row:has-text("Ring") [data-action="mn-paid"]'); await page.waitForTimeout(400);
-  ok('Ring moves to Paid recently', /Paid recently/.test(await page.textContent('#view-money')) && await page.evaluate((id) => DAYMATE.Store.get('reminders', id).done === true, rid));
+  ok('Ring moves to Paid', !!(await page.$('.mn-sec--paid')) && await page.evaluate((id) => DAYMATE.Store.get('reminders', id).done === true, rid));
   ok('the next Ring payment was created', await page.evaluate(() => DAYMATE.Store.state.reminders.filter((r) => r.title === 'Ring').length === 2));
   ok('toast says marked as paid, with Undo', /Ring marked as paid/.test(await page.textContent('body')) && !!(await page.$('.toast button, [class*="toast"] button')));
   await page.click('.toast button, [class*="toast"] button'); await page.waitForTimeout(400);
@@ -63,6 +63,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('hero says "by payday" wording', /Left after bills|Left by payday|Short by payday|Safe to spend until payday|Short before payday/.test(await page.textContent('.mn-hero')));
   await page.click('[data-action="mn-month"][data-n="1"]'); await page.waitForTimeout(300);
   ok('next money month moves the range on a month', (await page.textContent('.mn-month strong')) !== label);
+  await page.click('[data-action="mn-month"][data-n="-1"]'); await page.waitForTimeout(300);   // back to this money month (Bills follows the arrows from 0.52.0)
   await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(300);
   ok('Bills summary says "by <date>" instead of a month name', /Still to pay by \d/.test(await page.textContent('.mn-sum')), await page.textContent('.mn-sum'));
 

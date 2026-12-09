@@ -57,7 +57,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
 
   // paid
   await page.click('.mn-row:has-text("Energy") [data-action="mn-paid"]'); await page.waitForTimeout(500);
-  ok('ticking a bill moves it to Paid recently', /Paid recently/.test(await page.textContent('#view-money')) && /Paid so far[\s\S]*£99\.00/.test(await page.textContent('.mn-sum')), await page.textContent('.mn-sum'));
+  ok('ticking a bill moves it to Paid', !!(await page.$('.mn-sec--paid')) && /Paid so far[\s\S]*£99\.00/.test(await page.textContent('.mn-sum')), await page.textContent('.mn-sum'));
   await page.click('.mn-row:has-text("Energy") [data-action="mn-amount"]'); await page.waitForSelector('#m-money.is-open');
   await page.click('#mnClear'); await page.waitForTimeout(300);
   ok('Remove clears the amount', await page.evaluate(() => DAYMATE.Store.state.household.filter((h) => h.kind === 'amount').length === 0));

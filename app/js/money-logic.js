@@ -52,21 +52,51 @@ const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return t
 const daysBetween = (a, b) => { const u = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((u(b) - u(a)) / 86400000); };
 
 /* ---------------- Money month: the calendar month, or payday to payday ---------------- */
-/** A pay day of 1 means the plain calendar month. 2-31 starts each month on that day (the last day of shorter months). */
-export const cleanPayDay = (n) => { const d = Math.round(Number(n)); return Number.isInteger(d) && d >= 1 && d <= 31 ? d : 1; };
+/** A pay day of 1 means the plain calendar month. 2-31 starts each month on that day (the last day of shorter months).
+ *  Also accepts the full pay setup object { day, end, dates } (0.52.0) and returns its start day. */
+export const cleanPayDay = (n) => { if (n && typeof n === 'object') return cleanPayDay(n.day); const d = Math.round(Number(n)); return Number.isInteger(d) && d >= 1 && d <= 31 ? d : 1; };
 const dimOf = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 const startIn = (ym, payDay) => `${ym}-${pad(Math.min(cleanPayDay(payDay), dimOf(ym)))}`;
-/** The money month that starts in `ym`: { ym, from, to } (dates inclusive). */
-export function periodFor(ym, payDay = 1) {
-  const from = startIn(ym, payDay), [y, m] = ym.split('-').map(Number), d = new Date(y, m, 1);
-  const next = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-  return { ym, from, to: addDays(startIn(next, payDay), -1) };
+const isYmd = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+/** One month's own dates (payday moved): { from, to }, in order, at most 62 days. */
+export const okDates = (o) => !!o && isYmd(o.from) && isYmd(o.to) && o.from <= o.to && daysBetween(o.from, o.to) <= 62;
+/** The pay setup: day = the month starts on (1-31), end = the day it ends on (0 = the day before the next payday),
+ *  dates = { 'YYYY-MM': { from, to } } for months whose payday moved. A plain number is just the start day. */
+export function payCfg(p) {
+  if (p && typeof p === 'object') {
+    const e = Math.round(Number(p.end)), dates = {};
+    if (p.dates && typeof p.dates === 'object') for (const k of Object.keys(p.dates)) if (/^\d{4}-\d{2}$/.test(k) && okDates(p.dates[k])) dates[k] = { from: p.dates[k].from, to: p.dates[k].to };
+    return { day: cleanPayDay(p.day), end: Number.isInteger(e) && e >= 1 && e <= 31 ? e : 0, dates };
+  }
+  return { day: cleanPayDay(p), end: 0, dates: {} };
 }
-/** Which money month a date falls in (the YYYY-MM it starts in). */
-export const periodKeyFor = (date, payDay = 1) => { const ym = date.slice(0, 7); return date < startIn(ym, payDay) ? shiftMonth(ym, -1) : ym; };
+/** True when the month isn't simply the calendar month. */
+export const isPayMonth = (p) => { const c = payCfg(p); return c.day > 1 || c.end > 0 || Object.keys(c.dates).length > 0; };
+/** The money month that starts in `ym`: { ym, from, to } (dates inclusive). Its own dates win; next to a month with
+ *  its own dates, the edges move to meet it (no gaps, no overlaps). An end day earlier than the day before payday
+ *  leaves the days in between out of every month. */
+export function periodFor(ym, payDay = 1) {
+  const c = payCfg(payDay), own = c.dates[ym];
+  if (own) return { ym, from: own.from, to: own.to, own: true };
+  let from = startIn(ym, c.day);
+  const nextStart = startIn(shiftMonth(ym, 1), c.day), last = addDays(nextStart, -1);
+  let to = last;
+  if (c.end) { const lm = last.slice(0, 7), e = `${lm}-${pad(Math.min(c.end, dimOf(lm)))}`; if (e >= from && e <= last) to = e; }
+  const prev = c.dates[shiftMonth(ym, -1)], next = c.dates[shiftMonth(ym, 1)];
+  if (prev) from = addDays(prev.to, 1);
+  if (next) { const t = addDays(next.from, -1); to = c.end ? (t < to ? t : to) : t; }
+  if (to < from) to = from;
+  return { ym, from, to };
+}
+/** Which money month a date falls in (the YYYY-MM it starts in). A day left out of every month goes with the one before. */
+export const periodKeyFor = (date, payDay = 1) => {
+  const c = payCfg(payDay), ym = date.slice(0, 7);
+  for (const k of [ym, shiftMonth(ym, -1), shiftMonth(ym, 1)]) { const p = periodFor(k, c); if (date >= p.from && date <= p.to) return k; }
+  return date < periodFor(ym, c).from ? shiftMonth(ym, -1) : ym;
+};
 const shortDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 /** "December 2026" for a calendar month, "14 Dec – 13 Jan" when it runs payday to payday. */
-export const periodLabel = (ym, payDay = 1) => { if (cleanPayDay(payDay) === 1) return monthTitle(ym); const p = periodFor(ym, payDay); return `${shortDate(p.from)} – ${shortDate(p.to)}`; };
+export const periodLabel = (ym, payDay = 1) => { if (!isPayMonth(payDay)) return monthTitle(ym); const p = periodFor(ym, payDay); return `${shortDate(p.from)} – ${shortDate(p.to)}`; };
 /** 1 -> "1st", 14 -> "14th", 22 -> "22nd" */
 export const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 /** The day of the month of the biggest monthly pay, to suggest as the pay day, or 0. */
@@ -89,23 +119,19 @@ export function billGroups(reminders, today) {
   g.overdue.sort(byDate); g.soon.sort(byDate); g.later.sort(byDate); g.paid.sort((a, b) => byDate(b, a));
   return g;
 }
-/** This month's bills: still to pay, already paid, and how many have no amount yet. Overdue bills from earlier months count as still to pay. */
-export function monthSummary(reminders, amounts, today, payDay = 1) {
-  const p = periodFor(periodKeyFor(today, payDay), payDay);
-  let toPay = 0, paid = 0, missing = 0, open = 0;
-  const count = (b, isDone) => {
-    const a = amounts.get(b.id);
-    if (isDone) { if (a) paid += a.pence; return; }
+/** A money month's bills (0.52.0: only bills dated inside it). toPay / paid / missing / open cover the month;
+ *  `older` / `olderPence` count unpaid bills from before it (shown as a note, never in the totals).
+ *  `ym` defaults to the month today is in. */
+export function monthSummary(reminders, amounts, today, payDay = 1, ym = '') {
+  const p = periodFor(ym || periodKeyFor(today, payDay), payDay);
+  let toPay = 0, paid = 0, missing = 0, open = 0, older = 0, olderPence = 0;
+  for (const x of billsInRange(reminders, p.from, p.to)) {
+    const a = amounts && amounts.get(x.bill.id), isPaid = x.backfill || (!x.projected && x.bill.done);
+    if (isPaid) { if (a) paid += a.pence; continue; }
     open++; if (a) toPay += a.pence; else missing++;
-  };
-  for (const b of reminders || []) {
-    if (!b || b.kind !== 'bill' || !b.date) continue;
-    const inMonth = b.date >= p.from && b.date <= p.to;
-    if (!inMonth && !(!b.done && b.date < today)) continue;      // overdue bills from earlier months still count
-    count(b, b.done);
   }
-  for (const x of billsInRange(reminders, p.from, p.to)) if (x.projected) count(x.bill, !!x.backfill);   // repeats not created yet (backfilled ones were paid before you added the bill)
-  return { toPay, paid, missing, open };
+  for (const b of reminders || []) if (b && b.kind === 'bill' && b.date && !b.done && b.date < p.from) { older++; const a = amounts && amounts.get(b.id); if (a) olderPence += a.pence; }
+  return { toPay, paid, missing, open, older, olderPence, from: p.from, to: p.to };
 }
 export function dueLabel(date, today) {
   const d = daysBetween(today, date);
@@ -257,7 +283,7 @@ export function monthOverview(items, reminders, amounts, ym, withSpending, payDa
  *  With a pay day set (2-31) it is simply the money month. Otherwise it follows your main regular pay
  *  (the biggest one that repeats), and falls back to the calendar month when there isn't one. */
 export function payWindow(items, today, payDay = 1) {
-  if (cleanPayDay(payDay) > 1) { const p = periodFor(periodKeyFor(today, payDay), payDay); return { from: p.from, to: p.to, by: 'payday' }; }
+  if (isPayMonth(payDay)) { const p = periodFor(periodKeyFor(today, payDay), payDay); return { from: p.from, to: p.to, by: 'payday' }; }
   const main = (items || []).filter((i) => i && i.kind === 'income' && i.date && i.freq !== 'once' && Number.isInteger(i.pence))
     .sort((a, b) => b.pence - a.pence || a.title.localeCompare(b.title))[0];
   const cal = periodFor(today.slice(0, 7), 1);
@@ -283,15 +309,13 @@ export function safeToSpend(items, reminders, amounts, today, payDay = 1, withSp
     billsTotal += a.pence;
     if (x.date > today && !x.backfill && !(x.bill.done && !x.projected)) { ahead += a.pence; aheadCount++; }
   }
-  for (const b of reminders || []) {          // still unpaid from before this pay window
-    if (!b || b.kind !== 'bill' || !b.date || b.done || b.date >= w.from) continue;
-    const a = amounts && amounts.get(b.id); if (a) billsTotal += a.pence; else missing++;
-  }
+  let older = 0;                               // unpaid from before this pay window: not counted (0.52.0), only reported
+  for (const b of reminders || []) if (b && b.kind === 'bill' && b.date && !b.done && b.date < w.from) older++;
   const spending = withSpending ? spendInRange(items, w.from, today).reduce((n, e) => n + e.pence, 0) : 0;
   const safe = moneyIn - billsTotal - spending;
   const days = Math.max(1, daysBetween(today, w.to) + 1);
   const hasPay = (items || []).some((i) => i && i.kind === 'income');
-  return { safe, perDay: safe > 0 ? Math.floor(safe / days) : 0, days, from: w.from, to: w.to, by: w.by, moneyIn, bills: billsTotal, spending, ahead, aheadCount, missing, hasPay, paidSinceStart: income.length };
+  return { safe, perDay: safe > 0 ? Math.floor(safe / days) : 0, days, from: w.from, to: w.to, by: w.by, moneyIn, bills: billsTotal, spending, ahead, aheadCount, missing, hasPay, paidSinceStart: income.length, older };
 }
 
 /** Every pay and bill in a money month, in date order, with a running total from the start of the month.
