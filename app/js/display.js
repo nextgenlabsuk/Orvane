@@ -45,11 +45,39 @@ const undo = new Map();          // chore id -> the chore as it was before a tic
 
 /* ---------- look ---------- */
 const LOOK_KEY = 'hivora:display-look';   // the theme chosen on this display (footer › Theme)
-const SIZE_KEY = 'hivora:display-size';   // text size chosen on this display: s | m | l
-const SIZES = [['s', 'Smaller', 'Fits more on'], ['m', 'Normal', ''], ['l', 'Bigger', 'Easier from across the room']];
-const savedSize = () => { try { const v = localStorage.getItem(SIZE_KEY); return ['s', 'l'].includes(v) ? v : 'm'; } catch (_) { return window.__kdSize || 'm'; } };
-function applySize() { const v = params.get('size') || savedSize(); if (v === 's' || v === 'l') document.documentElement.dataset.kdSize = v; else delete document.documentElement.dataset.kdSize; }
+const SIZE_KEY = 'hivora:display-size';   // text size chosen on this display: xs | s | m | l
+const SIZES = [['xs', 'Compact', 'Small screens and laptops'], ['s', 'Smaller', 'Fits more on'], ['m', 'Normal', ''], ['l', 'Bigger', 'Easier from across the room']];
+const SIZE_IDS = ['xs', 's', 'l'];
+const savedSize = () => { try { const v = localStorage.getItem(SIZE_KEY); return SIZE_IDS.includes(v) ? v : 'm'; } catch (_) { return SIZE_IDS.includes(window.__kdSize) ? window.__kdSize : 'm'; } };
+function applySize() { const v = params.get('size') || savedSize(); if (SIZE_IDS.includes(v)) document.documentElement.dataset.kdSize = v; else delete document.documentElement.dataset.kdSize; fitSoon(); }
 function setSize(v) { try { if (v === 'm') localStorage.removeItem(SIZE_KEY); else localStorage.setItem(SIZE_KEY, v); } catch (_) { window.__kdSize = v; } applySize(); }
+
+/* ---------- fit to the screen ----------
+   Whatever size is picked, if this screen can't show it all (cards cut off, the page scrolling, a list squeezed to a sliver),
+   shrink everything in 5% steps, down to 60%. Re-checked after every redraw and when the window changes size. */
+const ONE_COL = '(max-width: 999.98px), (max-aspect-ratio: 1/1)';   // narrow screens scroll on purpose (display.css)
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 12;
+function crowded() {
+  if (document.documentElement.scrollHeight > window.innerHeight + 2) return 'page';
+  for (const c of document.querySelectorAll('#kdGrid .kd-card')) {
+    if (!c.querySelector('.kd-scroll') && c.scrollHeight > c.clientHeight + 2) return c.className;
+  }
+  for (const s of document.querySelectorAll('#kdGrid .kd-scroll')) {   // a scrolling list must still show about three rows
+    if (s.scrollHeight > s.clientHeight + 2 && s.clientHeight < Math.min(s.scrollHeight, rem() * 9.5)) return 'list';
+  }
+  return '';
+}
+function fitToScreen() {
+  const root = document.documentElement;
+  root.style.setProperty('--kd-fit', '1');
+  if (window.matchMedia && matchMedia(ONE_COL).matches) return;
+  let f = 1;
+  while (f > 0.6 && crowded()) { f = Math.round((f - 0.05) * 100) / 100; root.style.setProperty('--kd-fit', String(f)); }
+  root.dataset.kdFit = String(f);
+}
+let fitTimer = 0;
+function fitSoon() { clearTimeout(fitTimer); fitTimer = setTimeout(fitToScreen, 60); }
+window.addEventListener('resize', fitSoon);
 const savedLook = () => { try { const l = localStorage.getItem(LOOK_KEY); return THEME_IDS.includes(l) ? l : 'auto'; } catch (_) { return 'auto'; } };
 function applyTheme() {
   let saved = null; try { saved = localStorage.getItem('daymate:theme'); } catch (_) { /* private mode */ }
@@ -153,6 +181,7 @@ function render() {
   nightCheck(d);
   $('#kdPlace').textContent = (data.device && data.device.name) || data.place || 'Our kitchen';
   $('#kdStatus').innerHTML = statusHtml();
+  fitSoon();
 }
 function statusHtml() {
   const t = lastOk ? clockParts(lastOk) : null; const at = t ? `${t.hm}${t.ampm}` : '';
@@ -182,8 +211,11 @@ async function refresh() {
 
 /* ---------- Stage 4: a quick change check (every 10 s on a paired display), an offline copy, keeping the screen on ---------- */
 let version = '', versionless = false;
+let lastPoll = 0;
 async function poll() {
   if (!conn || document.hidden) return;
+  if (nightOn() && Date.now() - lastPoll < 60 * 1000) return;   // clock showing: check once a minute
+  lastPoll = Date.now();
   if (conn.kind !== 'token' || versionless) { if (Date.now() - (lastOk ? lastOk.getTime() : 0) > 30000) refresh(); return; }
   try { const r = await checkVersion(conn, version); if (r.changed) { version = r.v; refresh(); } else if (status.kind !== 'live' && status.kind !== 'save') { status = { kind: 'live' }; lastOk = new Date(); render(); } }
   catch (e) {
@@ -220,19 +252,38 @@ function paused(on, device) {
   try { localStorage.removeItem(CACHE_KEY); } catch (_) { /* fine */ }
 }
 
-/* ---------- night clock: between the display's night hours (set on the phone; 10pm–6am to start), a dim clock. Tap to peek. ---------- */
+/* ---------- night clock: between the display's night hours (set on the phone; 10pm–6am to start), a dim clock. Tap to peek.
+   The footer's Clock button turns it on any time (0.49.0) to save power: a dim clock on black, checking for changes once a
+   minute instead of every 10 s. It stays on (even after a reload) until someone taps it. ---------- */
 let peekUntil = 0;
+const SLEEP_KEY = 'hivora:display-sleep';
+let asleep = (() => { try { return sessionStorage.getItem(SLEEP_KEY) === '1'; } catch (_) { return false; } })();
+function setAsleep(v) { asleep = v; try { if (v) sessionStorage.setItem(SLEEP_KEY, '1'); else sessionStorage.removeItem(SLEEP_KEY); } catch (_) { /* fine */ } }
+const nightOn = () => !$('#kdNight').hidden;
 function nightCheck(d = now()) {
   const host = $('#kdNight'); if (!host) return;
   const dev = data.device || {};
-  const on = !params.has('day') && (params.has('night') || isNight(d, dev.night_start ?? 1320, dev.night_end ?? 360)) && Date.now() > peekUntil && status.kind !== 'pairing';
+  const scheduled = !params.has('day') && (params.has('night') || isNight(d, dev.night_start ?? 1320, dev.night_end ?? 360)) && Date.now() > peekUntil;
+  const on = (asleep || scheduled) && status.kind !== 'pairing';
   document.documentElement.classList.toggle('kd-is-night', on);
   if (!on) { host.hidden = true; return; }
   const c = clockParts(d); const next = (data.upcoming || [])[0];
+  const wasHidden = host.hidden;
   host.hidden = false;
-  host.innerHTML = `<div class="kd-night__clock"><span>${c.hm}</span><small>${c.ampm}</small></div><p class="kd-night__date">${esc(longDate(d))}</p>${next ? `<p class="kd-night__next">${esc(upWhen(next))} · ${esc(next.label)}</p>` : ''}<p class="kd-night__hint">Tap to see everything</p>`;
+  host.classList.toggle('is-asleep', asleep);
+  host.setAttribute('aria-label', asleep ? 'Clock. Tap to wake the display' : 'Night clock. Tap to see everything');
+  // nudge the clock a little each minute so nothing burns into the screen
+  const m = d.getMinutes(); host.style.setProperty('--kd-nx', `${((m * 37) % 9) - 4}rem`); host.style.setProperty('--kd-ny', `${((m * 23) % 7) - 3}rem`);
+  host.innerHTML = `<div class="kd-night__clock"><span>${c.hm}</span><small>${c.ampm}</small></div><p class="kd-night__date">${esc(longDate(d))}</p>${next ? `<p class="kd-night__next">${esc(upWhen(next))} · ${esc(next.label)}</p>` : ''}<p class="kd-night__hint">${asleep ? 'Tap to wake' : 'Tap to see everything'}</p>`;
+  if (wasHidden && asleep) host.focus({ preventScroll: true });
 }
-document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#kdNight')) { peekUntil = Date.now() + 2 * 60 * 1000; nightCheck(); } });
+function wakeUp() { setAsleep(false); peekUntil = Date.now() + 2 * 60 * 1000; nightCheck(); const b = $('#kdSleep'); if (b) b.focus({ preventScroll: true }); if (conn) refresh(); }
+document.addEventListener('click', (e) => {
+  if (!e.target.closest) return;
+  if (e.target.closest('#kdNight')) { if (asleep) wakeUp(); else { peekUntil = Date.now() + 2 * 60 * 1000; nightCheck(); } return; }
+  if (e.target.closest('#kdSleep')) { if (!$('#kdSheet').hidden) closeSheet(); setAsleep(true); peekUntil = 0; nightCheck(); }
+});
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.id === 'kdNight') { e.preventDefault(); e.target.click(); } });
 /* Removed in Settings › Paired displays (or never finished pairing): forget the secret and show the pairing screen again. */
 function unpaired() {
   forgetToken(); conn = null; started = false; timers.forEach(clearInterval); timers = [];
