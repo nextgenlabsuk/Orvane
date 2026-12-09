@@ -159,21 +159,33 @@ export const spendInMonth = (items, ym) => (items || []).filter((i) => i && i.ki
   .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 export const spendInRange = (items, from, to) => (items || []).filter((i) => i && i.kind === 'spend' && i.date && i.date >= from && i.date <= to)
   .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-/** For one month: each category's limit, what was spent (logged spending + bills ticked as paid that have an amount,
- *  each under its own budget category, Bills unless one was picked) and how it is going. */
-export function budgetSummary(items, reminders, amounts, ym, payDay = 1) {
-  const limits = budgetMap(items), spent = {}, p = periodFor(ym, payDay);
-  for (const [k] of BUDGET_CATS) spent[k] = 0;
-  for (const e of spendInRange(items, p.from, p.to)) spent[e.cat in spent ? e.cat : 'other'] += e.pence;
-  for (const b of reminders || []) if (b && b.kind === 'bill' && b.done && b.date && b.date >= p.from && b.date <= p.to) { const a = amounts && amounts.get(b.id); if (a) spent[cleanBillCat(a.bc)] += a.pence; }
+/** For one month: each category's limit, what was spent and how it is going.
+ *  spent = logged spending + bills paid in the month (each under its own budget category, Bills unless one was picked).
+ *  0.54.0: due = bills with an amount still to pay in the month, so `free` (limit - spent - due) is what you can really spend;
+ *  items = what makes up the category (spending, paid bills, bills due), by date; perDay = free spread over the days left
+ *  (only when `today` is inside the month, and not for Bills). */
+export function budgetSummary(items, reminders, amounts, ym, payDay = 1, today = '') {
+  const limits = budgetMap(items), spent = {}, due = {}, list = {}, p = periodFor(ym, payDay);
+  for (const [k] of BUDGET_CATS) { spent[k] = 0; due[k] = 0; list[k] = []; }
+  for (const e of spendInRange(items, p.from, p.to)) { const k = e.cat in spent ? e.cat : 'other'; spent[k] += e.pence; list[k].push({ type: 'spend', id: e.id, title: e.title, date: e.date, pence: e.pence }); }
+  for (const x of billsInRange(reminders, p.from, p.to)) {
+    const a = amounts && amounts.get(x.bill.id); if (!a) continue;
+    const k = cleanBillCat(a.bc), paid = !!x.backfill || (!x.projected && !!x.bill.done);
+    if (paid) spent[k] += a.pence; else due[k] += a.pence;
+    list[k].push({ type: paid ? 'paid' : 'due', id: x.bill.id, title: x.bill.title, date: x.date, pence: a.pence });
+  }
+  const inMonth = !!today && today >= p.from && today <= p.to, daysLeft = inMonth ? daysBetween(today, p.to) + 1 : 0;
   const rows = BUDGET_CATS.map(([cat, label]) => {
-    const limit = limits.get(cat) ? limits.get(cat).pence : 0, sp = spent[cat];
+    const limit = limits.get(cat) ? limits.get(cat).pence : 0, sp = spent[cat], du = due[cat], free = limit - sp - du;
     const pct = limit ? Math.min(100, Math.round((sp / limit) * 100)) : 0;
-    const state = !limit ? 'none' : sp > limit ? 'over' : sp / limit >= 0.8 ? 'near' : 'ok';
-    return { cat, label, limit, spent: sp, left: limit ? limit - sp : 0, pct, state };
+    const duePct = limit ? Math.min(100 - pct, Math.round((du / limit) * 100)) : 0;
+    const state = !limit ? 'none' : sp > limit ? 'over' : sp + du > limit || sp / limit >= 0.8 ? 'near' : 'ok';
+    const perDay = limit && cat !== 'bills' && daysLeft && free > 0 ? Math.floor(free / daysLeft) : 0;
+    const its = list[cat].sort((a, b) => a.date.localeCompare(b.date) || String(a.title).localeCompare(String(b.title)));
+    return { cat, label, limit, spent: sp, due: du, free, left: limit ? limit - sp : 0, pct, duePct, state, perDay, daysLeft, items: its };
   });
-  const totalLimit = rows.reduce((n, r) => n + r.limit, 0), totalSpent = rows.reduce((n, r) => n + r.spent, 0);
-  return { rows, totalLimit, totalSpent, left: totalLimit - totalSpent };
+  const totalLimit = rows.reduce((n, r) => n + r.limit, 0), totalSpent = rows.reduce((n, r) => n + r.spent, 0), totalDue = rows.reduce((n, r) => n + r.due, 0);
+  return { rows, totalLimit, totalSpent, totalDue, left: totalLimit - totalSpent, free: totalLimit - totalSpent - totalDue, daysLeft };
 }
 
 /* ---------------- Income (free): pay days, and the month at a glance ---------------- */

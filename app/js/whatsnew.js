@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.54.0', title: 'Budget you can trust', lines: ['Each budget now shows bills still due, so Left is what you can really spend.', 'Tap What’s in it under a category to see every bill and spend that makes it up.', 'See roughly how much a day you have left for food, fun and more.'] },
   { v: '0.53.0', title: 'Bills in the right budget', lines: ['Give each bill a budget category, like Transport for car insurance or Fun for Netflix.', 'When you mark it paid, it counts towards that budget instead of always going under Bills.'] },
   { v: '0.52.0', title: 'Bills between paydays', lines: ['Bills now shows one pay month at a time, with arrows. Nothing before payday or after the next one.', 'Unpaid bills from last month sit in one line you can tap, and aren’t counted.', 'Set the day your month ends, or change the dates for a month when payday moves.'] },
   { v: '0.51.0', title: 'Ingredients under each meal', lines: ['Household › Meals now lists what you need under breakfast, lunch and dinner, and ticks the ones already on the list.'] },
