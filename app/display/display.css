@@ -212,6 +212,10 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
 
 .kd-night { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: #000; color: #8d93a1; cursor: pointer; text-align: center; padding: 2rem; }
 .kd-night[hidden] { display: none; }
+.kd-night > * { transform: translate(var(--kd-nx, 0), var(--kd-ny, 0)); }
+.kd-night__hint { transform: none !important; }
+.kd-night.is-asleep { color: #6b7080; }
+.kd-night.is-asleep .kd-night__clock span { color: #737988; }
 .kd-night__clock { display: flex; align-items: baseline; gap: 1rem; font-family: var(--display); font-variant-numeric: tabular-nums; }
 .kd-night__clock span { font-size: 16rem; line-height: 0.9; font-weight: 500; letter-spacing: -0.04em; color: #8f95a2; }
 .kd-night__clock small { font-size: 4rem; }
