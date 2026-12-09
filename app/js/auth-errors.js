@@ -18,6 +18,7 @@ export function authErrorMessage(err, minPassword = 8, online = true) {
   if (/invalid login|invalid credentials/i.test(msg)) return 'That email and password don’t match. Check them and try again.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the link we sent.';
   if (/already registered|already been registered/i.test(msg)) return 'An account with that email already exists. Try signing in instead.';
+  if (/session missing|session_not_found|refresh token/i.test(msg)) return 'This link has timed out. Ask for a new reset link and use it straight away.';
   const wait = waitSeconds(err);
   if (wait !== null) {
     if (wait > 1) return `We’ve just sent you an email. Please wait ${wait} seconds before asking for another.`;

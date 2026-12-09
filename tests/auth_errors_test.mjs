@@ -18,5 +18,6 @@ t('weak password kept', /at least 8 characters/.test(authErrorMessage(e('Passwor
 t('offline', /Couldn’t reach/.test(authErrorMessage(e('boom'), 8, false)));
 t('network', /Couldn’t reach/.test(authErrorMessage(e('Failed to fetch'))));
 t('fallback', authErrorMessage(e('weird')) === 'Something went wrong. Please try again.');
+t('session missing', /timed out/.test(authErrorMessage(e('Auth session missing!'))));
 t('null safe', authErrorMessage(null) === 'Something went wrong. Please try again.');
 console.log(bad ? `${bad} FAILED` : `${n}/${n} passed`); process.exit(bad ? 1 : 0);
