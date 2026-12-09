@@ -60,7 +60,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   const label = await page.textContent('.mn-month strong');
   ok('month bar shows a payday-to-payday range', / – /.test(label) && label.startsWith(String(pd)), label);
   ok('the wage counts once in this money month', /\+£1,500\.00/.test(await page.textContent('#view-money')) && /1 payment expected/.test(await page.textContent('#view-money')), (await page.textContent('.mn-ov')));
-  ok('hero says "by payday" wording', /Left after bills|Left by payday|Short by payday/.test(await page.textContent('.mn-hero')));
+  ok('hero says "by payday" wording', /Left after bills|Left by payday|Short by payday|Safe to spend until payday|Short before payday/.test(await page.textContent('.mn-hero')));
   await page.click('[data-action="mn-month"][data-n="1"]'); await page.waitForTimeout(300);
   ok('next money month moves the range on a month', (await page.textContent('.mn-month strong')) !== label);
   await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(300);

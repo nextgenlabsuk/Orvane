@@ -151,4 +151,42 @@ ok('freqLabel', freqLabel('fortnightly') === 'Every 2 weeks' && freqLabel('x') =
   ok('weekly: counts back to the Friday before it was added', M.payStart(ca) === '2026-12-04' && eq(M.incomeDatesInMonth(ca, '2026-12'), ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25']) && eq(M.incomeDatesInMonth(ca, '2026-11'), []));
   ok('monthly on the 31st added mid-Feb counts 31 Jan', M.payStart({ ...w, date: '2027-03-31', createdAt: '2027-02-15T00:00:00Z' }) === '2027-01-31');
 }
+
+// 0.47.0: safe to spend + timeline
+{
+  const M = await import('../app/js/money-logic.js');
+  const items = [{ kind: 'income', id: 'w', title: 'Wages', date: '2026-11-25', freq: 'monthly', pence: 200000, createdAt: '2026-11-01' },
+    { kind: 'income', id: 'cb', title: 'Child benefit', date: '2026-12-01', freq: 'fourweekly', pence: 10000, createdAt: '2026-11-01' },
+    { kind: 'amount', id: 'x1', title: 'rent', pence: 80000 }, { kind: 'amount', id: 'x2', title: 'ct', pence: 15000 }, { kind: 'amount', id: 'x3', title: 'old', pence: 3000 },
+    { kind: 'spend', id: 's1', title: 'Shop', cat: 'food', date: '2026-12-05', pence: 4500 }];
+  const rem = [{ id: 'rent', kind: 'bill', title: 'Rent', date: '2026-12-01', repeat: 'monthly', done: true },
+    { id: 'ct', kind: 'bill', title: 'Council tax', date: '2026-12-15', repeat: 'monthly', done: false },
+    { id: 'tv', kind: 'bill', title: 'TV', date: '2026-12-20', repeat: '', done: false }];
+  const am = M.amountMap(items);
+  const w = M.payWindow(items, '2026-12-09');
+  ok('pay window follows the main (biggest) pay, not the small benefit', w.from === '2026-11-25' && w.to === '2026-12-24' && w.by === 'pay', JSON.stringify(w));
+  ok('pay window with a pay day set = the money month', eq(M.payWindow(items, '2026-12-09', 25), { from: '2026-11-25', to: '2026-12-24', by: 'payday' }));
+  ok('pay window without regular pay = calendar month', eq(M.payWindow([], '2026-12-09'), { from: '2026-12-01', to: '2026-12-31', by: 'month' }));
+  const s = M.safeToSpend(items, rem, am, '2026-12-09');
+  ok('safe: pay since last payday minus bills to payday', s.moneyIn === 210000 && s.bills === 95000 && s.safe === 115000, JSON.stringify(s));
+  ok('safe: bill without an amount is counted as missing', s.missing === 1);
+  ok('safe: per day over the days left (incl. today)', s.days === 16 && s.perDay === Math.floor(115000 / 16));
+  ok('safe: bills still to come', s.ahead === 15000 && s.aheadCount === 1);
+  ok('safe: free plan ignores logged spending', s.spending === 0);
+  const sp = M.safeToSpend(items, rem, am, '2026-12-09', 1, true);
+  ok('safe: Premium takes off spending since payday', sp.spending === 4500 && sp.safe === 110500);
+  const od = M.safeToSpend(items, [...rem, { id: 'old', kind: 'bill', title: 'Old', date: '2026-11-10', done: false }], am, '2026-12-09');
+  ok('safe: an older unpaid bill still counts', od.safe === 112000);
+  const neg = M.safeToSpend(items, rem, M.amountMap([...items, { kind: 'amount', id: 'x9', title: 'tv', pence: 500000 }]), '2026-12-09');
+  ok('safe: can go negative, no per-day', neg.safe < 0 && neg.perDay === 0);
+  ok('safe: payday itself counts the new pay', M.safeToSpend(items, rem, am, '2026-12-25').moneyIn === 200000);
+  ok('safe: no pay at all', M.safeToSpend([], [], new Map(), '2026-12-09').hasPay === false);
+  const tl = M.moneyTimeline(items, rem, am, '2026-11', 25, '2026-12-09');
+  ok('timeline: rows in date order, pay first on a day', eq(tl.rows.map((r) => `${r.date}:${r.title}`), ['2026-11-25:Wages', '2026-12-01:Child benefit', '2026-12-01:Rent', '2026-12-15:Council tax', '2026-12-20:TV']), JSON.stringify(tl.rows.map((r) => r.date + r.title)));
+  ok('timeline: running total', eq(tl.rows.map((r) => r.balance), [200000, 210000, 130000, 115000, 115000]) && tl.end === 115000);
+  ok('timeline: paid / past flags', tl.rows[2].paid === true && tl.rows[2].past === true && tl.rows[3].past === false && tl.pastCount === 3);
+  ok('timeline: no-amount bill listed with null', tl.rows[4].pence === null);
+  const nx = M.moneyTimeline(items, rem, am, '2026-12', 25, '2026-12-09');
+  ok('timeline: next month projects repeating bills', nx.rows.some((r) => r.title === 'Rent' && r.projected && r.date === '2027-01-01'));
+}
 console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

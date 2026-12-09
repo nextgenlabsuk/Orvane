@@ -3,7 +3,7 @@
    Bills are reminders of kind "bill"; each can have an optional amount, kept as a small
    household_info record (see money-logic.js). Local-first and private to the signed-in person.
    ========================================================================== */
-import { inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInRange, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, cleanPayDay, dueLabel, formatPence, monthSummary, ordinal, parseAmount, penceToInput, periodFor, periodKeyFor, periodLabel, shiftMonth, spendInRange, suggestedPayDay } from './money-logic.js';
+import { safeToSpend, moneyTimeline, inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInRange, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, cleanPayDay, dueLabel, formatPence, monthSummary, ordinal, parseAmount, penceToInput, periodFor, periodKeyFor, periodLabel, shiftMonth, spendInRange, suggestedPayDay } from './money-logic.js';
 import { readP, writeP } from './look.js';
 import { getPref, setPref } from './prefs.js';
 
@@ -75,6 +75,64 @@ export function initMoney(DM) {
         <strong>${esc(periodLabel(month, payDay()))}</strong>
         <button type="button" class="icon-btn" data-action="mn-month" data-n="1" aria-label="Next month"><svg class="icon"><use href="#i-chevron"/></svg></button></div>`;
 
+  /** 0.47.0: "Safe to spend until payday" headline, with a per-day figure. */
+  function safeHero(st, premium, next) {
+    const neg = st.safe < 0, payLabel = next ? `${esc(next.title)} on ${esc(niceDate(next.date))}` : '';
+    const what = premium ? 'Pay since your last payday, minus bills up to payday and the spending you logged.' : 'Pay since your last payday, minus bills up to payday.';
+    return `<div class="card mn-sum mn-hero mn-hero--safe mn-hero--${neg ? 'neg' : 'pos'}">
+        <small>${neg ? 'Short before payday' : 'Safe to spend until payday'}</small>
+        <strong class="mn-hero__big">${neg ? '-' : ''}${esc(formatPence(Math.abs(st.safe)))}</strong>
+        ${neg ? '<p class="mn-hero__day">Your bills before payday add up to more than you’ve been paid.</p>'
+          : `<p class="mn-hero__day"><b>${esc(formatPence(st.perDay))}</b> a day for ${st.days} ${st.days === 1 ? 'day' : 'days'}</p>`}
+        <p class="fine">${st.aheadCount ? `Bills still to come before payday (${esc(formatPence(st.ahead))}) are already taken off. ` : ''}${payLabel ? `Next pay: ${payLabel}.` : ''}${st.missing ? ` ${st.missing === 1 ? 'One bill has' : `${st.missing} bills have`} no amount, so this may be a little high.` : ''}</p>
+        <details class="mn-hero__how"><summary>How it’s worked out</summary><p class="fine">${what} Hivora never connects to your bank.</p>
+          <ul class="mn-how"><li><span>Paid in since ${esc(shortD(st.from))}</span><b>+${esc(formatPence(st.moneyIn))}</b></li><li><span>Bills ${esc(shortD(st.from))} – ${esc(shortD(st.to))}</span><b>-${esc(formatPence(st.bills))}</b></li>${premium ? `<li><span>Spending logged</span><b>-${esc(formatPence(st.spending))}</b></li>` : ''}</ul></details>
+      </div>`;
+  }
+
+  /** 0.47.0: pay and bills for the money month on one list, in date order, with a running total. */
+  function timelineHtml(items, amounts, today, st) {
+    const tl = moneyTimeline(items, Store.state.reminders, amounts, month, payDay(), today);
+    if (!tl.rows.length) return '';
+    const unpaid = (r) => r.type === 'out' && !r.paid;
+    // This month: start from what you have now (safe to spend + the unpaid bills it already set aside), so the
+    // "left" after each row is a forecast that lands on the safe-to-spend figure the day before payday.
+    if (st && st.hasPay) {
+      let bal = st.safe;
+      for (const r of tl.rows) if (unpaid(r) && r.pence != null && r.date <= st.to) bal += r.pence;
+      for (const r of tl.rows) {
+        r.past = r.past && !unpaid(r);
+        if (r.past) { r.balance = null; continue; }
+        if (r.pence != null && (unpaid(r) || (r.type === 'in' && r.date > today))) bal += r.type === 'in' ? r.pence : -r.pence;   // paid bills and pay already in are counted in the starting figure
+        r.balance = bal;
+      }
+      tl.end = bal;
+    } else for (const r of tl.rows) r.past = r.past && !unpaid(r);
+    const row = (r) => {
+      const st = r.type === 'in' ? (r.date <= today ? 'Paid in' : 'Expected') : r.paid ? 'Paid' : r.date < today ? 'Overdue' : r.date === today ? 'Due today' : 'Due';
+      const amt = r.pence == null ? '<span class="mn-tl__noamt">No amount</span>' : `${r.type === 'in' ? '+' : '-'}${esc(formatPence(r.pence))}`;
+      const act = r.type === 'in' ? 'mn-income-edit' : 'edit-reminder';
+      return `<li class="mn-tl__row mn-tl__row--${r.type}${r.past ? ' is-past' : ''}${r.type === 'out' && !r.paid && r.date < today ? ' is-overdue' : ''}" data-id="${esc(r.id)}">
+        <button type="button" class="mn-tl__btn" data-action="${act}" aria-label="${esc(r.title)}, ${esc(niceDate(r.date))}, ${r.pence == null ? 'no amount' : `${r.type === 'in' ? 'in' : 'out'} ${formatPence(r.pence)}`}. Tap to edit">
+          <span class="mn-tl__date"><b>${esc(String(Number(r.date.slice(8, 10))))}</b><small>${esc(niceDate(r.date).split(' ')[0].replace(',', ''))}</small></span>
+          <span class="mn-tl__main"><span class="mn-tl__title">${esc(r.title)}</span><span class="mn-tl__meta">${r.paid ? `${icon('check')}` : ''}${esc(st)}</span></span>
+          <span class="mn-tl__amts"><span class="mn-tl__amt">${amt}</span>${r.balance == null ? '' : `<small class="mn-tl__bal${r.balance < 0 ? ' is-neg' : ''}">${r.balance < 0 ? '-' : ''}${esc(formatPence(Math.abs(r.balance)))} left</small>`}</span>
+        </button></li>`;
+    };
+    const past = tl.rows.filter((r) => r.past), rest = tl.rows.filter((r) => !r.past);
+    const showToday = today >= tl.from && today <= tl.to;
+    const earlier = past.length && rest.length && showToday
+      ? `<details class="mn-tl__earlier"><summary>Earlier (${past.length})</summary><ul class="mn-tl__list">${past.map(row).join('')}</ul></details>`
+      : '';
+    const list = earlier ? rest : tl.rows;
+    const todayLine = showToday && earlier ? `<li class="mn-tl__today" aria-hidden="true"><span>Today</span></li>` : '';
+    return `<section class="card mn-tl" aria-label="Pay and bills in date order">
+        <div class="mn-tl__head"><h2>Timeline</h2><small>${st && st.hasPay ? 'What’s left after each one' : 'Pay and bills, in date order'}</small></div>
+        ${earlier}<ul class="mn-tl__list">${todayLine}${list.map(row).join('')}</ul>
+        ${st && st.hasPay ? (tl.rows.some((r) => r.pence == null && !r.past) ? '<p class="fine mn-tl__end">Bills without an amount aren’t counted.</p>' : '') : `<p class="fine mn-tl__end">Left at ${esc(shortD(tl.to))}: <b class="${tl.end < 0 ? 'is-neg' : ''}">${tl.end < 0 ? '-' : ''}${esc(formatPence(Math.abs(tl.end)))}</b>${tl.rows.some((r) => r.pence == null) ? ' (bills without an amount aren’t counted)' : ''}</p>`}
+      </section>`;
+  }
+
   function overviewHtml() {
     const items = Store.state.household, amounts = inheritAmounts(Store.state.reminders, amountMap(items)), bills = Store.state.reminders.filter((r) => r.kind === 'bill');
     const premium = Entitlements.has('budgeting');
@@ -87,10 +145,14 @@ export function initMoney(DM) {
     const nothing = !o.incomeCount && !o.billCount && !o.spending;
     const line = (label, val, cls = '', sub = '') => `<li class="mn-ov__row ${cls}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><strong>${esc(val)}</strong></li>`;
     const next = nextPay(items, todayStr());
+    const today = todayStr(), isNow = month === periodKeyFor(today, pd);
+    const st = isNow ? safeToSpend(items, Store.state.reminders, amounts, today, pd, premium) : null;
+    const hero = st && st.hasPay ? safeHero(st, premium, next) : '';
     return `${monthNav()}${nudge}
-      <div class="card mn-sum mn-hero mn-hero--${o.left < 0 ? 'neg' : 'pos'}"><small>${o.left < 0 ? (pd === 1 ? 'Short by the end of the month' : 'Short by payday') : premium ? (pd === 1 ? 'Left at the end of the month' : 'Left by payday') : 'Left after bills'}</small>
+      ${hero || `<div class="card mn-sum mn-hero mn-hero--${o.left < 0 ? 'neg' : 'pos'}"><small>${o.left < 0 ? (pd === 1 ? 'Short by the end of the month' : 'Short by payday') : premium ? (pd === 1 ? 'Left at the end of the month' : 'Left by payday') : 'Left after bills'}</small>
         <strong class="mn-hero__big">${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong>
-        <p class="fine">${nothing ? 'Add your pay and your bills to see what is left each month.' : next ? `Next pay: ${esc(next.title)} on ${esc(niceDate(next.date))}.` : (pd === 1 ? 'No more pay expected this month.' : 'No more pay expected before the next money month.')}</p></div>
+        <p class="fine">${nothing ? 'Add your pay and your bills to see what is left each month.' : next ? `Next pay: ${esc(next.title)} on ${esc(niceDate(next.date))}.` : (pd === 1 ? 'No more pay expected this month.' : 'No more pay expected before the next money month.')}</p></div>`}
+      ${timelineHtml(items, amounts, today, st)}
       <div class="card mn-ov"><ul class="mn-ov__list">
         ${line('Money in', `+${formatPence(o.incomeTotal)}`, 'mn-in', `${o.incomeCount} ${o.incomeCount === 1 ? 'payment' : 'payments'} expected`)}
         ${line('Bills', `-${formatPence(o.bills)}`, 'mn-out', `${o.billCount} ${o.billCount === 1 ? 'bill' : 'bills'}${o.billsMissing ? `, ${o.billsMissing} without an amount` : ''}`)}

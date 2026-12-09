@@ -223,3 +223,60 @@ export function monthOverview(items, reminders, amounts, ym, withSpending, payDa
   const leftAfterBills = incomeTotal - bills, left = leftAfterBills - spending;
   return { incomeTotal, incomeCount: income.length, bills, billsMissing, billCount, spending, leftAfterBills, left };
 }
+
+/* ---------------- 0.47.0: "safe to spend" and the Money timeline (free) ---------------- */
+/** The pay window you're living in today: from the last pay to the day before the next one.
+ *  With a pay day set (2-31) it is simply the money month. Otherwise it follows your main regular pay
+ *  (the biggest one that repeats), and falls back to the calendar month when there isn't one. */
+export function payWindow(items, today, payDay = 1) {
+  if (cleanPayDay(payDay) > 1) { const p = periodFor(periodKeyFor(today, payDay), payDay); return { from: p.from, to: p.to, by: 'payday' }; }
+  const main = (items || []).filter((i) => i && i.kind === 'income' && i.date && i.freq !== 'once' && Number.isInteger(i.pence))
+    .sort((a, b) => b.pence - a.pence || a.title.localeCompare(b.title))[0];
+  const cal = periodFor(today.slice(0, 7), 1);
+  if (!main) return { from: cal.from, to: cal.to, by: 'month' };
+  const before = incomeInRange([main], addDays(today, -40), today), after = incomeInRange([main], addDays(today, 1), addDays(today, 40));
+  const last = before.length ? before[before.length - 1].date : null, next = after.length ? after[0].date : null;
+  if (!last) return { from: cal.from, to: next ? addDays(next, -1) : cal.to, by: 'month' };
+  return { from: last, to: next ? addDays(next, -1) : addDays(last, 30), by: 'pay' };
+}
+
+/** What you can still spend before the next pay: money in since the last pay, minus every bill from then until
+ *  the day before the next pay (and any older bill still unpaid), minus spending logged since (Premium only).
+ *  perDay spreads it over the days left, today included. */
+export function safeToSpend(items, reminders, amounts, today, payDay = 1, withSpending = false) {
+  const w = payWindow(items, today, payDay);
+  const income = incomeInRange(items, w.from, today), moneyIn = income.reduce((n, x) => n + x.pence, 0);
+  let billsTotal = 0, ahead = 0, aheadCount = 0, missing = 0;
+  const seen = new Set();
+  for (const x of billsInRange(reminders, w.from, w.to)) {
+    seen.add(`${x.bill.id}|${x.date}`);
+    const a = amounts && amounts.get(x.bill.id);
+    if (!a) { missing++; continue; }
+    billsTotal += a.pence;
+    if (x.date > today && !(x.bill.done && !x.projected)) { ahead += a.pence; aheadCount++; }
+  }
+  for (const b of reminders || []) {          // still unpaid from before this pay window
+    if (!b || b.kind !== 'bill' || !b.date || b.done || b.date >= w.from) continue;
+    const a = amounts && amounts.get(b.id); if (a) billsTotal += a.pence; else missing++;
+  }
+  const spending = withSpending ? spendInRange(items, w.from, today).reduce((n, e) => n + e.pence, 0) : 0;
+  const safe = moneyIn - billsTotal - spending;
+  const days = Math.max(1, daysBetween(today, w.to) + 1);
+  const hasPay = (items || []).some((i) => i && i.kind === 'income');
+  return { safe, perDay: safe > 0 ? Math.floor(safe / days) : 0, days, from: w.from, to: w.to, by: w.by, moneyIn, bills: billsTotal, spending, ahead, aheadCount, missing, hasPay, paidSinceStart: income.length };
+}
+
+/** Every pay and bill in a money month, in date order, with a running total from the start of the month.
+ *  Pay comes before bills on the same day. Bills without an amount are listed but don't move the total. */
+export function moneyTimeline(items, reminders, amounts, ym, payDay = 1, today = '') {
+  const p = periodFor(ym, payDay), rows = [];
+  for (const x of incomeInRange(items, p.from, p.to)) rows.push({ type: 'in', id: x.id, title: x.title, date: x.date, pence: x.pence, paid: false, projected: false });
+  for (const { bill, date, projected } of billsInRange(reminders, p.from, p.to)) {
+    const a = amounts && amounts.get(bill.id);
+    rows.push({ type: 'out', id: bill.id, title: bill.title, date, pence: a ? a.pence : null, paid: !projected && !!bill.done, projected });
+  }
+  rows.sort((a, b) => a.date.localeCompare(b.date) || (a.type === b.type ? a.title.localeCompare(b.title) : a.type === 'in' ? -1 : 1));
+  let bal = 0;
+  for (const r of rows) { if (r.pence != null) bal += r.type === 'in' ? r.pence : -r.pence; r.balance = bal; r.past = !!today && r.date < today; }
+  return { from: p.from, to: p.to, rows, end: bal, pastCount: rows.filter((r) => r.past).length };
+}

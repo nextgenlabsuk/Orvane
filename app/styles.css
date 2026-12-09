@@ -2123,6 +2123,43 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-pro { font-size: 12px; margin-left: 2px; }
 .mn-tab { padding: 0 4px; font-size: 14px; }
 
+/* 0.47.0 Money: safe to spend + timeline */
+.mn-hero__day { margin: 2px 0 6px; font-size: 15px; color: var(--text); }
+.mn-hero__day b { font-variant-numeric: tabular-nums; }
+.mn-hero__how { margin-top: 6px; text-align: left; }
+.mn-hero__how summary { cursor: pointer; text-align: center; font-size: 13px; color: var(--accent-text); list-style: none; }
+.mn-hero__how summary::-webkit-details-marker { display: none; }
+.mn-how { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.mn-how li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.hw-item[data-size="s"] .mn-hero--safe .fine, .hw-item[data-size="s"] .mn-hero__how { display: none; }
+.mn-tl { margin-top: 12px; padding: 14px 14px 10px; }
+.mn-tl__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 4px 6px; }
+.mn-tl__head h2 { margin: 0; font-size: 17px; }
+.mn-tl__head small { color: var(--muted); font-size: 12.5px; }
+.mn-tl__list { list-style: none; margin: 0; padding: 0; }
+.mn-tl__btn { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mn-tl__row:last-child .mn-tl__btn { border-bottom: 0; }
+.mn-tl__date { display: grid; justify-items: center; line-height: 1.1; }
+.mn-tl__date b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mn-tl__date small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.mn-tl__main { display: grid; min-width: 0; }
+.mn-tl__title { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mn-tl__meta { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.mn-tl__meta .icon { width: 13px; height: 13px; color: var(--low, #4fd6a0); }
+.mn-tl__amts { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.mn-tl__amt { font-weight: 750; white-space: nowrap; }
+.mn-tl__row--in .mn-tl__amt { color: var(--low, #4fd6a0); }
+.mn-tl__bal { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.mn-tl__bal.is-neg, .mn-tl__end .is-neg { color: var(--high, #ff6b86); }
+.mn-tl__noamt { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.mn-tl__row.is-past .mn-tl__btn { opacity: 0.62; }
+.mn-tl__row.is-overdue .mn-tl__btn { opacity: 1; }
+.mn-tl__row.is-overdue .mn-tl__meta { color: var(--high, #ff6b86); }
+.mn-tl__today { display: flex; align-items: center; gap: 8px; padding: 6px 4px 2px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); }
+.mn-tl__today::after { content: ''; flex: 1; height: 2px; border-radius: 2px; background: var(--accent-text); opacity: 0.5; }
+.mn-tl__earlier summary { cursor: pointer; padding: 6px 4px; font-size: 13px; color: var(--muted); }
+.mn-tl__end { margin: 8px 4px 2px; text-align: right; }
+
 /* ---- The Orb: phone navigation (replaces the bottom bar below 900px) ---- */
 .orb { display: none; }
 @media (max-width: 899.98px) {
