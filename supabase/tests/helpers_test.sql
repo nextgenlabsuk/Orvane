@@ -1,4 +1,4 @@
--- Little Helpers (migration 030). Run on a SCRATCH database after ALL migrations:
+-- Little Helpers (migration 031). Run on a SCRATCH database after ALL migrations:
 --   psql -v ON_ERROR_STOP=1 -d <scratch> -f supabase/tests/helpers_test.sql      (one transaction, rolled back)
 \set ON_ERROR_STOP 1
 begin;

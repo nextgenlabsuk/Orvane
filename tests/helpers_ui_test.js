@@ -1,4 +1,4 @@
-// Little Helpers (0.56.0): Household › Helpers star chart on a phone: add a child, stars, jobs, goal, Premium pocket money, Free plan, sync + sharing.
+// Little Helpers (0.58.0): Household › Helpers star chart on a phone: add a child, stars, jobs, goal, Premium pocket money, Free plan, sync + sharing.
 // Driven in the real app against the in-memory backend (tests/fake_supabase.js).   Run: node tests/helpers_ui_test.js
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..', 'app');
@@ -114,7 +114,7 @@ async function addChild(page, { name, emoji = 2, goal = '3', prize = 'Toy car', 
     const R = await page.evaluate(async ({ UA, UB }) => {
       const R = {}; const DM = window.DAYMATE; const { Store, storage } = DM; const { createSync } = await import('./js/sync.js');
       const be = window.makeFakeBackend(); be.seedUser(UA, 'premium'); be.seedUser(UB);
-      const saved = be.tables.helpers; delete be.tables.helpers;              // an older database without migration 030
+      const saved = be.tables.helpers; delete be.tables.helpers;              // an older database without migration 031
       let s;
       const signIn = async (uid, dev) => { if (s) s.stop(); await Store.useAdapter(storage.localAdapter(storage.userCacheKey(uid) + ':' + dev)); Store.setTracking(true); s = createSync({ client: be.client(uid), user: { id: uid }, DM }); await s.sync(); };
       await signIn(UA, 'A1');

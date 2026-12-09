@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Hivora — Little Helpers (Household › Helpers), 0.56.0.
+   Hivora — Little Helpers (Household › Helpers), 0.58.0.
    A weekly star chart for children: give a star (with a reason), tick daily jobs (a star each, once a day),
    a weekly goal and prize. Stars are never taken away; Undo on the toast only fixes a mis-tap.
    Free: the chart, jobs, goal and prize. Premium ('helpers-plus'): pocket money jar and past weeks.

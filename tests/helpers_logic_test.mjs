@@ -1,4 +1,4 @@
-// Little Helpers logic (0.56.0). Run: node tests/helpers_logic_test.mjs
+// Little Helpers logic (0.58.0). Run: node tests/helpers_logic_test.mjs
 import * as H from '../app/js/helpers-logic.js';
 import { toRow, fromRow } from '../app/js/mapping.js';
 let pass = 0, fail = 0; const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : '  <- ' + d}`); };

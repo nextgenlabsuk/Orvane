@@ -44,7 +44,7 @@
   const APP = {
     name: 'Hivora',
     tagline: 'Your Life, Better Organised.',
-    version: '0.56.0',
+    version: '0.58.0',
     stage: 3,
     storageKey: 'daymate:v1',          // anonymous / signed-out data (unchanged from Part 1)
     userKeyPrefix: 'daymate:u:',       // per-user cache once signed in
@@ -248,7 +248,7 @@
     });
     return { name, items };
   }
-  /** Little Helpers sanitiser (0.56.0). Mirrors normalise() in js/helpers-logic.js, which can't be imported here. */
+  /** Little Helpers sanitiser (0.58.0). Mirrors normalise() in js/helpers-logic.js, which can't be imported here. */
   function helperNormalise(h) {
     if (!h || typeof h !== 'object') return null;
     const intIn = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);

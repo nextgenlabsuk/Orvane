@@ -11,7 +11,7 @@
    ========================================================================== */
 import { mealFocus, MEALS, clockParts, longDate, shortTime, binMessage, resolveTheme, capList, choresSummary, atTime } from './display-logic.js';
 import { fakeData } from './display-fake.js';
-import { connect, loadAll, setChoreDone, loadWeather, addShopping, addEvent, checkVersion, setShoppingGot, removeShopping, clearGot } from './display-data.js';
+import { connect, loadAll, setChoreDone, loadWeather, addShopping, addEvent, checkVersion, setShoppingGot, removeShopping, clearGot, moneyCall } from './display-data.js';
 import { ymd, upWhen, isNight, DISPLAY_THEMES, THEME_IDS } from './display-logic.js';
 import { getToken, forgetToken, showPairing } from './display-pair.js';
 
@@ -31,6 +31,8 @@ const ICONS = {
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  back: '<path d="M10 6l-6 6 6 6M4 12h16"/>',
 };
 const icon = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
@@ -200,7 +202,7 @@ async function refresh() {
   try {
     const real = await loadAll(conn, now());
     data = { ...data, ...real, place: data.place, weather: data.weather };
-    lastOk = new Date(); status = { kind: 'live' }; paused(false); saveCache();
+    lastOk = new Date(); status = { kind: 'live' }; paused(false); saveCache(); checkMoney();
   } catch (e) {
     if (e && e.message === 'not_paired' && conn.kind === 'token') { loading = false; unpaired(); return; }
     if (e && e.message === 'not_premium') { loading = false; paused(true, e.device); return; }
@@ -420,8 +422,78 @@ if (!params.has('sample')) {
 /* ---------- quick add: "+ Add" on the shopping list and on Coming up ---------- */
 const SHOP_QUICK = ['Milk', 'Bread', 'Eggs', 'Butter', 'Bananas', 'Toilet roll'];
 const sheet = { kind: '', added: [], msg: '', day: 0, busy: false, opener: null };
+
+/* ---------- 0.56.0: Money, behind the owner's 4-digit PIN. The button only shows once it's turned on in the app.
+   The figures stay in memory while they're on screen and are dropped when the sheet closes (after a minute at most). ---------- */
+const money = { on: false, pin: '', state: 'pin', msg: '', figures: null, updatedAt: '', timer: 0, checked: 0 };
+async function checkMoney(force = false) {
+  if (!conn || (!force && Date.now() - money.checked < 5 * 60 * 1000)) return;
+  money.checked = Date.now();
+  try { money.on = (await moneyCall(conn)).on; } catch (e) { if (e.message === 'unavailable') money.on = false; }
+  const b = $('#kdMoneyBtn'); if (b) { b.hidden = !money.on; if (!b.dataset.ic) { b.dataset.ic = '1'; b.innerHTML = `${icon('lock')}Money`; } }
+  if (!money.on && sheet.kind === 'money') closeSheet();
+}
+function moneyReset() { clearTimeout(money.timer); Object.assign(money, { pin: '', state: 'pin', msg: '', figures: null, updatedAt: '' }); }
+const moneyFmt = (p) => `£${(Math.abs(Number(p) || 0) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+const shortD = (s) => { const [y, m, d] = String(s || '').split('-').map(Number); return y ? new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; };
+function agoLabel(iso) { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); if (!(m >= 0)) return ''; if (m < 2) return 'Updated just now'; if (m < 60) return `Updated ${m} min ago`; if (m < 48 * 60) return `Updated ${Math.round(m / 60)} h ago`; return `Updated ${Math.round(m / 1440)} days ago`; }
+function moneySheetHtml() {
+  if (money.state === 'show') {
+    const f = money.figures || {};
+    if (!('in' in f)) return `<h2 id="kdSheetH">${icon('lock')} Money</h2><p class="kd-sub">No figures yet. Open Hivora on your phone and they’ll appear here.</p><div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>Lock</button></div>`;
+    const row = (label, val, cls = '', sub = '') => `<li class="kd-mn__row ${cls}"><span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><strong>${val}</strong></li>`;
+    return `<h2 id="kdSheetH">${icon('lock')} Money${f.from ? ` <small class="kd-mn__when">${esc(shortD(f.from))} – ${esc(shortD(f.to))}</small>` : ''}</h2>
+      <ul class="kd-mn">
+        ${row('Money in', `+${moneyFmt(f.in)}`, 'is-in')}
+        ${row('Bills', `-${moneyFmt(f.bills)}`)}
+        ${row('Spending', `-${moneyFmt(f.spending)}`)}
+        ${row('Left', `${f.left < 0 ? '-' : ''}${moneyFmt(f.left)}`, 'is-total', 'Before the rest of the budget')}
+        ${'spare' in f ? row(f.spare < 0 ? 'Short after budget' : 'Spare after budget', `${f.spare < 0 ? '-' : ''}${moneyFmt(f.spare)}`, `is-total ${f.spare < 0 ? 'is-neg' : 'is-pos'}`, `${moneyFmt(f.toCome)} of the budget still to spend`) : ''}
+      </ul>
+      <p class="kd-sheet__msg" role="status">${esc(agoLabel(money.updatedAt))}. Locks itself in a minute.</p>
+      <div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>${icon('lock')}Lock now</button></div>`;
+  }
+  const dots = Array.from({ length: 4 }, (_, i) => `<span class="kd-pin__dot${i < money.pin.length ? ' is-on' : ''}"></span>`).join('');
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k) => (k === '' ? '<span></span>'
+    : k === 'del' ? `<button type="button" class="kd-pin__key kd-pin__key--del" data-pin-del aria-label="Delete">${icon('back')}</button>`
+    : `<button type="button" class="kd-pin__key" data-pin="${k}">${k}</button>`)).join('');
+  return `<h2 id="kdSheetH">${icon('lock')} Money</h2>
+    <p class="kd-sub">Enter the 4-number PIN</p>
+    <div class="kd-pin__dots${money.state === 'wrong' ? ' is-wrong' : ''}" aria-label="${money.pin.length} of 4 numbers entered" role="img">${dots}</div>
+    <div class="kd-pin" role="group" aria-label="Number pad"${money.state === 'busy' || money.state === 'locked' ? ' aria-disabled="true"' : ''}>${keys}</div>
+    <p class="kd-sheet__msg${money.msg && money.state !== 'busy' ? ' is-err' : ''}" role="status">${esc(money.msg)}</p>
+    <div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>Cancel</button></div>`;
+}
+function moneyDraw() { const box = document.querySelector('#kdSheet .kd-sheet__box'); if (box && sheet.kind === 'money') box.innerHTML = moneySheetHtml(); }
+function moneyIdle(ms) { clearTimeout(money.timer); money.timer = setTimeout(() => { if (sheet.kind === 'money') closeSheet(); }, ms); }
+async function moneyKey(k) {
+  if (sheet.kind !== 'money' || money.state === 'busy' || money.state === 'locked' || money.state === 'show') return;
+  if (k === 'del') money.pin = money.pin.slice(0, -1); else if (money.pin.length < 4) money.pin += k;
+  if (money.state === 'wrong') { money.state = 'pin'; money.msg = ''; }
+  moneyIdle(30 * 1000); moneyDraw();
+  if (money.pin.length < 4) return;
+  money.state = 'busy'; money.msg = 'Checking…'; moneyDraw();
+  let r; try { r = await moneyCall(conn, money.pin); } catch (_) { r = { ok: false, error: 'offline' }; }
+  money.pin = '';
+  if (r.ok) { Object.assign(money, { state: 'show', msg: '', figures: r.figures, updatedAt: r.updatedAt }); moneyIdle(60 * 1000); }
+  else if (r.error === 'wrong') { money.state = 'wrong'; money.msg = r.left > 0 ? `Wrong PIN. ${r.left} ${r.left === 1 ? 'try' : 'tries'} left.` : 'Wrong PIN. Locked for 15 minutes.'; if (!r.left) money.state = 'locked'; }
+  else if (r.error === 'locked') { money.state = 'locked'; money.msg = `Too many wrong PINs. Try again in ${Math.max(1, Math.ceil((r.wait || 60) / 60))} min.`; }
+  else if (r.error === 'off' || r.error === 'not_premium') { money.on = false; closeSheet(); checkMoney(true); return; }
+  else { money.state = 'pin'; money.msg = 'Can’t reach Hivora. Check the connection and try again.'; }
+  moneyDraw();
+}
+document.addEventListener('click', (e) => {
+  if (sheet.kind !== 'money' || !e.target.closest) return;
+  const k = e.target.closest('[data-pin]'); if (k) { moneyKey(k.dataset.pin); return; }
+  if (e.target.closest('[data-pin-del]')) moneyKey('del');
+});
+document.addEventListener('keydown', (e) => {
+  if (sheet.kind !== 'money') return;
+  if (/^[0-9]$/.test(e.key)) { e.preventDefault(); moneyKey(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); moneyKey('del'); }
+});
 const dayChoices = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(now()); d.setDate(d.getDate() + i); return { i, date: ymd(d), label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) }; });
 function sheetHtml() {
+  if (sheet.kind === 'money') return moneySheetHtml();
   if (sheet.kind === 'theme') {
     const cur = (() => { try { return localStorage.getItem(LOOK_KEY) || window.__kdLook || 'auto'; } catch (_) { return window.__kdLook || 'auto'; } })();
     const size = savedSize();
@@ -454,11 +526,12 @@ function sheetHtml() {
     <div class="kd-sheet__foot"><button type="button" class="kd-btn" data-sheet-close>Cancel</button></div>`;
 }
 function openSheet(kind, opener) {
+  if (kind === 'money') { if (!money.on) return; moneyReset(); moneyIdle(30 * 1000); }
   Object.assign(sheet, { kind, added: [], msg: '', day: 0, busy: false, opener });
   const host = $('#kdSheet'); host.innerHTML = `<div class="kd-sheet__box${kind === 'theme' ? ' kd-sheet__box--wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="kdSheetH">${sheetHtml()}</div>`; host.hidden = false;
-  const f = host.querySelector('.kd-input') || host.querySelector('[aria-checked="true"]'); if (f) f.focus();
+  const f = host.querySelector('.kd-input') || host.querySelector('[aria-checked="true"]') || host.querySelector('[data-pin]'); if (f) f.focus();
 }
-function closeSheet() { const host = $('#kdSheet'); host.hidden = true; host.innerHTML = ''; const o = sheet.opener && document.querySelector(`[data-add="${sheet.kind}"]`); sheet.kind = ''; if (o) o.focus(); }
+function closeSheet() { if (sheet.kind === 'money') moneyReset(); const host = $('#kdSheet'); host.hidden = true; host.innerHTML = ''; const o = sheet.opener && document.querySelector(`[data-add="${sheet.kind}"]`); sheet.kind = ''; if (o) o.focus(); }
 function sheetMsg(m, err = false) { sheet.msg = m; const el = document.querySelector('.kd-sheet__msg'); if (el) { el.textContent = m; el.classList.toggle('is-err', err); } }
 async function addShopItem(name) {
   const nm = String(name || '').replace(/\s+/g, ' ').trim(); if (!nm || sheet.busy) return false;
@@ -501,4 +574,4 @@ document.addEventListener('submit', async (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.kind) closeSheet(); });
 
-window.HivoraDisplay = { get data() { return data; }, render };   // for tests
+window.HivoraDisplay = { get data() { return data; }, render, checkMoney: () => checkMoney(true), get money() { return money; } };   // for tests

@@ -74,7 +74,7 @@ export function createSync({ client, user, DM }) {
     }
     // Meals are shared like the shopping list: once in a circle, my meals that aren't in it yet are sent again with it.
     if (id) {
-      for (const col of ['meals', 'helpers']) {      // Little Helpers (0.56.0) are shared the same way
+      for (const col of ['meals', 'helpers']) {      // Little Helpers (0.58.0) are shared the same way
         const dirty = Store.state.sync.dirty[col];
         (Store.state[col] || []).filter((m) => !isForeign(m, user.id) && m.circleId !== id).forEach((m) => { Store.patchQuiet(col, m.id, { circleId: id }); if (!dirty.includes(m.id)) dirty.push(m.id); });
       }

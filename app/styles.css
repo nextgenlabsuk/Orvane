@@ -2450,6 +2450,12 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .hh-kd__form { display: grid; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
 .hh-kd__code { font-size: 1.5rem; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
 .hh-kd__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+/* 0.56.0: Money on the display (Settings › Paired displays) */
+.kdm { margin-top: 18px; display: grid; gap: 10px; }
+.kdm__h { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; }
+.kdm__h .icon { width: 18px; height: 18px; }
+.kdm__form { display: grid; gap: 10px; }
+.kdm__pin { letter-spacing: 0.4em; font-size: 20px; max-width: 160px; }
 .kd-dev { padding: 12px; display: grid; gap: 8px; }
 .kd-dev__head { display: flex; align-items: center; gap: 10px; }
 .kd-dev__name { flex: 1; }
@@ -2550,7 +2556,7 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-older .hh-list { padding: 0 10px 10px; }
 .mn-row--repeat .mn-row__title { opacity: 0.9; }
 
-/* 0.56.0 Little Helpers */
+/* 0.58.0 Little Helpers */
 .lh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .lh-card { padding: 16px; --lh: #5b8cff; border-top: 4px solid var(--lh); }
 .lh-c--blue { --lh: #5b8cff; } .lh-c--green { --lh: #36c48f; } .lh-c--pink { --lh: #ff6fa8; } .lh-c--purple { --lh: #9b7bff; } .lh-c--orange { --lh: #ff9f43; } .lh-c--teal { --lh: #22c1c3; }

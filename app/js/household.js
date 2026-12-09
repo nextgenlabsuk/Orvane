@@ -134,7 +134,7 @@ export function initHousehold(DM) {
       <ul class="features">${(() => { const fs = ['meal-planning', 'household-advanced'].map((f) => DM.FEATURES[f]); return `<li><button type="button" class="feature feature--premium" data-action="open-premium" data-feature="household-advanced"><span class="feature__icon">${icon(fs[0].icon)}</span><span class="feature__text"><strong>More for your household</strong><small>${esc(fs.map((x) => x.title).join(' · '))}</small></span><span class="feature__side"><span class="badge badge--premium">${icon('lock')}Premium</span>${icon('chevron', 'feature__chev')}</span></button></li>`; })()}</ul>` : ''}`;
     } else if (tab === 'meals') {
       body = '<section class="section hh-sec hh-meals" id="hhMeals" aria-labelledby="hh-h-meals"></section>';
-    } else if (tab === 'helpers') {          // 0.56.0 Little Helpers (helpers.js draws into it)
+    } else if (tab === 'helpers') {          // 0.58.0 Little Helpers (helpers.js draws into it)
       body = '<section class="section hh-sec hh-helpers" id="hhHelpers" aria-labelledby="hh-h-helpers"></section>';
     } else if (tab === 'shopping') {
       body = `<section class="section hh-sec hh-shopping" aria-labelledby="hh-h-shop">

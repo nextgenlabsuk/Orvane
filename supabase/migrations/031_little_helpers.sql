@@ -1,4 +1,4 @@
--- 030: Little Helpers — a weekly star chart for children (Household › Helpers).
+-- 031: Little Helpers — a weekly star chart for children (Household › Helpers).
 -- One table, three kinds of row:
 --   child   a child's profile: first name, emoji, colour, weekly goal, prize, pocket money settings, daily jobs.
 --   star    one star given to a child on a day, with a short reason (or the job that earned it).

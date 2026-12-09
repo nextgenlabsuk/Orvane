@@ -201,3 +201,20 @@ export async function loadWeather(home) {
   const icon = !c.is_day ? 'moon' : kind === 'sun' ? 'sun' : 'cloud';
   return { temp: c.temperature_2m, text, icon };
 }
+
+/* ---------- 0.56.0: Money behind a PIN (supabase/migrations/030_display_money.sql) ----------
+   pin null = "is Money on for this display?" → { on }. With a PIN → { ok, figures, updatedAt } or { error: wrong|locked|off, left, wait }.
+   The PIN is checked by the database, never here; the figures are only kept in memory while they're on screen. */
+export async function moneyCall(conn, pin = null) {
+  let r;
+  if (conn.kind === 'token') r = await rpc('display_money', { p_token: conn.token, p_pin: pin });
+  else {
+    const { data, error } = await conn.client.rpc('money_display_get', { p_pin: pin });
+    if (error) throw new Error(/could not find|PGRST202|404/i.test(`${error.code} ${error.message}`) ? 'unavailable' : 'offline');
+    r = data;
+  }
+  if (!r) throw new Error('offline');
+  if (pin === null) return { on: r.error === 'pin' && !!r.enabled };
+  if (r.ok) return { ok: true, figures: r.figures || {}, updatedAt: r.updated_at || '' };
+  return { ok: false, error: r.error || 'offline', left: r.left, wait: r.wait };
+}
