@@ -4,6 +4,7 @@ const ROOT = path.resolve(__dirname, '..', 'app');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); (f.endsWith(path.join('js', 'config.js')) ? res.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(res)); });
+const SHOTS = process.env.SHOTS || ''; const shot = (page, name, opts = {}) => (SHOTS ? page.screenshot({ path: require('path').join(SHOTS, name), ...opts }) : Promise.resolve());   // screenshots only when SHOTS=/some/folder is set
 const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.log(`${c ? 'PASS' : 'FAIL'} ${n}${c ? '' : ' ' + d}`); };
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/`;
@@ -15,7 +16,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await page.waitForSelector('.mn-setup'); await page.waitForTimeout(300);
   ok('empty Money shows the 3-step setup', (await page.$$('.mn-setup__step')).length === 3 && /Set up Money in 3 steps/.test(await page.textContent('.mn-setup')));
   ok('no safe-to-spend hero before any pay', !/Safe to spend/.test(await page.textContent('#view-money')));
-  await page.screenshot({ path: '/home/claude/shot-setup.png', fullPage: true });
+  await shot(page, 'money-setup.png', { fullPage: true });
   // Skip the payday step
   await page.click('[data-action="mn-setup-skip"]'); await page.waitForTimeout(250);
   ok('skipping payday ticks step 1', await page.evaluate(() => document.querySelectorAll('.mn-setup__step')[0].classList.contains('is-done')));
@@ -65,7 +66,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   ok('no sideways scrolling', m.w <= m.c + 1, JSON.stringify(m));
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await page.click('[data-action="mn-add"][data-dir="out"]'); await page.waitForSelector('#m-mnadd.is-open'); await page.click('[data-action="mn-add-pick"][data-name="Energy"]'); await page.fill('#mnAddAmount', '98'); await page.waitForTimeout(300);
-  await page.screenshot({ path: '/home/claude/shot-quickadd.png' });
+  await shot(page, 'money-quickadd.png');
   await browser.close(); server.close();
   const failed = results.filter((x) => !x).length; console.log(`\n${results.length - failed}/${results.length} passed`); process.exit(failed ? 1 : 0);
 })();
