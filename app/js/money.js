@@ -161,6 +161,9 @@ export function initMoney(DM) {
     const items = Store.state.household, amounts = inheritAmounts(Store.state.reminders, amountMap(items)), bills = Store.state.reminders.filter((r) => r.kind === 'bill');
     const premium = Entitlements.has('budgeting');
     const o = monthOverview(items, bills, amounts, month, premium, pay());
+    /* 0.55.0: Spare after budget = Left minus what each budget can still spend (only once a budget is set). */
+    const bs = premium ? budgetSummary(items, bills, amounts, month, pay()) : null;
+    const spare = bs && bs.totalLimit ? { pence: o.left - bs.toCome, toCome: bs.toCome } : null;
     const pd = payDay(), sug = suggestedPayDay(items);
     const nudge = pd === 1 && sug > 1 && getPref('payDayNudge') !== false
       ? `<div class="card mn-nudge"><p>Paid on the ${esc(ordinal(sug))}? Run each money month from payday to payday, so the bills you pay from one wage count together.</p>
@@ -182,8 +185,10 @@ export function initMoney(DM) {
         ${line('Money in', `+${formatPence(o.incomeTotal)}`, 'mn-in', `${o.incomeCount} ${o.incomeCount === 1 ? 'payment' : 'payments'} expected`)}
         ${line('Bills', `-${formatPence(o.bills)}`, 'mn-out', `${o.billCount} ${o.billCount === 1 ? 'bill' : 'bills'}${o.billsMissing ? `, ${o.billsMissing} without an amount` : ''}`)}
         ${premium ? line('Spending', `-${formatPence(o.spending)}`, 'mn-out', 'What you logged in Budget') : ''}
-        <li class="mn-ov__row mn-ov__total"><span>Left</span><strong>${o.left < 0 && premium || o.leftAfterBills < 0 && !premium ? '-' : ''}${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong></li>
+        <li class="mn-ov__row mn-ov__total"><span>Left<small>${premium ? 'Before the rest of your budget' : 'After bills'}</small></span><strong>${o.left < 0 && premium || o.leftAfterBills < 0 && !premium ? '-' : ''}${esc(formatPence(Math.abs(premium ? o.left : o.leftAfterBills)))}</strong></li>
+        ${spare ? `<li class="mn-ov__row mn-ov__spare mn-ov__spare--${spare.pence < 0 ? 'neg' : 'pos'}"><span>${spare.pence < 0 ? 'Short after budget' : 'Spare after budget'}<small>${esc(formatPence(spare.toCome))} of your budget is still to spend</small></span><strong>${spare.pence < 0 ? '-' : ''}${esc(formatPence(Math.abs(spare.pence)))}</strong></li>` : ''}
       </ul></div>
+      ${spare ? `<p class="fine mn-note">Spare is what’s left once you’ve used every budget this month. Spend less than a budget and it goes up.</p>` : ''}
       ${premium ? '' : `<div class="card mn-lock mn-lock--slim"><p>Log your day-to-day spending too and Hivora subtracts it, so you see what is really left.</p><button type="button" class="btn btn--gold" data-action="open-premium" data-feature="budgeting">${icon('sparkles')} See Premium</button></div>`}
       <div class="mn-actions mn-actions--two"><button type="button" class="btn btn--primary" data-action="mn-add" data-dir="out">${icon('plus')} Add a bill</button><button type="button" class="btn" data-action="mn-add" data-dir="in">${icon('plus')} Add pay</button></div>
       ${o.billsMissing ? `<p class="fine mn-note">Bills without an amount are left out, so the total is a little low. Add amounts on the Bills tab.</p>` : ''}

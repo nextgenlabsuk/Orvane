@@ -2105,6 +2105,8 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-cat--near .mn-bar i { background: var(--med, #ffb54d); }
 .mn-cat--over .mn-bar i { background: var(--high, #ff6b86); }
 .mn-cat__left { font-size: 12.5px; color: var(--muted); }
+.mn-ov__spare strong { color: var(--low, #4fd6a0); }
+.mn-ov__spare--neg strong { color: var(--high, #ff6b86); }
 .mn-cat__left .is-neg { color: var(--high, #ff6b86); font-weight: 650; }
 /* 0.54.0: what's in each category */
 .mn-cat__more { border-top: 1px solid var(--line); padding: 0 14px; }
@@ -2127,11 +2129,14 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .mn-ov { margin-top: 12px; padding: 6px 18px; }
 .mn-ov__list { list-style: none; margin: 0; padding: 0; }
 .mn-ov__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.mn-ov__row small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.mn-ov__row small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
 .mn-ov__row strong { font-size: 17px; font-weight: 750; white-space: nowrap; }
 .mn-in strong { color: var(--low, #4fd6a0); }
 .mn-ov__total { border-bottom: 0; font-weight: 750; }
 .mn-ov__total strong { font-size: 20px; }
+.mn-ov__total:not(:last-child) { border-bottom: 1px solid var(--line); }   /* 0.55.0: Spare after budget follows */
+.mn-ov__spare { border-bottom: 0; font-weight: 750; }
+.mn-ov__spare strong { font-size: 20px; }
 .mn-amt--in { color: var(--low, #4fd6a0); }
 .mn-actions--two { gap: 10px; }
 .mn-lock--slim { margin-top: 12px; padding: 16px; }
