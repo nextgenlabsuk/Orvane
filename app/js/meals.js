@@ -5,7 +5,7 @@
    (when you save a meal, or "Shop for this week" for everything planned from today to Sunday).
    Shared with a partner like the shopping list (sync.js / mapping.js); pure helpers in meals-logic.js.
    ========================================================================== */
-import { SLOTS, slotName, dayPlan, recipesByUse, findRecipe, splitIngredients, missingIngredients, ingredientsFor, weekStart, weekDays, weekLabel, addDays, normalise } from './meals-logic.js';
+import { mealIngredients, SLOTS, slotName, dayPlan, recipesByUse, findRecipe, splitIngredients, missingIngredients, ingredientsFor, weekStart, weekDays, weekLabel, addDays, normalise } from './meals-logic.js';
 import { guessCategory } from './shopping-logic.js';
 
 export function initMeals(DM) {
@@ -16,6 +16,16 @@ export function initMeals(DM) {
   const meals = () => Store.state.meals || [];
   const dayName = (d, long = false) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', long ? { weekday: 'long', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' }); };
   const shortDay = (d) => { const [y, m, dd] = d.split('-').map(Number); const x = new Date(y, m - 1, dd); return [x.toLocaleDateString('en-GB', { weekday: 'short' }), x.getDate()]; };
+
+  /** 0.51.0: what you need for a meal, under it. Ones already on the shopping list are marked. */
+  function rowIngrHtml(m) {
+    const list = mealIngredients(meals(), m, Store.state.shopping);
+    if (!list.length) return premium() ? '<span class="meal-ingr-line meal-ingr-line--none">No ingredients yet. Tap to add them</span>' : '';
+    const onList = list.filter((x) => x.onList).length;
+    return `<span class="meal-ingr-line" aria-label="Ingredients: ${esc(list.map((x) => x.name + (x.onList ? ' (on the shopping list)' : '')).join(', '))}">`
+      + list.map((x) => `<span class="meal-ingr-pill${x.onList ? ' is-listed' : ''}">${x.onList ? icon('check') : ''}${esc(x.name)}</span>`).join('')
+      + `</span>${onList ? `<small class="meal-ingr-note">${onList === list.length ? 'All on the shopping list' : `${onList} on the shopping list`}</small>` : ''}`;
+  }
 
   /* ---------------------------- the section ---------------------------- */
   function sectionHtml() {
@@ -31,7 +41,7 @@ export function initMeals(DM) {
     const rows = SLOTS.map(([k, name]) => {
       const m = plan[k];
       return m
-        ? `<button type="button" class="meal-row" data-action="meal-edit" data-id="${esc(m.id)}"><span class="meal-row__slot meal-row__slot--${k}">${name}</span><span class="meal-row__t"><strong>${esc(m.title)}</strong>${m.note ? `<small>${esc(m.note)}</small>` : ''}</span>${icon('chevron', 'meal-row__chev')}</button>`
+        ? `<button type="button" class="meal-row" data-action="meal-edit" data-id="${esc(m.id)}"><span class="meal-row__slot meal-row__slot--${k}">${name}</span><span class="meal-row__t"><strong>${esc(m.title)}</strong>${m.note ? `<small>${esc(m.note)}</small>` : ''}${rowIngrHtml(m)}</span>${icon('chevron', 'meal-row__chev')}</button>`
         : `<button type="button" class="meal-row meal-row--empty" data-action="meal-add" data-slot="${k}"><span class="meal-row__slot meal-row__slot--${k}">${name}</span><span class="meal-row__t meal-row__add">${icon('plus')}Add</span></button>`;
     }).join('');
     const from = st.day > today ? st.day : today; const to = addDays(start, 6);

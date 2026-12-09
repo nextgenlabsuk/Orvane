@@ -93,3 +93,14 @@ export function weekLabel(start) {
   const mon = (d) => d.toLocaleDateString('en-GB', { month: 'short' });
   return a.getMonth() === b.getMonth() ? `${day(a)} – ${day(b)} ${mon(b)}` : `${day(a)} ${mon(a)} – ${day(b)} ${mon(b)}`;
 }
+
+/** 0.51.0: the ingredients for one planned meal (from its saved meal), each marked `onList` when it's already
+ *  on the shopping list and not ticked off. [] when the meal has no saved ingredients. */
+export function mealIngredients(meals, plan, shopping) {
+  if (!plan) return [];
+  const recipes = (meals || []).filter((m) => m && m.kind === 'recipe');
+  const r = (plan.recipeId && recipes.find((x) => x.id === plan.recipeId)) || findRecipe(meals, plan.title);
+  if (!r || !r.ingredients || !r.ingredients.length) return [];
+  const listed = new Set((shopping || []).filter((i) => i && !i.checked && !i.deletedAt).map((i) => norm(i.name)));
+  return r.ingredients.map((name) => ({ name, onList: listed.has(norm(name)) }));
+}

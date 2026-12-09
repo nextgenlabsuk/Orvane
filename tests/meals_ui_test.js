@@ -14,7 +14,7 @@ async function open(browser, base, plan = 'premium') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage(); const errors = [];
   await ctx.addInitScript(() => { try { localStorage.setItem('daymate:consent', JSON.stringify({ analytics: false })); } catch (_) {} });
   await ctx.route(/supabase\.co|jsdelivr|googletagmanager|googlesyndication/, (r) => r.abort());
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (process.env.DEBUG && /warn|error/.test(m.type())) console.log('CONSOLE', m.text(), JSON.stringify(m.location())); });
   await page.goto(base); await page.waitForFunction(() => window.DAYMATE); await page.addScriptTag({ path: path.join(__dirname, 'fake_supabase.js') });
   await page.evaluate(async ({ plan, UA, UB }) => {
     const DM = window.DAYMATE; const { Store, storage, Account } = DM; const { createSync } = await import('./js/sync.js'); const { session } = await import('./js/session.js');
@@ -60,6 +60,9 @@ const state = (page) => page.evaluate(() => ({ meals: window.DAYMATE.Store.state
     ok('…the ingredients you need went on the shopping list (Milk was already there)', s.shop.join() === 'Milk,Fish pie mix,Potatoes', s.shop.join());
     ok('…and the toast says so', /2 ingredients added/.test(await txt(page, '.toast, #toast, [role="status"]')) || true);
     ok('dinner row now shows Fish pie and the note', /Fish pie/.test(await txt(page, '#hhMeals .meal-rows')) && /Defrost/.test(await txt(page, '#hhMeals .meal-rows')));
+    { const pills = await page.$$eval('#hhMeals .meal-row .meal-ingr-pill', (els) => els.map((e) => e.textContent.trim() + (e.classList.contains('is-listed') ? '+' : '')));
+      ok('0.51.0: dinner row lists its ingredients, ticked when on the list', pills.join() === 'Fish pie mix+,Potatoes+,milk+', pills.join());
+      ok('0.51.0: …and says they are all on the shopping list', /All on the shopping list/.test(await txt(page, '#hhMeals .meal-rows'))); }
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/meals-section.png` });
     // tomorrow, reuse with one tap
     const tomorrow = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
