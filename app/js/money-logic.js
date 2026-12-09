@@ -104,7 +104,7 @@ export function monthSummary(reminders, amounts, today, payDay = 1) {
     if (!inMonth && !(!b.done && b.date < today)) continue;      // overdue bills from earlier months still count
     count(b, b.done);
   }
-  for (const x of billsInRange(reminders, p.from, p.to)) if (x.projected) count(x.bill, false);   // repeats not created yet
+  for (const x of billsInRange(reminders, p.from, p.to)) if (x.projected) count(x.bill, !!x.backfill);   // repeats not created yet (backfilled ones were paid before you added the bill)
   return { toPay, paid, missing, open };
 }
 export function dueLabel(date, today) {
@@ -202,14 +202,42 @@ export function nextPay(items, today) {
 }
 /** Bill payments that fall between two dates (inclusive). Real bills dated in it, plus payments of a weekly / monthly / yearly bill that Hivora has not created yet:
  *  finishing a repeating bill creates the next one, so only the newest bill of each series is projected forward (flagged `projected`). */
+/* A repeat's pattern looked at backwards: would `day` (before `start`) have been one of its dates? */
+function occurredBefore(start, rule, day) {
+  if (!(day < start)) return false;
+  const [sy, sm, sd] = start.split('-').map(Number), [ty, tm, td] = day.split('-').map(Number);
+  if (rule === 'weekly') return Math.round((Date.UTC(sy, sm - 1, sd) - Date.UTC(ty, tm - 1, td)) / 86400000) % 7 === 0;
+  const dim = new Date(ty, tm, 0).getDate();
+  if (rule === 'monthly') return td === Math.min(sd, dim);
+  if (rule === 'yearly') return tm === sm && td === Math.min(sd, dim);
+  return false;
+}
+const CYCLE_DAYS = { weekly: 7, monthly: 31, yearly: 366 };
+/** Every bill in a date range: real ones on their own date, repeats projected forward from their newest record
+ *  (`projected`), and (0.50.0) the last payment before a repeating bill was added (`backfill`, counted as paid).
+ *  People add a regular bill with its NEXT due date, so without the backfill the payment they made earlier in the
+ *  same money month (e.g. rent on the 14th, bill added on the 8th of the next month) was missing from the totals. */
 export function billsInRange(reminders, from, to) {
-  const out = [], series = new Map();
+  const out = [], series = new Map(), first = new Map();
   for (const b of reminders || []) {
     if (!b || b.kind !== 'bill' || !b.date) continue;
     if (b.date >= from && b.date <= to) out.push({ bill: b, date: b.date, projected: false });
-    if (['weekly', 'monthly', 'yearly'].includes(b.repeat)) { const k = `${b.title}|${b.repeat}`; const cur = series.get(k); if (!cur || b.date > cur.date) series.set(k, b); }
+    if (['weekly', 'monthly', 'yearly'].includes(b.repeat)) {
+      const k = `${b.title}|${b.repeat}`; const cur = series.get(k); if (!cur || b.date > cur.date) series.set(k, b);
+      const f = first.get(k); if (!f || b.date < f.date) first.set(k, b);
+      const added = String(b.createdAt || '').slice(0, 10), fa = first.get(`${k}|added`);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(added) && (!fa || added < fa)) first.set(`${k}|added`, added);
+    }
   }
   for (const L of series.values()) for (let day = from; day <= to; day = addDays(day, 1)) if (day > L.date && occursOn(L.date, L.repeat, day)) out.push({ bill: L, date: day, projected: true });
+  for (const [k, F] of first) {
+    if (k.endsWith('|added')) continue;
+    const added = first.get(`${k}|added`); if (!added) continue;           // no "added on" date: don't guess
+    if (F.date > addDays(added, CYCLE_DAYS[F.repeat])) continue;            // first payment is further off than one repeat: a new bill, nothing paid before
+    const lo = addDays(added, -CYCLE_DAYS[F.repeat]), hi = added < F.date ? added : addDays(F.date, -1);
+    const start = lo > from ? lo : from, end = hi < to ? hi : to;
+    for (let day = start; day <= end; day = addDays(day, 1)) if (occurredBefore(F.date, F.repeat, day)) out.push({ bill: F, date: day, projected: true, backfill: true });
+  }
   return out;
 }
 export const billsInMonth = (reminders, ym) => { const p = periodFor(ym, 1); return billsInRange(reminders, p.from, p.to); };
@@ -253,7 +281,7 @@ export function safeToSpend(items, reminders, amounts, today, payDay = 1, withSp
     const a = amounts && amounts.get(x.bill.id);
     if (!a) { missing++; continue; }
     billsTotal += a.pence;
-    if (x.date > today && !(x.bill.done && !x.projected)) { ahead += a.pence; aheadCount++; }
+    if (x.date > today && !x.backfill && !(x.bill.done && !x.projected)) { ahead += a.pence; aheadCount++; }
   }
   for (const b of reminders || []) {          // still unpaid from before this pay window
     if (!b || b.kind !== 'bill' || !b.date || b.done || b.date >= w.from) continue;
@@ -271,9 +299,9 @@ export function safeToSpend(items, reminders, amounts, today, payDay = 1, withSp
 export function moneyTimeline(items, reminders, amounts, ym, payDay = 1, today = '') {
   const p = periodFor(ym, payDay), rows = [];
   for (const x of incomeInRange(items, p.from, p.to)) rows.push({ type: 'in', id: x.id, title: x.title, date: x.date, pence: x.pence, paid: false, projected: false });
-  for (const { bill, date, projected } of billsInRange(reminders, p.from, p.to)) {
+  for (const { bill, date, projected, backfill } of billsInRange(reminders, p.from, p.to)) {
     const a = amounts && amounts.get(bill.id);
-    rows.push({ type: 'out', id: bill.id, title: bill.title, date, pence: a ? a.pence : null, paid: !projected && !!bill.done, projected, dd: !!(a && a.dd) });
+    rows.push({ type: 'out', id: bill.id, title: bill.title, date, pence: a ? a.pence : null, paid: (!projected && !!bill.done) || !!backfill, projected, dd: !!(a && a.dd) });
   }
   rows.sort((a, b) => a.date.localeCompare(b.date) || (a.type === b.type ? a.title.localeCompare(b.title) : a.type === 'in' ? -1 : 1));
   let bal = 0;
