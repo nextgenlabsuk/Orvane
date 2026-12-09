@@ -11,6 +11,7 @@ import * as push from './push.js';
 import { CONFIG } from './config.js';
 import { suggestEmail } from './emailcheck.js';
 import { authErrorMessage } from './auth-errors.js';
+import { readAuthLink, LINK_MESSAGES } from './auth-link.js';
 
 const MIN_PASSWORD = 8;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -341,6 +342,12 @@ export function initAuth(DM) {
 
   /* ----------------------------- start ----------------------------- */
   (async function boot() {
+    // Email links: read them before the Supabase library touches the address bar.
+    const link = readAuthLink(window.location.search, window.location.hash);
+    if (link.kind === 'otp' || link.kind === 'error') {
+      try { history.replaceState(null, '', window.location.pathname + (link.fromHash ? '' : window.location.hash)); } catch (_) {}
+    }
+    let afterLink = null;      // () => void, run once the gate has settled
     const hint = readHint();
     if (!Account.configured) {
       if (hint) await onSignedOutLocal({ wipeCache: false });     // config removed: fall back to device data, keep the cache
@@ -363,11 +370,24 @@ export function initAuth(DM) {
           else if (event === 'USER_UPDATED' && sess) { Account.set({ user: { id: sess.user.id, email: sess.user.email || '' } }); }
         }, 0);
       });
+      if (link.kind === 'otp') {
+        // token_hash links work in any browser (Gmail's own, Safari, the home-screen app).
+        const { error: vErr } = await client.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+        if (vErr) afterLink = () => { openAuth(link.type === 'recovery' ? 'reset' : 'signin'); showMsg(/expired|invalid/i.test(String(vErr.message || '')) ? LINK_MESSAGES.expired : LINK_MESSAGES.failed, ''); };
+        else if (link.type === 'recovery') afterLink = () => openAuth('newpass');
+      } else if (link.kind === 'error') {
+        afterLink = () => { openAuth('reset'); showMsg(link.expired ? LINK_MESSAGES.expired : LINK_MESSAGES.failed, ''); };
+      }
       const { data, error } = await client.auth.getSession();
-      if (error && hint) { Account.set({ syncState: 'offline' }); return; }
-      if (data && data.session) { if (!session.sync) await onSignedIn(data.session.user); }
-      else if (hint) await onSignedOutLocal({ wipeCache: false });         // session expired/revoked: keep their cache for next sign-in
-      else { gate.phase = 'login'; Account.set({ authResolved: true }); applyGate(); }
+      if (link.kind === 'code' && !(data && data.session)) afterLink = () => { openAuth('reset'); showMsg(LINK_MESSAGES.otherBrowser, ''); };
+      try {
+        if (error && hint) { Account.set({ syncState: 'offline' }); return; }
+        if (data && data.session) { if (!session.sync) await onSignedIn(data.session.user); }
+        else if (hint) await onSignedOutLocal({ wipeCache: false });         // session expired/revoked: keep their cache for next sign-in
+        else { gate.phase = 'login'; Account.set({ authResolved: true }); applyGate(); }
+      } finally {
+        if (afterLink) { const run = afterLink; afterLink = null; setTimeout(run, 0); }   // after the log-in page has opened, so this wins
+      }
     };
     start();
   })();
