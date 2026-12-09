@@ -3,7 +3,7 @@
    Bills are reminders of kind "bill"; each can have an optional amount, kept as a small
    household_info record (see money-logic.js). Local-first and private to the signed-in person.
    ========================================================================== */
-import { directDebitsDue, safeToSpend, moneyTimeline, inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInRange, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, cleanPayDay, dueLabel, formatPence, monthSummary, ordinal, parseAmount, penceToInput, periodFor, periodKeyFor, periodLabel, shiftMonth, spendInRange, suggestedPayDay } from './money-logic.js';
+import { directDebitsDue, safeToSpend, moneyTimeline, inheritAmounts, BUDGET_CATS, INCOME_FREQS, MAX_SPEND_RECORDS, freqLabel, incomeInRange, monthOverview, nextPay, amountMap, billGroups, budgetMap, budgetSummary, catLabel, cleanPayDay, payCfg, isPayMonth, okDates, billsInRange, dueLabel, formatPence, monthSummary, ordinal, parseAmount, penceToInput, periodFor, periodKeyFor, periodLabel, shiftMonth, spendInRange, suggestedPayDay } from './money-logic.js';
 import { readP, writeP } from './look.js';
 import { getPref, setPref } from './prefs.js';
 
@@ -16,63 +16,87 @@ export function initMoney(DM) {
   if (!form) return;
   let editing = '';                                   // bill id whose amount is being edited
   const payDay = () => cleanPayDay(readP(DM).payDay);      // 1 = calendar month; 2-31 = the month runs payday to payday (synced with the account)
-  let tab = 'overview', month = periodKeyFor(todayStr(), payDay()), spendId = '', budgetCat = '', incomeId = '', shownPayDay = payDay();
-  const range = () => periodFor(month, payDay());
+  /** The whole pay setup (0.52.0): start day, optional end day, and months whose dates were changed. */
+  const pay = () => { const P = readP(DM); return payCfg({ day: P.payDay, end: P.payEnd, dates: P.payDates }); };
+  const payKey = () => JSON.stringify(pay());
+  let tab = 'overview', month = periodKeyFor(todayStr(), pay()), spendId = '', budgetCat = '', incomeId = '', shownPayDay = payKey();
+  const range = () => periodFor(month, pay());
   /** Short name for the money month on screen: "December" or "14 Dec – 13 Jan". */
-  const pName = () => (payDay() === 1 ? periodLabel(month, 1).split(' ')[0] : periodLabel(month, payDay()));
+  const pName = () => (!isPayMonth(pay()) ? periodLabel(month, 1).split(' ')[0] : periodLabel(month, pay()));
 
   const monthName = () => new Date().toLocaleDateString('en-GB', { month: 'long' });
   const shortD = (d) => { try { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (_) { return d; } };
   const niceDate = (d) => { try { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return d; } };
 
-  function billRow(b, amounts, today) {
-    const a = amounts.get(b.id);
-    const st = b.done ? 'paid' : b.date < today ? 'overdue' : 'open';
-    return `<li class="mn-row mn-row--bill mn-row--${st}" data-id="${esc(b.id)}">
+  /** One bill on the Bills tab. `x` = { bill, date, projected, backfill } from billsInRange (0.52.0: the row's own date,
+   *  so a repeat that isn't created yet shows on its date in that pay month). */
+  function billRow(x, amounts, today) {
+    const b = x.bill, date = x.date || b.date, a = amounts.get(b.id);
+    const isPaid = x.backfill || (!x.projected && b.done), real = !x.projected;
+    const st = isPaid ? 'paid' : date < today ? 'overdue' : 'open';
+    const meta = isPaid ? `<span class="mn-paidtag">${icon('check')}Paid</span> · ${x.backfill ? 'before you added it · ' : 'was due '}${esc(niceDate(date))}`
+      : `${esc(dueLabel(date, today))} · ${esc(niceDate(date))}${x.projected ? ' · Repeats' : ''}`;
+    const btn = !real ? '' : b.done
+      ? `<button type="button" class="mn-markpaid mn-markpaid--undo" data-action="mn-paid" aria-label="Mark ${esc(b.title)} as not paid">Undo</button>`
+      : `<button type="button" class="mn-markpaid" data-action="mn-paid" aria-label="Mark ${esc(b.title)} as paid">Mark paid</button>`;
+    return `<li class="mn-row mn-row--bill mn-row--${st}${real ? '' : ' mn-row--repeat'}" data-id="${esc(b.id)}">
       <button type="button" class="mn-row__main" data-action="edit-reminder" aria-label="Edit ${esc(b.title)}">
         <span class="mn-row__title">${esc(b.title)}${sharedDot(b)}</span>
-        <span class="mn-row__meta">${b.done ? `<span class="mn-paidtag">${icon('check')}Paid</span> · was due ${esc(niceDate(b.date))}` : `${esc(dueLabel(b.date, today))} · ${esc(niceDate(b.date))}`}${a && a.dd ? ' · <span class="mn-ddtag">Direct debit</span>' : ''}</span>
+        <span class="mn-row__meta">${meta}${a && a.dd ? ' · <span class="mn-ddtag">Direct debit</span>' : ''}</span>
       </button>
       <div class="mn-row__side">
         <button type="button" class="mn-amt${a ? '' : ' mn-amt--add'}" data-action="mn-amount" aria-label="${a ? `Amount ${formatPence(a.pence)}, tap to change` : `Add an amount for ${esc(b.title)}`}">${a ? esc(formatPence(a.pence)) : '+ Amount'}</button>
-        ${b.done
-          ? `<button type="button" class="mn-markpaid mn-markpaid--undo" data-action="mn-paid" aria-label="Mark ${esc(b.title)} as not paid">Undo</button>`
-          : `<button type="button" class="mn-markpaid" data-action="mn-paid" aria-label="Mark ${esc(b.title)} as paid">Mark paid</button>`}
+        ${btn}
       </div>
     </li>`;
   }
   const section = (heading, list, amounts, today, cls = '', extra = '') => list.length
-    ? `<section class="section mn-sec ${cls}"><div class="section__head"><h2>${heading}<span class="hh-count">${list.length}</span></h2>${extra}</div><ul class="hh-list">${list.map((b) => billRow(b, amounts, today)).join('')}</ul></section>` : '';
+    ? `<section class="section mn-sec ${cls}"><div class="section__head"><h2>${heading}<span class="hh-count">${list.length}</span></h2>${extra}</div><ul class="hh-list">${list.map((x) => billRow(x, amounts, today)).join('')}</ul></section>` : '';
 
+  /** 0.52.0: the Bills tab shows one pay month at a time (payday to the day before the next one), with arrows.
+   *  Unpaid bills from before this month are tucked into one tap-to-open line and left out of the totals. */
   function billsHtml() {
-    const today = todayStr();
+    const today = todayStr(), P = pay();
     const bills = Store.state.reminders.filter((r) => r.kind === 'bill');
     const amounts = inheritAmounts(Store.state.reminders, amountMap(Store.state.household));
-    const g = billGroups(bills, today);
-    const s = monthSummary(bills, amounts, today, payDay()), cur = periodFor(periodKeyFor(today, payDay()), payDay());
-    const sumLabel = payDay() === 1 ? `Still to pay in ${esc(monthName())}` : `Still to pay by ${esc(shortD(cur.to))}`;
-    const empty = !g.overdue.length && !g.soon.length && !g.later.length && !g.paid.length;
-    return `
-      <div class="card mn-sum" aria-label="${esc(monthName())} summary">
+    const p = periodFor(month, P), nowKey = periodKeyFor(today, P), isNow = month === nowKey, isPast = month < nowKey;
+    const s = monthSummary(bills, amounts, today, P, month);
+    const byDate = (x, y) => x.date.localeCompare(y.date) || String(x.bill.title).localeCompare(String(y.bill.title));
+    const rows = billsInRange(bills, p.from, p.to).sort(byDate);
+    const g = { overdue: [], soon: [], later: [], paid: [] }, soonTo = (() => { const [y, m, d] = today.split('-').map(Number); const t = new Date(y, m - 1, d + 7); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })();
+    for (const x of rows) {
+      if (x.backfill || (!x.projected && x.bill.done)) g.paid.push(x);
+      else if (x.date < today) g.overdue.push(x);
+      else if (x.date <= soonTo) g.soon.push(x);
+      else g.later.push(x);
+    }
+    g.paid.reverse();
+    const older = isNow ? bills.filter((b) => !b.done && b.date < p.from).sort((x, y) => x.date.localeCompare(y.date)).map((b) => ({ bill: b, date: b.date, projected: false })) : [];
+    const plain = !isPayMonth(P);
+    const sumLabel = isNow ? (plain ? `Still to pay in ${esc(monthName())}` : `Still to pay by ${esc(shortD(p.to))}`) : isPast ? 'Not marked paid' : 'To pay this month';
+    const overdueAll = g.overdue.filter((x) => !x.projected);
+    return `${monthNav()}
+      <div class="card mn-sum" aria-label="${esc(periodLabel(month, P))} summary">
         <div class="mn-sum__grid">
           <div><small>${sumLabel}</small><strong>${esc(formatPence(s.toPay))}</strong></div>
-          <div><small>Paid so far</small><strong>${esc(formatPence(s.paid))}</strong></div>
+          <div><small>Paid${isNow ? ' so far' : ''}</small><strong>${esc(formatPence(s.paid))}</strong></div>
         </div>
-        <p class="fine">${s.open ? `${s.open} ${s.open === 1 ? 'bill' : 'bills'} to pay${s.missing ? `. ${s.missing} ${s.missing === 1 ? 'has' : 'have'} no amount yet, so the total is a little low.` : '.'}` : payDay() === 1 ? 'Nothing left to pay this month.' : 'Nothing left to pay before payday.'}</p>
+        <p class="fine">${s.open ? `${s.open} ${s.open === 1 ? 'bill' : 'bills'} to pay${s.missing ? `. ${s.missing} ${s.missing === 1 ? 'has' : 'have'} no amount yet, so the total is a little low.` : '.'}` : rows.length ? (plain ? 'Nothing left to pay this month.' : 'Nothing left to pay before payday.') : 'No bills in this pay month.'}</p>
       </div>
       <div class="mn-actions"><button type="button" class="btn btn--primary" data-action="mn-add" data-dir="out">${icon('plus')} Add a bill</button></div>
-      ${empty ? `<div class="empty"><div class="empty__art">${icon('receipt')}</div><h3>No bills yet</h3><p>Add rent, council tax, energy, phone: anything you pay regularly. Hivora will remind you before it’s due.</p></div>` : ''}
-      ${section('Overdue', g.overdue, amounts, today, 'mn-sec--overdue', g.overdue.length > 1 ? `<button type="button" class="btn btn--sm" data-action="mn-paid-all">${icon('check')} All paid</button>` : '')}
+      ${!bills.length ? `<div class="empty"><div class="empty__art">${icon('receipt')}</div><h3>No bills yet</h3><p>Add rent, council tax, energy, phone: anything you pay regularly. Hivora will remind you before it’s due.</p></div>` : ''}
+      ${older.length ? `<details class="card mn-older"><summary>${icon('info')}<span><b>${older.length} unpaid from before this pay month</b>${s.olderPence ? ` · ${esc(formatPence(s.olderPence))}` : ''}<small>Not counted in this month. Tap to see.</small></span></summary><ul class="hh-list">${older.map((x) => billRow(x, amounts, today)).join('')}</ul></details>` : ''}
+      ${section('Overdue', g.overdue, amounts, today, 'mn-sec--overdue', overdueAll.length > 1 ? `<button type="button" class="btn btn--sm" data-action="mn-paid-all">${icon('check')} All paid</button>` : '')}
       ${section('Due in the next 7 days', g.soon, amounts, today, 'mn-sec--soon')}
-      ${section('Later', g.later, amounts, today, 'mn-sec--later')}
-      ${section('Paid recently', g.paid, amounts, today, 'mn-sec--paid')}
+      ${section(isNow ? 'Later this month' : 'Coming up', g.later, amounts, today, 'mn-sec--later')}
+      ${section('Paid', g.paid, amounts, today, 'mn-sec--paid')}
       <p class="fine mn-note">Amounts are optional and stay private to your account. Hivora never connects to your bank.</p>`;
   }
 
   const tabs = () => `<div class="mn-tabs" role="tablist" aria-label="Money sections">${[['overview', 'Overview'], ['income', 'Income'], ['bills', 'Bills'], ['budget', 'Budget']].map(([k, l]) =>
       `<button type="button" role="tab" class="mn-tab${tab === k ? ' is-on' : ''}" aria-selected="${tab === k}" data-action="mn-tab" data-tab="${k}">${l}${k === 'budget' ? ' <span class="mn-pro" aria-label="Premium">★</span>' : ''}</button>`).join('')}</div>`;
   const monthNav = () => `<div class="mn-month"><button type="button" class="icon-btn" data-action="mn-month" data-n="-1" aria-label="Previous month"><svg class="icon" style="transform:scaleX(-1)"><use href="#i-chevron"/></svg></button>
-        <strong>${esc(periodLabel(month, payDay()))}</strong>
+        <span class="mn-month__mid"><strong>${esc(periodLabel(month, pay()))}</strong><button type="button" class="mn-month__dates" data-action="mn-dates">${periodFor(month, pay()).own ? 'Your own dates · ' : ''}Change dates</button></span>
         <button type="button" class="icon-btn" data-action="mn-month" data-n="1" aria-label="Next month"><svg class="icon"><use href="#i-chevron"/></svg></button></div>`;
 
   /** 0.47.0: "Safe to spend until payday" headline, with a per-day figure. */
@@ -92,7 +116,7 @@ export function initMoney(DM) {
 
   /** 0.47.0: pay and bills for the money month on one list, in date order, with a running total. */
   function timelineHtml(items, amounts, today, st) {
-    const tl = moneyTimeline(items, Store.state.reminders, amounts, month, payDay(), today);
+    const tl = moneyTimeline(items, Store.state.reminders, amounts, month, pay(), today);
     if (!tl.rows.length) return '';
     const unpaid = (r) => r.type === 'out' && !r.paid;
     // This month: start from what you have now (safe to spend + the unpaid bills it already set aside), so the
@@ -136,7 +160,7 @@ export function initMoney(DM) {
   function overviewHtml() {
     const items = Store.state.household, amounts = inheritAmounts(Store.state.reminders, amountMap(items)), bills = Store.state.reminders.filter((r) => r.kind === 'bill');
     const premium = Entitlements.has('budgeting');
-    const o = monthOverview(items, bills, amounts, month, premium, payDay());
+    const o = monthOverview(items, bills, amounts, month, premium, pay());
     const pd = payDay(), sug = suggestedPayDay(items);
     const nudge = pd === 1 && sug > 1 && getPref('payDayNudge') !== false
       ? `<div class="card mn-nudge"><p>Paid on the ${esc(ordinal(sug))}? Run each money month from payday to payday, so the bills you pay from one wage count together.</p>
@@ -145,9 +169,9 @@ export function initMoney(DM) {
     const nothing = !o.incomeCount && !o.billCount && !o.spending;
     const line = (label, val, cls = '', sub = '') => `<li class="mn-ov__row ${cls}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><strong>${esc(val)}</strong></li>`;
     const next = nextPay(items, todayStr());
-    const today = todayStr(), isNow = month === periodKeyFor(today, pd);
+    const today = todayStr(), isNow = month === periodKeyFor(today, pay());
     const setup = setupHtml(items, pd);
-    const st = isNow ? safeToSpend(items, Store.state.reminders, amounts, today, pd, premium) : null;
+    const st = isNow ? safeToSpend(items, Store.state.reminders, amounts, today, pay(), premium) : null;
     const hero = st && st.hasPay ? safeHero(st, premium, next) : '';
     return `${monthNav()}${setup || nudge}
       ${hero || `<div class="card mn-sum mn-hero mn-hero--${o.left < 0 ? 'neg' : 'pos'}"><small>${o.left < 0 ? (pd === 1 ? 'Short by the end of the month' : 'Short by payday') : premium ? (pd === 1 ? 'Left at the end of the month' : 'Left by payday') : 'Left after bills'}</small>
@@ -204,7 +228,7 @@ export function initMoney(DM) {
         <p class="fine">Your bills stay free. Everything you enter is private to your account.</p></div>`;
     }
     const items = Store.state.household, amounts = inheritAmounts(Store.state.reminders, amountMap(items));
-    const b = budgetSummary(items, Store.state.reminders.filter((r) => r.kind === 'bill'), amounts, month, payDay());
+    const b = budgetSummary(items, Store.state.reminders.filter((r) => r.kind === 'bill'), amounts, month, pay());
     const r = range(), entries = spendInRange(items, r.from, r.to);
     const noBudget = !b.totalLimit;
     const row = (r) => `<li class="mn-cat mn-cat--${r.state}" data-cat="${r.cat}"><button type="button" class="mn-cat__btn" data-action="mn-budget" aria-label="${esc(r.label)}: ${r.limit ? `${formatPence(r.spent)} of ${formatPence(r.limit)}, tap to change` : `${formatPence(r.spent)} spent, tap to set a budget`}">
@@ -225,7 +249,7 @@ export function initMoney(DM) {
   }
 
   function render(host) {
-    if (payDay() !== shownPayDay) { shownPayDay = payDay(); month = periodKeyFor(todayStr(), shownPayDay); }
+    if (payKey() !== shownPayDay) { shownPayDay = payKey(); month = periodKeyFor(todayStr(), pay()); }
     host.innerHTML = `${tabs()}<div class="mn-page" data-tab="${tab}">${tab === 'overview' ? overviewHtml() : tab === 'income' ? incomeHtml() : tab === 'bills' ? billsHtml() : budgetHtml()}</div>`;   // .mn-page: each tab's own rearrangeable layout (pagewidgets.js)
   }
   DM.registerRoute('money', { render });
@@ -279,7 +303,7 @@ export function initMoney(DM) {
       if (Store.state.household.filter((h) => h.kind === 'spend').length >= MAX_SPEND_RECORDS) { sp.err.textContent = 'That’s a lot of entries. Delete some old ones first.'; return; }
       Store.add('household', rec);
     }
-    month = periodKeyFor(sp.date.value, payDay());
+    month = periodKeyFor(sp.date.value, pay());
     Modal.close('m-spend'); spendId = ''; UI.toast('Spending saved');
   });
   /* income sheet */
@@ -325,21 +349,45 @@ export function initMoney(DM) {
     Modal.close('m-budget'); budgetCat = ''; UI.toast('Budget saved');
   });
 
-  /* money month (payday) sheet */
-  const pdf = { form: $('#mnPdForm'), day: $('#mnPdDay'), hint: $('#mnPdHint') };
+  /* money month (payday) sheet: start day + end day (0.52.0) */
+  const pdf = { form: $('#mnPdForm'), day: $('#mnPdDay'), end: $('#mnPdEnd'), hint: $('#mnPdHint') };
   pdf.day.innerHTML = Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}">${d === 1 ? '1st (the calendar month)' : `The ${ordinal(d)}`}</option>`).join('');
-  const pdHint = () => { const d = cleanPayDay(pdf.day.value), p = periodFor(periodKeyFor(todayStr(), d), d);
-    pdf.hint.textContent = d === 1 ? 'Each month runs from the 1st to the last day.' : `This money month: ${shortD(p.from)} to ${shortD(p.to)}. Bills, pay and spending in those dates count together.${d > 28 ? ' In shorter months it starts on the last day.' : ''}`; };
-  pdf.day.addEventListener('change', pdHint);
-  function setPayDay(d) {
-    writeP(DM, { payDay: cleanPayDay(d) }); setPref('payDayNudge', false);
-    shownPayDay = payDay(); month = periodKeyFor(todayStr(), shownPayDay); DM.views.renderAll();
+  pdf.end.innerHTML = `<option value="0">The day before the next payday</option>` + Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}">The ${ordinal(d)}</option>`).join('');
+  const pdHint = () => {
+    const cfg = payCfg({ day: pdf.day.value, end: pdf.end.value }), p = periodFor(periodKeyFor(todayStr(), cfg), cfg);
+    const gap = cfg.end && p.to !== periodFor(shiftMonth(p.ym, 1), cfg).from && (() => { const n = periodFor(shiftMonth(p.ym, 1), cfg).from; const [y, m, d] = p.to.split('-').map(Number); const t = new Date(y, m - 1, d + 1); const nx = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return nx < n ? { a: nx, b: n } : null; })();
+    pdf.hint.textContent = (!isPayMonth(cfg) ? 'Each month runs from the 1st to the last day.' : `This money month: ${shortD(p.from)} to ${shortD(p.to)}. Only bills, pay and spending in those dates count.`)
+      + (cfg.day > 28 ? ' In shorter months it starts on the last day.' : '')
+      + (gap ? ` Bills from ${shortD(gap.a)} until payday won’t count in any month.` : '');
+  };
+  pdf.day.addEventListener('change', pdHint); pdf.end.addEventListener('change', pdHint);
+  function setPayDay(d, end) {
+    const patch = { payDay: cleanPayDay(d) }; if (end !== undefined) patch.payEnd = payCfg({ day: d, end }).end;
+    writeP(DM, patch); setPref('payDayNudge', false);
+    shownPayDay = payKey(); month = periodKeyFor(todayStr(), pay()); DM.views.renderAll();
   }
   pdf.form.addEventListener('submit', (e) => {
-    e.preventDefault(); setPayDay(pdf.day.value); Modal.close('m-payday');
-    UI.toast(payDay() === 1 ? 'Money month: calendar month' : `Money month starts on the ${ordinal(payDay())}`);
+    e.preventDefault(); setPayDay(pdf.day.value, pdf.end.value); Modal.close('m-payday');
+    UI.toast(payDay() === 1 && !pay().end ? 'Money month: calendar month' : `Money month starts on the ${ordinal(payDay())}`);
   });
 
+  /* one pay month's own dates (0.52.0) */
+  const pdt = { form: $('#mnPdtForm'), from: $('#mnPdtFrom'), to: $('#mnPdtTo'), err: $('#mnPdtError') };
+  let datesFor = '';
+  function saveDates(ym, val) {
+    const all = { ...(pay().dates) };
+    if (val) all[ym] = val; else delete all[ym];
+    const keep = Object.keys(all).sort().slice(-12), dates = {}; keep.forEach((k) => { dates[k] = all[k]; });   // the 12 newest are plenty
+    const stay = ym;                     // stay on the month being changed (the settings change re-renders first)
+    writeP(DM, { payDates: dates });
+    shownPayDay = payKey(); month = stay; DM.views.renderAll();
+  }
+  pdt.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = { from: pdt.from.value, to: pdt.to.value };
+    if (!okDates(val)) { pdt.err.textContent = 'Pick a start and an end date, with the end after the start (at most about two months).'; return; }
+    saveDates(datesFor, val); Modal.close('m-paydates'); UI.toast(`This pay month: ${shortD(val.from)} to ${shortD(val.to)}`);
+  });
   /** Mark bills as paid (repeating ones roll on to the next payment), with Undo that also removes those new copies. */
   function markPaid(ids) {
     const before = new Set(Store.state.reminders.map((r) => r.id)), done = [];
@@ -408,8 +456,10 @@ export function initMoney(DM) {
       const li = el.closest('[data-id]'); if (!li) return; const r = Store.get('reminders', li.dataset.id); if (!r) return;
       if (r.done) { Store.update('reminders', r.id, { done: false }); UI.toast(`${r.title} marked as not paid`); } else markPaid([r.id]);
     },
-    'mn-paid-all': () => markPaid(billGroups(Store.state.reminders.filter((r) => r.kind === 'bill'), todayStr()).overdue.map((b) => b.id)),
-    'mn-payday': () => { pdf.day.value = String(payDay()); pdHint(); Modal.open('m-payday', { focus: '#mnPdDay' }); },
+    'mn-paid-all': () => { const p = periodFor(month, pay()), t = todayStr(); markPaid(Store.state.reminders.filter((r) => r.kind === 'bill' && !r.done && r.date >= p.from && r.date <= p.to && r.date < t).map((b) => b.id)); },
+    'mn-payday': () => { pdf.day.value = String(payDay()); pdf.end.value = String(pay().end); pdHint(); Modal.open('m-payday', { focus: '#mnPdDay' }); },
+    'mn-dates': () => { const p = periodFor(month, pay()); datesFor = month; pdt.from.value = p.from; pdt.to.value = p.to; pdt.err.textContent = ''; $('#mnPdtReset').hidden = !p.own; Modal.open('m-paydates', { focus: '#mnPdtFrom' }); },
+    'mn-dates-reset': () => { saveDates(datesFor, null); Modal.close('m-paydates'); UI.toast('Back to the usual dates'); },
     'mn-payday-use': (el) => { setPayDay(el.dataset.day); UI.toast(`Money month starts on the ${ordinal(payDay())}`); },
     'mn-payday-later': () => { setPref('payDayNudge', false); DM.views.renderAll(); },
     'mn-tab': (el) => { tab = ['overview', 'income', 'bills', 'budget'].includes(el.dataset.tab) ? el.dataset.tab : 'overview'; DM.views.renderAll(); },

@@ -47,6 +47,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
   await page.click('[data-action="mn-tab"][data-tab="bills"]'); await page.waitForTimeout(300);
   ok('Bills tab shows Direct debit', /Direct debit/.test(await page.textContent('#view-money')));
   // Amount sheet: the switch reflects and saves
+  await page.click('[data-action="mn-month"][data-n="1"]'); await page.waitForTimeout(300);   // the next payment is in next month (0.52.0: Bills shows one month)
   await page.click('.mn-row--open [data-action="mn-amount"]'); await page.waitForSelector('#m-money.is-open');
   ok('amount sheet shows direct debit ticked (copied from last payment)', await page.isChecked('#mnDd'));
   await page.uncheck('#mnDd'); await page.click('#mnForm button[type=submit]'); await page.waitForTimeout(300);
