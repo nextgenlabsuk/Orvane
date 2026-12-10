@@ -2661,3 +2661,45 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 :root:is(:not([data-palette]), [data-palette="default"], [data-palette="forestsage"], [data-palette="amethyst"], [data-palette="nordic"]) .td-card::after { background-color: var(--hive-gold-mark); opacity: 0.22; width: 42%; max-height: 140px; }
 .td-card { position: relative; overflow: hidden; }
 .overview, .td-card { isolation: isolate; }   /* the pattern (z-index -1) sits above the card's own background, under its content */
+
+/* 0.63.0 More hexagonal (Luke, 10 Dec): the brand hexagon replaces circles and rounded squares on small shapes.
+   --hex-mask is a pointy-top hexagon with softly rounded corners; give the element a width:height of about 0.88. */
+:root { --hex-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2086.2%2098%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M43.10%205.00L81.21%2027.00L81.21%2071.00L43.10%2093.00L4.99%2071.00L4.99%2027.00Z%27%20fill%3D%27black%27%20stroke%3D%27black%27%20stroke-width%3D%2710%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E"); }
+.ring__track, .ring__bar { stroke-linejoin: round; }
+.datebadge {
+  width: 60px; height: 68px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 0; border-radius: 0; box-shadow: none; background: rgba(255, 255, 255, 0.16);
+  -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat;
+}
+:root:not([data-theme="light"]) .datebadge { background: rgba(255, 255, 255, 0.16); }
+.datebadge__day { font-size: 22px; }
+.datebadge__month { font-size: 10px; }
+.qa__icon { width: 48px; height: 54px; border-radius: 0; box-shadow: none; -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat; }
+.td-row__ic { width: 32px; height: 36px; border-radius: 0; -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat; }
+.pal__dot { width: 15px; height: 17px; border-radius: 0; -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat; }
+
+/* 0.63.0 Hex widgets (Luke chose option B, 10 Dec): on Home, each widget's card gets pointed hexagon ends (all its text space kept),
+   and the one-number glance tiles become real hexagons that sit together like a honeycomb. Every theme. */
+#homeWidgets :is(.card, .askbar):not(.card .card) {
+  --hp: 14px;
+  clip-path: polygon(var(--hp) 0, calc(100% - var(--hp)) 0, 100% 50%, calc(100% - var(--hp)) 100%, var(--hp) 100%, 0 50%);
+  border-radius: 6px;
+}
+#homeWidgets .overview { padding-inline: 26px; }
+#homeWidgets .td-card { padding-inline: 12px; }
+#homeWidgets :is(.wxcard, .summary, .mini-empty, .shopmini__card) { padding-left: max(22px, 1em); padding-right: max(22px, 1em); }
+#homeWidgets .askbar { padding-inline: 22px; }
+.glance__grid { gap: 4px; padding-bottom: 4px; }
+.glance__li:nth-child(even) { margin-top: 30px; }       /* offset like a honeycomb */
+.gtile {
+  width: 128px; height: 146px; min-height: 0; padding: 20px 14px; border: 0; border-radius: 0; box-shadow: none;
+  grid-template-columns: 1fr; grid-template-areas: "ico" "val" "lbl" "sub"; justify-items: center; align-content: center; text-align: center; row-gap: 1px;
+  background: linear-gradient(160deg, var(--card-a), var(--card-b));
+  -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat;
+}
+.gtile__ico { width: 28px; height: 32px; border-radius: 0; -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat; }
+.gtile__val { font-size: 20px; max-width: 100%; }
+.gtile__lbl { font-size: 11.5px; margin-top: 2px; line-height: 1.2; max-width: 96px; }
+.gtile__sub { font-size: 11px; max-width: 92px; }
+.glance__li:has(.gtile:focus-visible) { filter: drop-shadow(0 0 1.5px var(--blue-400)) drop-shadow(0 0 1.5px var(--blue-400)); }
+:root[data-theme="light"] .gtile { background: rgba(255, 255, 255, 0.78); }

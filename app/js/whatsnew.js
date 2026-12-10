@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.64.0', title: 'Home goes hexagonal', lines: ['Home widgets now have hexagon ends, and the glance tiles at the top are hexagons that sit together like a honeycomb.', 'Hexagons also shape the date badge, the progress ring and the icons, to match the Hivora logo.'] },
   { v: '0.63.0', title: 'The Hive collection', lines: ['Four new free themes in Settings › Personalisation: Classic Golden Hive, Forest & Sage, Amethyst Dusk and Nordic Sand & Ochre.', 'Each has light and dark versions, honey-gold highlights and a soft honeycomb pattern on the Today cards.'] },
   { v: '0.62.0', title: 'Kids’ jobs on the kitchen display', lines: ['Little Helpers on the kitchen display is bigger and shows each child’s jobs for today.', 'Tap a job to tick it off with the parent PIN. It earns a star. Chores takes a little less room.'] },
   { v: '0.61.0', title: 'Your day at a glance', lines: ['New Today card on Home: your day at a glance.', 'Bills due, what’s on, tasks, tea tonight, the shopping list and the kids’ stars. Tap a line to go straight there.'] },
