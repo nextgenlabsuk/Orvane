@@ -53,7 +53,7 @@ const results = []; const ok = (n, c, d = '') => { results.push(!!c); console.lo
     const { normaliseLook } = await import('./js/look-logic.js'); const { normaliseLayout } = await import('./js/widgets-logic.js');
     Store.state.sync.settingsDirty = false; await s.sync();
     const got = Store.state.settings.personalisation; const look = normaliseLook(got); const lay = normaliseLayout(got.layout);
-    R.junk = { look, layoutOk: lay.order.length === 13 };
+    R.junk = { look, layoutOk: lay.order.length === 14 };
     s.stop(); await signOut(); return R;
   });
   ok('signed-out look is kept on the device', JSON.parse(R.localKept).palette === 'forest');
