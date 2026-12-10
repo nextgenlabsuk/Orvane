@@ -6,6 +6,7 @@
    ========================================================================== */
 import { PALETTES, THEME_GROUPS, BACKGROUNDS, BG_IDS, ACCENT_SWATCHES, DEFAULT_LOOK, normaliseLook, buildTokens, isDefaultLook, paletteAccent, sceneUrl, isPremiumTheme, isPremiumBg, inSeason, FREE_THEME_COUNT } from './look-logic.js';
 import { getThemePref, setThemePref } from './theme.js';
+import { hexMark } from './hexmark.js';
 
 const KEY = 'daymate:look';
 const IMG_KEY = 'orvane:bgphoto';   // the person's own background picture: this device only, never synced or uploaded
@@ -145,7 +146,7 @@ export function lookSettingsHtml(DM) {
     const page = t['--page-bg'] || s.page, accent = t['--grad-accent'] || s.accent, text = t['--text'] || s.text, cardBg = t['--card-a'] ? (variant === 'dark' ? t['--card-a'].replace(/[\d.]+\)$/, '0.22)') : s.card) : s.card;
     const on = look.palette === id; const lock = themeLocked(DM, id);
     return `<li><button type="button" class="pal${on ? ' is-on' : ''}${lock ? ' is-locked' : ''}" data-action="look-palette" data-id="${id}" aria-pressed="${on}" aria-label="${esc(p.name)}${on ? ', in use' : lock ? ', Premium' : ''}">${lock ? `<span class="pal__lock">${icon('sparkles')}Premium</span>` : ''}
-      <span class="pal__preview" style="background:${esc(page)}" aria-hidden="true"><i class="pal__card" style="background:${esc(cardBg)}"><b style="background:${esc(text)}"></b><b style="background:${esc(text)};width:46%;opacity:.55"></b></i><i class="pal__dot" style="background:${esc(accent)}"></i></span>
+      <span class="pal__preview" style="background:${esc(page)}" aria-hidden="true"><i class="pal__card" style="background:${esc(cardBg)}"><b style="background:${esc(text)}"></b><b style="background:${esc(text)};width:46%;opacity:.55"></b></i><i class="pal__dot" style="background:${esc(accent)}"></i>${p.honey ? `<i class="pal__hex">${hexMark({ size: 16, colors: [p.honey, paletteAccent(id, variant), p.iris || p.honey] })}</i>` : ''}</span>
       <span class="pal__name">${esc(p.name)}</span><small>${on ? 'In use' : esc(p.note)}</small></button></li>`;
   };
   const acc = look.accent;
@@ -160,7 +161,7 @@ export function lookSettingsHtml(DM) {
     <div class="seg" role="radiogroup" aria-label="Light, dark or automatic" id="lookModeSeg">${modeBtn('auto', 'Automatic')}${modeBtn('light', 'Day (light)')}${modeBtn('dark', 'Night (dark)')}</div>
     <p class="field__hint">Automatic follows your phone’s light or dark setting.</p>
     ${livePreviewHtml(DM)}
-    ${THEME_GROUPS.map((g) => `<h4 class="pal-group" id="palGroup-${g.id}">${esc(g.name)}${g.premium && !unlocked(DM) ? ' <span class="pal-group__tag">Premium</span>' : ''} <small>${esc(g.note)}</small></h4>
+    ${THEME_GROUPS.map((g) => `<h4 class="pal-group" id="palGroup-${g.id}">${g.hive ? hexMark({ size: 15 }) : ''}${esc(g.name)}${g.premium && !unlocked(DM) ? ' <span class="pal-group__tag">Premium</span>' : ''} <small>${esc(g.note)}</small></h4>
     <ul class="pals" aria-labelledby="palGroup-${g.id}">${g.ids.map(card).join('')}</ul>`).join('')}
     <p class="field__hint">Tap a theme and the preview above changes straight away, then Apply. Each theme has its own light and dark version.${unlocked(DM) ? '' : ` ${FREE_THEME_COUNT} themes are free; you can try the Premium ones here too.`}</p>
     <h3 class="group-title">Accent colour</h3>
