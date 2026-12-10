@@ -13,6 +13,8 @@
 /* 1. DESIGN TOKENS ------------------------------------------------------- */
 :root {
   /* Palette: Hivora navy and electric blue (vivid). Every value here is the "Hivora" theme in dark; look-logic.js builds the other themes. */
+  /* 0.63.0 Hive accents (the three hexes of the icon): honey fill + text on it, and versions that stand out on the page (look-logic.js hiveTokens) */
+  --hive-navy: #0E1B4C; --hive-gold: #F5C249; --on-gold: #0E1B4C; --hive-gold-mark: #F5C249; --hive-cool: #4a86ff; --hive-iris: #7B6EF2;
   --navy-950: #050925;
   --navy-900: #060a2a;
   --navy-850: #080d37;
@@ -1337,6 +1339,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 :root[data-theme="light"] {
   color-scheme: light;
   --navy-950: #d6e3ff; --navy-900: #eaf1ff; --navy-850: #ffffff; --navy-800: #ffffff; --navy-700: #d6e3ff;
+  --hive-gold-mark: #a67809; --hive-cool: #2458f0; --hive-iris: #6a5ce8;
   --card-a: rgba(255, 255, 255, 0.8); --card-b: rgba(255, 255, 255, 0.56);
   --line: rgba(10, 21, 64, 0.12); --line-strong: rgba(10, 21, 64, 0.22);
   --glass-hi: rgba(255, 255, 255, 0.95);
@@ -2639,3 +2642,22 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .td-row__txt small { color: var(--muted); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
 .td-row__chev { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .td-empty { margin: 0; padding: 14px 10px; color: var(--text-soft); font-size: 15px; }
+
+/* ---- 0.63.0 Hive collection: the three-hex mark (hexmark.js) and the theme picker's Hive group ---- */
+.hexmark { display: inline-block; flex: none; vertical-align: -0.15em; }
+.pal__hex { position: absolute; top: 6px; right: 6px; line-height: 0; }
+.pal__preview { position: relative; }
+.pal-group .hexmark { margin-right: 6px; }
+
+/* Hexagonal pattern (0.63.0, Hive collection themes only): a faint honeycomb in the corner of the Today hero and the Today card,
+   fading out towards the middle so it never sits behind text. The tile is a mask, so it takes the theme's colour. */
+:root { --hive-hex: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2720.78%27%20height%3D%2736%27%20viewBox%3D%270%200%2020.78%2036%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%3E%3Cpath%20d%3D%27M10.4%201.5L19.5%206.8L19.5%2017.3L10.4%2022.5L1.3%2017.3L1.3%206.7Z%27%2F%3E%3Cpath%20d%3D%27M0.0%2019.5L9.1%2024.8L9.1%2035.3L0.0%2040.5L-9.1%2035.3L-9.1%2024.8Z%27%2F%3E%3Cpath%20d%3D%27M20.8%2019.5L29.9%2024.8L29.9%2035.3L20.8%2040.5L11.7%2035.3L11.7%2024.8Z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+:root:is(:not([data-palette]), [data-palette="default"], [data-palette="forestsage"], [data-palette="amethyst"], [data-palette="nordic"]) :is(.overview, .td-card)::after {
+  content: ""; position: absolute; top: 0; right: 0; width: 62%; height: 100%; max-height: 220px; pointer-events: none; z-index: -1;
+  background-color: #ffffff; opacity: 0.13;
+  -webkit-mask: var(--hive-hex) top right / 21px 36px repeat, radial-gradient(farthest-corner at 100% 0%, #000 0%, transparent 70%);
+  -webkit-mask-composite: source-in; mask: var(--hive-hex) top right / 21px 36px repeat intersect, radial-gradient(farthest-corner at 100% 0%, #000 0%, transparent 70%);
+}
+:root:is(:not([data-palette]), [data-palette="default"], [data-palette="forestsage"], [data-palette="amethyst"], [data-palette="nordic"]) .td-card::after { background-color: var(--hive-gold-mark); opacity: 0.22; width: 42%; max-height: 140px; }
+.td-card { position: relative; overflow: hidden; }
+.overview, .td-card { isolation: isolate; }   /* the pattern (z-index -1) sits above the card's own background, under its content */

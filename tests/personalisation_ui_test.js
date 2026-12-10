@@ -67,7 +67,7 @@ async function dragTouch(page, fromId, toId) {
     await go(page, '#/more/appearance');
     const txt = await page.textContent('#view-more');
     ok('page is titled Personalisation with the 6 requested sections', /Personalisation/.test(await page.textContent('.sp-head h2')) && ['Theme', 'Accent colour', 'Background', 'Dashboard widgets', 'Widget layout', 'Reset customisation'].every((s) => new RegExp(s, 'i').test(txt)), txt.slice(0, 200));
-    ok('all 18 presets + the default are offered, in 4 groups with a live preview', (await page.$$('.pal')).length === 19 && (await page.$$('.pal-group')).length === 4 && !!(await page.$('#lookLive')) && ['Jade', 'Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Minimal', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage', 'Electric Blue', 'Berry Pop', 'Tropical', 'Ember', 'Citrus'].every((n) => txt.includes(n)));
+    ok('all 21 presets + the default are offered, in 5 groups (Hive collection first) with a live preview', (await page.$$('.pal')).length === 22 && (await page.$$('.pal-group')).length === 5 && /Hive collection/.test(await page.textContent('.pal-group')) && !!(await page.$('.pal-group .hexmark')) && !!(await page.$('#lookLive')) && ['Jade', 'Ocean Blue', 'Midnight', 'Sunset', 'Forest', 'Lavender Dream', 'Rose', 'Minimal', 'Obsidian Gold', 'Graphite', 'Northern Lights', 'Copper', 'Sage', 'Electric Blue', 'Berry Pop', 'Tropical', 'Ember', 'Citrus', 'Classic Golden Hive', 'Forest & Sage', 'Amethyst Dusk', 'Nordic Sand & Ochre'].every((n) => txt.includes(n)));
     ok('Automatic / Light / Dark offered', (await page.$$('input[name="lookmode"]')).length === 3);
     ok('no upgrade buttons on the page; Warm and Bold are tagged Premium', !(await page.$('#view-more [data-action="open-premium"]')) && !/Upgrade/i.test(txt) && (await page.$$('.pal-group__tag')).length === 2 && (await page.$$('.pal.is-locked')).length === 8);
     ok('starter layouts are offered', (await page.$$('[data-action="hw-starter"]')).length === 3);
@@ -161,7 +161,7 @@ async function dragTouch(page, fromId, toId) {
       const locked = await page.evaluate(() => document.querySelectorAll('#view-more .sp-body [disabled], #view-more .sp-body [aria-disabled="true"], #view-more .sp-body .feature--premium').length);
       const prompts = await page.evaluate(() => [...document.querySelectorAll('#view-more .sp-body [data-action="open-premium"]')].length);
       const tags = (await page.$$('.pal.is-locked')).length;
-      ok(`${label}: all 19 themes and every built-in background are listed; ${label === 'free' ? '8 tagged Premium' : 'none locked'}`, (await page.$$('.pal')).length === 19 && (await page.$$('.bgopt')).length >= 10 && locked <= 1 && tags === (label === 'free' ? 8 : 0), `${locked} ${tags}`);
+      ok(`${label}: all 22 themes and every built-in background are listed; ${label === 'free' ? '8 tagged Premium' : 'none locked'}`, (await page.$$('.pal')).length === 22 && (await page.$$('.bgopt')).length >= 10 && locked <= 1 && tags === (label === 'free' ? 8 : 0), `${locked} ${tags}`);
       if (label === 'premium') { await page.click('[data-action="look-palette"][data-id="sunset"]'); await wait(page, 250); await page.click('[data-action="look-apply"]'); await wait(page, 300); ok('premium: a Warm theme applies and saves', (await P(page)).palette === 'sunset'); }
       ok(`${label}: no upgrade prompt inside Personalisation`, prompts === 0);
     }

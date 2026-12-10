@@ -6,7 +6,7 @@
    reaches WCAG AA (4.5:1), so a theme or a custom accent can't make something unreadable.
    ========================================================================== */
 export const PALETTES = {
-  default:  { name: 'Hivora', note: 'Deep navy with electric blue', accent: '#2f6bff', dark: { top: '#0d1d5c', bottom: '#060a2a', tint: '130,160,255', accent: '#4a86ff' }, light: { top: '#eaf1ff', bottom: '#d6e3ff', ink: '#0a1540', accent: '#2458f0' } },   // painted by styles.css; the definition is for previews
+  default:  { name: 'Classic Golden Hive', note: 'Deep navy, cobalt and honey gold', accent: '#2f6bff', honey: '#F5C249', iris: '#7B6EF2', dark: { top: '#0d1d5c', bottom: '#060a2a', tint: '130,160,255', accent: '#4a86ff' }, light: { top: '#eaf1ff', bottom: '#d6e3ff', ink: '#0a1540', accent: '#2458f0' } },   // painted by styles.css; the definition is for previews
   jade:     { name: 'Jade', note: 'The original jade and ink', accent: '#2bb39a', dark: { top: '#0b2a2c', bottom: '#061416', tint: '150,230,210', accent: '#2fd0b0' }, light: { top: '#e9f7f2', bottom: '#d6eee6', ink: '#0b2420', accent: '#0d7f6a' } },
   ocean:    { name: 'Ocean Blue', note: 'Clean blue, light and airy', accent: '#0b7fd6', dark: { top: '#06263d', bottom: '#041a2b', tint: '150,205,255', accent: '#4bb4ff' }, light: { top: '#eaf6ff', bottom: '#d6ebff', ink: '#082a45', accent: '#0b6fc0' } },
   midnight: { name: 'Midnight', note: 'Deep navy and dark blue', accent: '#6f8cff', dark: { top: '#070d26', bottom: '#030616', tint: '140,160,255', accent: '#7b95ff' }, light: { top: '#eef0fb', bottom: '#dfe3f6', ink: '#12183a', accent: '#3a4fd0' } },
@@ -24,17 +24,22 @@ export const PALETTES = {
   berry:    { name: 'Berry Pop', note: 'Bold magenta and hot pink', accent: '#e0239a', dark: { top: '#5a0f55', bottom: '#2a0630', tint: '255,160,225', accent: '#ff6fd0' }, light: { top: '#ffe3f4', bottom: '#ffc6e8', ink: '#4a0a40', accent: '#b8137a' } },
   tropical: { name: 'Tropical', note: 'Bright teal with a coral accent', accent: '#ff6b57', dark: { top: '#006b6e', bottom: '#023a47', tint: '150,240,225', accent: '#ff8a76' }, light: { top: '#d6fbf3', bottom: '#aeeedf', ink: '#04383d', accent: '#d83f2c' } },
   ember:    { name: 'Ember', note: 'Fiery red and orange', accent: '#f23d1c', dark: { top: '#7a1608', bottom: '#340a05', tint: '255,175,120', accent: '#ff7a45' }, light: { top: '#ffe6d9', bottom: '#ffc9ae', ink: '#4a1005', accent: '#c82a0a' } },
+  /* 0.63.0 Hive collection: each has a honey highlight and a supporting third colour for the hex accents and widgets (--hive-*). */
+  forestsage: { name: 'Forest & Sage', note: 'Deep forest and sage with warm ochre', accent: '#4f8a5f', honey: '#D9A441', iris: '#9DB89A', dark: { top: '#17301f', bottom: '#0b1a11', tint: '175,215,185', accent: '#8cc79a' }, light: { top: '#f3f2e8', bottom: '#e2e7d4', ink: '#1c3324', accent: '#3b6e4a' } },
+  amethyst: { name: 'Amethyst Dusk', note: 'Deep plum with violet and warm gold', accent: '#7259d6', honey: '#F5B940', iris: '#C9A8F0', dark: { top: '#251641', bottom: '#110a20', tint: '205,185,255', accent: '#9a8ae0' }, light: { top: '#f5f1fc', bottom: '#e6ddf7', ink: '#26173f', accent: '#5f4bb8' } },
+  nordic:   { name: 'Nordic Sand & Ochre', note: 'Warm cream and sand with soft ochre', accent: '#c0703f', honey: '#EEC15A', iris: '#9FA8DC', dark: { top: '#2a231d', bottom: '#16120e', tint: '240,215,185', accent: '#e2a273' }, light: { top: '#fbf6ee', bottom: '#efe4d2', ink: '#3b2f24', accent: '#a85a2c' } },
   citrus:   { name: 'Citrus', note: 'Fresh lime and sunny yellow', accent: '#7bc000', dark: { top: '#3b6a05', bottom: '#173003', tint: '225,250,130', accent: '#c6ee3a' }, light: { top: '#f4ffd0', bottom: '#e0f69a', ink: '#233a02', accent: '#4f7d00' } },
 };
 export const PALETTE_IDS = Object.keys(PALETTES);
 /** How the theme picker groups the themes (0.37.0). Every theme is in exactly one group (tests/look_logic_test.mjs). */
 export const THEME_GROUPS = [
-  { id: 'recommended', name: 'Recommended', note: 'The Hivora look and its closest cousins', ids: ['default', 'electric', 'midnight', 'northern'] },
+  { id: 'hive', name: 'Hive collection', note: 'Hivora’s own looks, with honey-gold highlights', ids: ['default', 'forestsage', 'amethyst', 'nordic'], hive: true },
+  { id: 'recommended', name: 'Blues', note: 'Close cousins of the Hivora look', ids: ['electric', 'midnight', 'northern'] },
   { id: 'calm', name: 'Calm', note: 'Soft and easy on the eyes', ids: ['ocean', 'jade', 'forest', 'sage', 'lavender', 'graphite', 'minimal'] },
   { id: 'warm', name: 'Warm', note: 'Cosy oranges, pinks and gold', ids: ['sunset', 'copper', 'rose', 'obsidian'], premium: true },
   { id: 'bold', name: 'Bold', note: 'Bright colours that stand out', ids: ['berry', 'tropical', 'ember', 'citrus'], premium: true },
 ];
-/** Premium (0.38.0): the Warm and Bold themes and your own photo background. Free keeps Recommended + Calm (11 themes), every built-in
+/** Premium (0.38.0): the Warm and Bold themes and your own photo background. Free keeps the Hive collection, Blues and Calm (14 themes from 0.63.0), every built-in
  *  background and any accent colour. Someone who already uses a Premium theme keeps it; they just can't switch to another one. */
 export const isPremiumTheme = (id) => THEME_GROUPS.some((g) => g.premium && g.ids.includes(id));
 export const isPremiumBg = (id) => id === 'custom';
@@ -97,7 +102,7 @@ export function vivid(c, k = VIVID) { const [h, s, l] = toHsl(c); return fromHsl
 
 /* ---------------- accent ---------------- */
 /** Everything derived from one accent colour, for one variant. Button fill + its text, link-coloured text and focus colour all clear AA. */
-export function accentTokens(hex, variant, page, card) {
+export function accentTokens(hex, variant, page, card, soft = false) {   // soft (Hive themes): calmer Today-card gradient, no neon
   const surf = card ? [page, card] : [page];
   const base = hexToRgb(HEX.test(hex) ? hex : '#2f6bff'); const dark = variant === 'dark';
   const lightAccent = lum(base) > 0.42;                                 // a light accent gets dark text on its buttons
@@ -110,13 +115,31 @@ export function accentTokens(hex, variant, page, card) {
   return {
     '--blue': rgbToHex(fit(base, [page], 3)), '--blue-rgb': rgbStr(fit(base, [page], 3)), '--blue2-rgb': rgbStr(shiftH(fit(base, [page], 3), 14)),
     '--blue-400': rgbToHex(focus), '--cyan': rgbToHex(dark ? shiftL(sec, 0.12) : shiftL(sec, 0.02)), '--violet': rgbToHex(shiftH(base, 30)), '--lavender': rgbToHex(shiftL(shiftH(base, 40), dark ? 0.18 : 0.1)),
-    '--ov-1': rgbToHex(fit(vivid(shiftL(base, -0.03)), OV_TEXT, 4.6)), '--ov-2': rgbToHex(fit(vivid(shiftH(base, 18)), OV_TEXT, 4.6)), '--ov-3': rgbToHex(fit(vivid(shiftH(shiftL(base, -0.05), 40)), OV_TEXT, 4.6)),
+    ...(soft
+      ? { '--ov-1': rgbToHex(fit(shiftL(base, -0.04), OV_TEXT, 4.6)), '--ov-2': rgbToHex(fit(shiftH(base, 7), OV_TEXT, 4.6)), '--ov-3': rgbToHex(fit(shiftH(shiftL(base, -0.07), 14), OV_TEXT, 4.6)) }
+      : { '--ov-1': rgbToHex(fit(vivid(shiftL(base, -0.03)), OV_TEXT, 4.6)), '--ov-2': rgbToHex(fit(vivid(shiftH(base, 18)), OV_TEXT, 4.6)), '--ov-3': rgbToHex(fit(vivid(shiftH(shiftL(base, -0.05), 40)), OV_TEXT, 4.6)) }),
     '--accent-text': rgbToHex(accentText), '--on-accent': rgbToHex(onAccent), '--chip-on-text': rgbToHex(onAccent), '--ring-1': rgbToHex(shiftL(fit(base, [page], 3), 0.14)),
     '--grad-accent': `linear-gradient(145deg, ${rgbToHex(a1)} 0%, ${rgbToHex(a2)} 100%)`,
     '--chip-on-bg': `linear-gradient(135deg, ${rgbToHex(a1)}, ${rgbToHex(a2)})`,
     '--sel-bg': dark ? `linear-gradient(145deg, ${rgba(a1, 0.62)}, ${rgba(a2, 0.4)})` : `linear-gradient(145deg, ${rgbToHex(a1)}, ${rgbToHex(a2)})`,
     _fill: [a1, a2], _on: onAccent, _text: accentText, _focus: focus,
   };
+}
+
+/* ---------------- hive accents (0.63.0) ----------------
+   The three-hex brand colours, for the hex motif, widget highlights, progress bars and stars. Every theme gets them:
+   --hive-gold is the honey fill (text on it uses --on-gold); --hive-gold-mark, --hive-cool and --hive-iris are versions that stand out
+   from the page and cards (3:1, for bars, lines and icons); --gold-text (Hive themes only) is honey that's readable as text (4.5:1). */
+export const HONEY = '#F5C249', IRIS = '#7B6EF2';
+export function hiveTokens(pal, variant, page, card, accent) {
+  const surf = [page, card], honey = hexToRgb((pal && pal.honey) || HONEY), iris = hexToRgb((pal && pal.iris) || IRIS), cool = hexToRgb(HEX.test(accent) ? accent : '#3B73F5');
+  const onGold = contrast(INK, honey) >= contrast(WHITE, honey) ? INK : WHITE;
+  const out = {
+    '--hive-gold': rgbToHex(honey), '--on-gold': rgbToHex(fit(onGold, [honey], 4.6)),
+    '--hive-gold-mark': rgbToHex(fit(honey, surf, 3)), '--hive-cool': rgbToHex(fit(cool, surf, 3)), '--hive-iris': rgbToHex(fit(iris, surf, 3)),
+  };
+  if (pal && pal.honey) out['--gold-text'] = rgbToHex(fit(variant === 'dark' ? shiftL(honey, 0.06) : shiftL(honey, -0.22), surf, 4.6));
+  return out;
 }
 
 /* ---------------- surfaces ---------------- */
@@ -239,7 +262,8 @@ export function buildTokens(look, variant) {
   if (s) Object.assign(out, s.vars);
   const accent = l.accent || (l.palette !== 'default' ? paletteAccent(l.palette, variant) : '');
   const cardRgb = s ? s.cardBg : (variant === 'dark' ? mix(pageRgb, [168, 190, 255], 0.14) : mix(pageRgb, WHITE, 0.7));
-  if (accent) { const a = accentTokens(accent, variant, pageRgb, cardRgb); Object.keys(a).forEach((k) => { if (k[0] !== '_') out[k] = a[k]; }); }
+  if (accent) { const a = accentTokens(accent, variant, pageRgb, cardRgb, !!(s && pal.honey)); Object.keys(a).forEach((k) => { if (k[0] !== '_') out[k] = a[k]; }); }
+  if (s) Object.assign(out, hiveTokens(pal, variant, pageRgb, cardRgb, accent));   // the stock look's hive colours live in styles.css
   if (!s && (l.bg !== 'default')) s = { page: pageRgb, cardBg: variant === 'dark' ? mix(pageRgb, [168, 190, 255], 0.14) : mix(pageRgb, WHITE, 0.7), muted: variant === 'dark' ? [179, 192, 230] : [76, 88, 128], text: variant === 'dark' ? WHITE : [10, 21, 64] };
   if (l.bg !== 'default') {
     if (accent) s.accent = accentTokens(accent, variant, pageRgb, cardRgb)._text;
@@ -262,6 +286,7 @@ export function contrastReport(look, variant) {
     ['text on page', contrast(get('--text', dText), page)], ['text on card', contrast(get('--text', dText), card)],
     ['muted on card', contrast(get('--muted', dMuted), card)], ['muted on page', contrast(get('--muted', dMuted), page)],
     ['accent text on page', contrast(A._text, page)], ['accent text on card', contrast(A._text, card)],
+    ...(s ? (() => { const h = hiveTokens(pal, variant, page, card, acc); const g = hexToRgb(h['--hive-gold']); return [['text on honey', contrast(hexToRgb(h['--on-gold']), g)], ...(h['--gold-text'] ? [['gold text on card', contrast(hexToRgb(h['--gold-text']), card)], ['gold text on page', contrast(hexToRgb(h['--gold-text']), page)]] : []), ['honey mark on card', contrast(hexToRgb(h['--hive-gold-mark']), card)]]; })() : []),
     ['button text on fill 1', contrast(A._on, A._fill[0])], ['button text on fill 2', contrast(A._on, A._fill[1])], ['focus ring on page', Math.max(0, contrast(A._focus, page) - 0.0)],
   ];
   if (l.bg !== 'default' && l.bg !== 'plain') {
@@ -269,5 +294,5 @@ export function contrastReport(look, variant) {
     const worst = (fg) => Math.min(...cols.map((c) => { const under = mix(c, page, a); const cd = variant === 'dark' ? mix(under, card, 0.5) : mix(under, WHITE, 0.6); return contrast(fg, cd); }));
     rows.push(['muted over scene', worst(get('--muted', dMuted))], ['text over scene', worst(get('--text', dText))], ['accent text over scene', worst(A._text)]);
   }
-  return rows.map(([name, ratio]) => ({ name, ratio: Math.round(ratio * 100) / 100, min: name === 'focus ring on page' ? 3 : 4.5 }));
+  return rows.map(([name, ratio]) => ({ name, ratio: Math.round(ratio * 100) / 100, min: name === 'focus ring on page' || name === 'honey mark on card' ? 3 : 4.5 }));
 }
