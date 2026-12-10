@@ -2677,3 +2677,29 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .qa__icon { width: 48px; height: 54px; border-radius: 0; box-shadow: none; -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat; }
 .td-row__ic { width: 32px; height: 36px; border-radius: 0; -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat; }
 .pal__dot { width: 15px; height: 17px; border-radius: 0; -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat; }
+
+/* 0.63.0 Hex widgets (Luke chose option B, 10 Dec): on Home, each widget's card gets pointed hexagon ends (all its text space kept),
+   and the one-number glance tiles become real hexagons that sit together like a honeycomb. Every theme. */
+#homeWidgets :is(.card, .askbar):not(.card .card) {
+  --hp: 14px;
+  clip-path: polygon(var(--hp) 0, calc(100% - var(--hp)) 0, 100% 50%, calc(100% - var(--hp)) 100%, var(--hp) 100%, 0 50%);
+  border-radius: 6px;
+}
+#homeWidgets .overview { padding-inline: 26px; }
+#homeWidgets .td-card { padding-inline: 12px; }
+#homeWidgets :is(.wxcard, .summary, .mini-empty, .shopmini__card) { padding-left: max(22px, 1em); padding-right: max(22px, 1em); }
+#homeWidgets .askbar { padding-inline: 22px; }
+.glance__grid { gap: 4px; padding-bottom: 4px; }
+.glance__li:nth-child(even) { margin-top: 30px; }       /* offset like a honeycomb */
+.gtile {
+  width: 128px; height: 146px; min-height: 0; padding: 20px 14px; border: 0; border-radius: 0; box-shadow: none;
+  grid-template-columns: 1fr; grid-template-areas: "ico" "val" "lbl" "sub"; justify-items: center; align-content: center; text-align: center; row-gap: 1px;
+  background: linear-gradient(160deg, var(--card-a), var(--card-b));
+  -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat;
+}
+.gtile__ico { width: 28px; height: 32px; border-radius: 0; -webkit-mask: var(--hex-mask) center / 100% 100% no-repeat; mask: var(--hex-mask) center / 100% 100% no-repeat; }
+.gtile__val { font-size: 20px; max-width: 100%; }
+.gtile__lbl { font-size: 11.5px; margin-top: 2px; line-height: 1.2; max-width: 96px; }
+.gtile__sub { font-size: 11px; max-width: 92px; }
+.glance__li:has(.gtile:focus-visible) { filter: drop-shadow(0 0 1.5px var(--blue-400)) drop-shadow(0 0 1.5px var(--blue-400)); }
+:root[data-theme="light"] .gtile { background: rgba(255, 255, 255, 0.78); }
