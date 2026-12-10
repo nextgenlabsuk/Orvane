@@ -50,8 +50,22 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
   await page.click('[data-star-back]'); await page.waitForTimeout(30);
   ok('Back goes to the reasons', (await page.$$('[data-star-pick]')).length > 8);
   await page.keyboard.press('Escape');
+  // 0.62.0: jobs on the tile
+  await page.evaluate(() => { const h = window.HivoraDisplay.data.helpers; h.pin = true; h.kids = [{ id: 'k1', name: 'Sam', emoji: '🚀', colour: 'blue', goal: 10, prize: 'Toy car', jobs: ['Make my bed', 'Brush teeth', 'Put toys away'], stars: 6, today: 1, jobsDone: ['Make my bed'] }]; window.HivoraDisplay.render(); });
+  ok('jobs show on the tile, ticked one marked done', (await page.$$('.kd-lh__job')).length === 3 && (await page.getAttribute('[data-job="Make my bed"]', 'aria-pressed')) === 'true' && (await page.getAttribute('[data-job="Brush teeth"]', 'aria-pressed')) === 'false');
+  ok('card says how many jobs are left', /2 jobs to do/.test(await page.innerText('.kd-card--kids h2')), await page.innerText('.kd-card--kids h2'));
+  ok('job buttons are at least 44px', await page.evaluate(() => [...document.querySelectorAll('.kd-lh__job')].every((b) => b.getBoundingClientRect().height >= 44)));
+  await page.click('[data-job="Brush teeth"]'); await page.waitForTimeout(60);
+  ok('tapping a job goes straight to the PIN for that job', (await page.$$('[data-spin]')).length === 10 && /A star for Sam/.test(await page.innerText('#kdSheetH')));
+  for (const k of '1234') await page.click(`[data-spin="${k}"]`); await page.waitForTimeout(80);
+  ok('right PIN: job ticked on the tile, star added, 1 job left', /Star for Sam!/.test(await page.innerText('#kdSheetH')) && (await page.getAttribute('[data-job="Brush teeth"]', 'aria-pressed')) === 'true' && (await page.$$('.kd-lh:first-child .kd-star.is-on')).length === 7 && /1 job to do/.test(await page.innerText('.kd-card--kids h2')));
+  await page.keyboard.press('Escape'); await page.click('[data-job="Make my bed"]'); await page.waitForTimeout(60);
+  ok('tapping a ticked job asks the PIN to untick it', /Untick Make my bed/.test(await page.innerText('#kdSheetH')));
+  for (const k of '1234') await page.click(`[data-spin="${k}"]`); await page.waitForTimeout(80);
+  ok('…and unticks it', (await page.getAttribute('[data-job="Make my bed"]', 'aria-pressed')) === 'false');
+  await page.keyboard.press('Escape');
   await page.evaluate(() => { const d = window.HivoraDisplay.data; d.helpers.pin = false; window.HivoraDisplay.render(); });
-  await page.click('[data-star="k2"]'); await page.waitForTimeout(50);
+  await page.click('[data-star="k1"]'); await page.waitForTimeout(50);
   ok('no PIN set: tells you where to set it', /Settings › Paired displays/.test(await page.innerText('#kdSheet')));
   await page.keyboard.press('Escape');
   await page.evaluate(() => { const d = window.HivoraDisplay.data; d.helpers = { pin: true, kids: [] }; window.HivoraDisplay.render(); });
