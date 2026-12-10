@@ -30,7 +30,7 @@ export function initDashboard(DM) {
   shop.className = 'section'; shop.setAttribute('aria-labelledby', 'shopHeading');
   upcoming.after(shop);
 
-  const SCHED_MAX = { s: 2, m: 4, l: 6 }, SHOP_MAX = { s: 0, m: 3, l: 4 };      // how many rows each Home size shows (Large is how it has always looked)
+  const SCHED_MAX = { s: 2, m: 3, l: 6 }, SHOP_MAX = { s: 2, m: 3, l: 4 };      // how many rows each Home size shows (Large is how it has always looked)
   const schedMax = () => SCHED_MAX[sizeOf('schedule')] * (isTall('schedule') ? 2 : 1);                    // a Tall widget (2 rows) shows twice as much
   const shopMax = () => (isTall('shopping') ? Math.max(4, SHOP_MAX[sizeOf('shopping')] * 2) : SHOP_MAX[sizeOf('shopping')]);
   const fmt = (t) => t || 'All day';

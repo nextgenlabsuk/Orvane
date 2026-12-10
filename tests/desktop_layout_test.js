@@ -4,6 +4,8 @@ const ROOT = path.resolve(__dirname, '..', 'app');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); f.endsWith(path.join('js', 'config.js')) ? r.end(fs.readFileSync(f, 'utf8').replace('requireLogin: true', 'requireLogin: false')) : fs.createReadStream(f).pipe(r); });
 const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
+// 0.64.0: honeycomb tiles sit 30px lower every other one, so tiles within 40px of each other share a row
+const rowsOf = (t) => { const tops = t.map((x) => x.top).sort((a, b) => a - b); return tops.length ? tops.filter((y, i) => i === 0 || y - tops[i - 1] > 40).length : 0; };
 (async () => {
   await new Promise((r) => srv.listen(0, r)); const base = `http://localhost:${srv.address().port}/`; const browser = await chromium.launch();
   const open = async (w, h) => {
@@ -19,7 +21,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   // phone: one row
   let s = await open(390, 844); let t = await tiles(s.page);
   ok('phone: 8 glance tiles', t.length === 8, String(t.length));
-  ok('phone: ONE row (all tiles share a top) and it scrolls sideways', new Set(t.map((x) => x.top)).size === 1 && await s.page.evaluate(() => { const g = document.querySelector('.glance__grid'); return g.scrollWidth > g.clientWidth; }));
+  ok('phone: ONE row (all tiles share a top) and it scrolls sideways', rowsOf(t) === 1 && await s.page.evaluate(() => { const g = document.querySelector('.glance__grid'); return g.scrollWidth > g.clientWidth; }));
   ok('phone: no page-level sideways scroll', !(await overflowX(s.page)));
   // data is real: add things and re-read
   await s.page.evaluate(() => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); const today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; const { Store } = DAYMATE;
@@ -32,7 +34,7 @@ const results = []; const ok = (n, c, d = '') => results.push([n, !!c, d]);
   ok('phone: no page errors', s.errors.length === 0, s.errors.join('|')); await s.ctx.close();
   // desktop sizes: two rows, no overflow, content scales
   for (const [w, h, min] of [[1100, 700, 800], [1440, 900, 1100], [1920, 1080, 1500], [2560, 1440, 1900]]) {
-    s = await open(w, h); t = await tiles(s.page); const rows = new Set(t.map((x) => x.top)).size;
+    s = await open(w, h); t = await tiles(s.page); const rows = rowsOf(t);
     const shell = await s.page.evaluate(() => Math.round(document.querySelector('.shell').getBoundingClientRect().width));
     ok(`${w}px: TWO rows of 4 tiles`, t.length === 8 && rows === 2 && new Set(t.map((x) => x.left)).size === 4, JSON.stringify({ rows, n: t.length }));
     ok(`${w}px: tiles equal width`, new Set(t.map((x) => x.w)).size <= 2 && Math.max(...t.map((x) => x.w)) - Math.min(...t.map((x) => x.w)) <= 2, JSON.stringify(t.map((x) => x.w)));

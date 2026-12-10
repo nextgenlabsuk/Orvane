@@ -221,15 +221,15 @@ async function dragTouch(page, fromId, toId) {
     // ---- sizes
     await setSize(page, 'schedule', 's');
     ok('Resize › Small: the widget shows less and the menu shows its size', /Small · 1 × 1/.test(await page.textContent('#hwMenu')) && (await rowsSched()) === 2, String(await rowsSched()));
-    ok('on a phone only sizes that look different are offered: Small and full width (Medium would look the same as Large)', await page.evaluate(() => [...document.querySelectorAll('#hwMenu [data-action="hw-setsize"]')].map((b) => b.dataset.size + ':' + b.querySelector('small').textContent).join() === 's:1 wide,l:Full width'));
+    ok('on a phone: Small (half), Medium (full width, compact) and Large (full width, all of it)', await page.evaluate(() => [...document.querySelectorAll('#hwMenu [data-action="hw-setsize"]')].map((b) => b.dataset.size + ':' + b.querySelector('small').textContent).join() === 's:1 wide,m:Full width, compact,l:Full width, all of it'));
     await setSize(page, 'schedule', 'l'); ok('back to full width shows more rows again', (await rowsSched()) > 2, String(await rowsSched()));
     await setSize(page, 'shopping', 's');
-    ok('shopping Small shows only the count (no item rows)', await page.evaluate(() => document.querySelectorAll('[data-wid="shopping"] .shopmini li').length === 0 && /6 more items|6 items|6/.test(document.querySelector('[data-wid="shopping"]').textContent)));
+    ok('shopping Small shows its first 2 items and how many more', await page.evaluate(() => document.querySelectorAll('[data-wid="shopping"] .shopmini li').length === 2 && /\+ 4 more items/.test(document.querySelector('[data-wid="shopping"]').textContent)));
     await pick(page, 'tasks'); await page.click('#hwMenu [data-action="hw-menu-resize"]');
-    ok('a widget whose sizes all look the same on a phone offers no size buttons (Tasks: only Tall)', await page.evaluate(() => !document.querySelector('#hwMenu [data-action="hw-setsize"]') && !!document.querySelector('#hwMenu [data-action="hw-tall"]')));
+    ok('Tasks offers Medium, Large and Tall on a phone', await page.evaluate(() => [...document.querySelectorAll('#hwMenu [data-action="hw-setsize"]')].map((b) => b.dataset.size).join() === 'm,l' && !!document.querySelector('#hwMenu [data-action="hw-tall"]')));
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     await pick(page, 'overview');
-    ok('a widget with nothing to resize on this screen has no Resize option and no side handle (Daily overview)', await page.evaluate(() => !document.querySelector('#hwMenu [data-action="hw-menu-resize"]') && !!document.querySelector('#hwMenu [data-action="hw-menu-move"]') && document.querySelector('[data-wid="overview"] .hw-rs--x').hidden));
+    ok('Daily overview can be resized (Medium or Large) but has no side handle, both are full width', await page.evaluate(() => !!document.querySelector('#hwMenu [data-action="hw-menu-resize"]') && !!document.querySelector('#hwMenu [data-action="hw-menu-move"]') && document.querySelector('[data-wid="overview"] .hw-rs--x').hidden));
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     // ---- preview
     await pick(page, 'schedule'); await page.click('#hwPreview'); await wait(page, 250);
