@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.61.0', title: 'Your day at a glance', lines: ['New Today card on Home: your day at a glance.', 'Bills due, what’s on, tasks, tea tonight, the shopping list and the kids’ stars. Tap a line to go straight there.'] },
   { v: '0.60.0', title: 'Star charts on the kitchen display', lines: ['Little Helpers now shows on your kitchen display: each child’s stars this week, their goal and prize.', 'Tap Star to give one for a reason or a job. A grown-up types the parent PIN, the same one as the Money button.'] },
   { v: '0.59.0', title: 'Spare first', lines: ['With a budget set, Money and the kitchen display lead with Spare after budget, and say how far above or below your plan you are.', 'Nothing logged yet? Hivora says so, so a low Spare isn’t a surprise.'] },
   { v: '0.58.0', title: 'Little Helpers star chart', lines: ['New Helpers tab in Household: a weekly star chart for your kids, with daily jobs, a goal and a prize.', 'Premium adds a pocket money jar and past weeks. Stars are never taken away.'] },
