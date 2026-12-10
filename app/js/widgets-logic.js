@@ -2,8 +2,8 @@
    Hivora — Home dashboard layout: pure logic (no DOM, no storage; tests/widgets_logic_test.mjs)
    A layout is { order: [every widget id, in display order], hidden: [ids], sizes: { id: 's'|'m'|'l' }, tall?: [ids] }.
    Grid (Android-style): the dashboard is a grid of 1, 2 or 4 columns depending on the width it has (colsFor).
-     Small  = 1 column, compact content       Medium = 2 columns (full width on a 2-column phone grid)
-     Large  = the full width                  Tall   = 2 rows high (widgets that list things)
+     Small  = 1 column, compact content       Medium = 2 columns, compact (full width on a phone, but shorter)
+     Large  = the full width, everything      Tall   = 2 rows high (widgets that list things)
    Widgets are placed in order, left to right, top to bottom, never going back to fill a hole (CSS grid's normal
    "sparse" flow; pack() below is the same algorithm so it can be tested). So nothing overlaps and the reading order
    is always the saved order. Older saved layouts have no `tall`; they normalise to "nothing tall".
@@ -36,7 +36,8 @@ export const WIDGETS = [
 export const colsFor = (width) => (width >= 720 ? 4 : width >= 300 ? 2 : 1);
 
 /** All the layout rules for one set of widgets (Home, or any other page). Every page gets the same grid, sizes and moves. */
-export function createLogic(WIDGETS) {
+export function createLogic(WIDGETS, opts = {}) {
+  const compactMedium = !!opts.compactMedium;   // Home (0.65.0): Medium is a compact look, so it's a real choice even when as wide as Large
   const IDS = WIDGETS.map((w) => w.id);
   const meta = (id) => WIDGETS.find((w) => w.id === id) || null;
   const defaultSize = () => 'l';
@@ -95,7 +96,7 @@ export function createLogic(WIDGETS) {
   }
   /** The next size round. With `cols`, only sizes that look different on that grid (null if there is just one). */
   const nextSize = (layout, id, cols) => {
-    if (cols) { const ch = widthChoices(layout, id, cols); if (ch.length < 2) return null; const i = ch.findIndex((c) => c.w === spanOf(layout, id, cols).w); return ch[(i + 1) % ch.length].size; }
+    if (cols) { const ch = widthChoices(layout, id, cols); if (ch.length < 2) return null; const i = ch.findIndex((c) => c.size === shownSize(layout, id, cols)); return ch[(i + 1) % ch.length].size; }
     const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)); return m.sizes[(i + 1) % m.sizes.length]; };
   function setTall(layout, id, on) {
     const m = meta(id); if (!m || !m.tall || isTall(layout, id) === !!on) return layout;
@@ -104,7 +105,7 @@ export function createLogic(WIDGETS) {
   }
   /** One size smaller / larger than now (null at the end of the range). */
   function stepSize(layout, id, delta, cols) {
-    if (cols) { const ch = widthChoices(layout, id, cols); const i = ch.findIndex((c) => c.w === spanOf(layout, id, cols).w) + delta; return i >= 0 && i < ch.length ? ch[i].size : null; }
+    if (cols) { const ch = widthChoices(layout, id, cols); const i = ch.findIndex((c) => c.size === shownSize(layout, id, cols)) + delta; return i >= 0 && i < ch.length ? ch[i].size : null; }
     const m = meta(id); if (!m || !m.sizes) return null; const i = m.sizes.indexOf(sizeOf(layout, id)) + delta;
     return i >= 0 && i < m.sizes.length ? m.sizes[i] : null;
   }
@@ -120,11 +121,16 @@ export function createLogic(WIDGETS) {
       screen (1 column) every size is the same and there is nothing to choose. Where sizes tie, the largest names it. */
   function widthChoices(layout, id, cols) {
     const m = meta(id); if (!m || !m.sizes) return [];
-    const by = new Map(); ['s', 'm', 'l'].filter((s) => m.sizes.includes(s)).forEach((s) => { by.set(spanOf({ ...layout, sizes: { ...layout.sizes, [id]: s } }, id, cols).w, s); });
-    return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([w, size]) => ({ size, w }));
+    const out = [];
+    ['s', 'm', 'l'].filter((s) => m.sizes.includes(s)).forEach((s) => {
+      const w = spanOf({ ...layout, sizes: { ...layout.sizes, [id]: s } }, id, cols).w; const prev = out[out.length - 1];
+      if (prev && prev.w === w && (prev.size === 's' || !compactMedium)) out.pop();   // same width, same look: the larger size names it
+      out.push({ size: s, w });
+    });
+    return out;
   }
-  /** The size name to show for a widget on this grid (a Medium widget that fills a phone screen reads as Large). */
-  const shownSize = (layout, id, cols) => { const w = spanOf(layout, id, cols).w; const c = widthChoices(layout, id, cols).find((x) => x.w === w); return c ? c.size : sizeOf(layout, id); };
+  /** The size name to show for a widget on this grid. */
+  const shownSize = (layout, id, cols) => { const s = sizeOf(layout, id); const ch = widthChoices(layout, id, cols); if (ch.some((c) => c.size === s)) return s; const w = spanOf(layout, id, cols).w; const c = ch.find((x) => x.w === w); return c ? c.size : s; };
   /** "2 × 1" style label of what a widget covers on this grid. */
   const dimsLabel = (layout, id, cols) => { const d = spanOf(layout, id, cols); return `${d.w} × ${d.h}`; };
   /** The size whose width is closest to `wantCols` columns (used while dragging a resize handle). Ties keep the current size. */
@@ -161,7 +167,7 @@ export function createLogic(WIDGETS) {
 }
 
 /* Home */
-const HOME = createLogic(WIDGETS);
+const HOME = createLogic(WIDGETS, { compactMedium: true });
 /** Starter layouts (0.37.0): one tap in Settings › Personalisation gives Home a sensible shape. Each is an ordinary layout,
  *  so it can be edited afterwards like any other. Anything not listed in `order` is hidden. */
 export const STARTERS = [

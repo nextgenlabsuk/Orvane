@@ -2696,3 +2696,72 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 .gtile__sub { font-size: 11px; max-width: 92px; }
 .glance__li:has(.gtile:focus-visible) { filter: drop-shadow(0 0 1.5px var(--blue-400)) drop-shadow(0 0 1.5px var(--blue-400)); }
 :root[data-theme="light"] .gtile { background: rgba(255, 255, 255, 0.78); }
+
+/* ==========================================================================
+   0.65.0 — Medium = compact. Every widget can be Medium or Large. On a phone both are full width:
+   Large shows everything, Medium is the same widget, shorter. (Lists cap at 3 with "+ N more"; homewidgets.js.)
+   ========================================================================== */
+/* Daily overview: one row (date, headline, ring) and a slim stats line */
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .overview { padding: 14px 16px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .overview__top { gap: 12px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .datebadge { width: 46px; height: 52px; padding: 0; display: grid; place-content: center; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .datebadge__day { font-size: 19px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .datebadge__month { font-size: 9.5px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .overview__text h2 { font-size: 19px; margin-top: 1px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .overview__text .eyebrow { font-size: 11px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .ring { width: 54px; height: 54px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .ring__label { font-size: 13px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .ov-bar, #homeWidgets .hw-item[data-size="m"]:not(.is-tall) .overview__msg { display: none; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .overview__stats { margin-top: 12px; gap: 8px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .stat { display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 7px 6px; border-radius: 12px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .stat__num { font-size: 17px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .stat__label { margin: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Quick actions: smaller tiles, one row */
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .quick { gap: 8px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .qa { padding: 10px 4px 9px; gap: 6px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .qa__icon { width: 38px; height: 43px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .qa__icon .icon { width: 18px; height: 18px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .qa__label { font-size: 11.5px; }
+/* Ask bar */
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .askbar { padding: 11px 14px; }
+/* Weather: temperature and place only */
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .wxcard { padding: 12px 14px; gap: 2px 12px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .wxcard__ico { width: 44px; height: 44px; border-radius: 15px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .wxcard__temp { font-size: 30px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .wxcard:not(.wxcard--empty) .wxcard__txt, #homeWidgets .hw-item[data-size="m"]:not(.is-tall) .wxcard .wxcard__line, #homeWidgets .hw-item[data-size="m"]:not(.is-tall) .wxcard__side > :not(.wxcard__loc):not(.wxcard__hl) { display: none; }
+/* Today card, Upcoming, My day: tighter rows */
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .td-row { padding-block: 9px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .td-row__txt small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) #taskFilter { display: none; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .quickadd { margin-block: 8px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .up { padding-block: 8px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .up > .loc, #homeWidgets .hw-item[data-size="m"]:not(.is-tall) .up > .appt-actions { display: none; }
+/* Schedule: no map buttons (open the planner for those) */
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .timeline__item > .loc, #homeWidgets .hw-item[data-size="m"]:not(.is-tall) .timeline__item > .appt-actions { display: none; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .timeline__card { padding: 8px 10px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .timeline__ico { width: 30px; height: 30px; }
+/* Daily summary */
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .summary { padding: 14px; }
+/* Section headings */
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .section__head h2 { font-size: 18px; }
+.hw-cut { display: none !important; }
+.upgroup:not(:has(.up:not(.hw-cut))) { display: none; }
+.hw-more { display: block; margin: 6px 0 0 auto; font-weight: 700; }
+
+/* Small (half width on a phone): fit, never spill */
+#homeWidgets .hw-item.is-narrow .timeline::before { display: none; }
+#homeWidgets .hw-item.is-narrow .timeline__item > * { grid-column: 1 / -1; }
+#homeWidgets .hw-item.is-narrow .timeline__time { text-align: left; padding-left: 2px; }
+#homeWidgets .hw-item.is-narrow .appt-actions { flex-wrap: wrap; gap: 6px; }
+#homeWidgets .hw-item.is-narrow .appt-actions .mapbtn { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
+#homeWidgets .hw-item.is-narrow .loc { min-width: 0; overflow-wrap: anywhere; }
+#homeWidgets .hw-item.is-narrow .shopmini li { min-width: 0; }
+#homeWidgets .hw-item.is-narrow .shopmini li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#homeWidgets .hw-item.is-narrow .section__head { margin-bottom: 8px; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .summary .bars { display: none; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .summary__chips { margin-bottom: 0; }
+#homeWidgets .hw-item[data-size="m"]:not(.is-tall) .rt-card > p, #homeWidgets .hw-item[data-size="m"]:not(.is-tall) .wb-today__top p { display: none; }
+#homeWidgets .hw-item.is-narrow .loc { flex-wrap: wrap; }
+#homeWidgets .hw-item.is-narrow .loc__addr { flex: 1 1 100%; }
+#homeWidgets .hw-item.is-narrow .loc__btns { flex: 1 1 100%; }
+#homeWidgets .hw-item.is-narrow .loc__btns .mapbtn { flex: 1 1 0; padding-inline: 6px; }

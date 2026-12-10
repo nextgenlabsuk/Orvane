@@ -92,7 +92,7 @@ export function createGridEditor(DM, cfg) {
         ed.querySelector('.hw-dims').textContent = `${shown}${sp.h > 1 ? ' · Tall' : ''} · ${dims}`;
         const sel = ed.querySelector('.hw-sel'); sel.setAttribute('aria-label', `${t}, ${shown}${sp.h > 1 ? ', tall' : ''}, ${i + 1} of ${vis.length}. Press to edit. Arrow keys move it.`);
         sel.setAttribute('aria-expanded', String(isSel && !menu.hidden));
-        const rx = ed.querySelector('.hw-rs--x'); if (rx) { rx.hidden = L.widthChoices(l, id, cols).length < 2; rx.setAttribute('aria-label', `Width of ${t}: ${shown}. Drag sideways, or use the left and right arrow keys`); }   // no width handle when every size looks the same on this screen
+        const rx = ed.querySelector('.hw-rs--x'); if (rx) { rx.hidden = new Set(L.widthChoices(l, id, cols).map((c) => c.w)).size < 2; rx.setAttribute('aria-label', `Width of ${t}: ${shown}. Drag sideways, or use the left and right arrow keys`); }   // no width handle when every size looks the same on this screen
         const ry = ed.querySelector('.hw-rs--y'); if (ry) ry.setAttribute('aria-label', `Height of ${t}: ${sp.h > 1 ? 'tall' : 'normal'}. Drag down or up, or use the up and down arrow keys`);
       }
     });
@@ -117,11 +117,12 @@ export function createGridEditor(DM, cfg) {
     const head = `<div class="hw-menu__head"><span class="hw-menu__icon">${icon(w.icon || 'grid')}</span><span><strong id="hwMenuTitle">${esc(w.title)}</strong><small>${SIZE_LABEL[L.shownSize(l, id, cols)]}${tall ? ' · Tall' : ''} · ${L.dimsLabel(l, id, cols)}</small></span></div>`;
     let body;
     if (view === 'resize') {
-      const curW = L.spanOf(l, id, cols).w;
-      body = `${choices.length > 1 ? `<div class="hw-menu__seg" role="group" aria-label="Size">${choices.map((c) => { const on = c.w === curW;
-        return `<button type="button" class="hw-seg${on ? ' is-on' : ''}" data-action="hw-setsize" data-size="${c.size}" aria-pressed="${on}">${SIZE_LABEL[c.size]}<small>${c.w >= cols ? 'Full width' : `${c.w} wide`}</small></button>`; }).join('')}</div>` : ''}
+      const cur = L.shownSize(l, id, cols); const twin = (c) => choices.some((x) => x !== c && x.w === c.w);
+      body = `${choices.length > 1 ? `<div class="hw-menu__seg" role="group" aria-label="Size">${choices.map((c) => { const on = c.size === cur;
+        const sub = twin(c) ? (c.size === 'l' ? 'Full width, all of it' : 'Full width, compact') : c.w >= cols ? 'Full width' : `${c.w} wide`;
+        return `<button type="button" class="hw-seg${on ? ' is-on' : ''}" data-action="hw-setsize" data-size="${c.size}" aria-pressed="${on}">${SIZE_LABEL[c.size]}<small>${sub}</small></button>`; }).join('')}</div>` : ''}
         ${w.tall ? `<button type="button" class="hw-mi sp-switch" role="switch" aria-checked="${tall}" data-action="hw-tall">${icon('list')}<span>Tall (2 rows)</span><span class="sw${tall ? ' is-on' : ''}" aria-hidden="true"></span></button>` : ''}
-        <p class="hw-menu__hint">Or drag the ${choices.length > 1 && w.tall ? 'handles on the widget’s edges' : choices.length > 1 ? 'handle on the widget’s side' : 'handle on the widget’s bottom edge'}.</p>
+        ${new Set(choices.map((c) => c.w)).size > 1 || w.tall ? `<p class="hw-menu__hint">Or drag the ${new Set(choices.map((c) => c.w)).size > 1 && w.tall ? 'handles on the widget’s edges' : new Set(choices.map((c) => c.w)).size > 1 ? 'handle on the widget’s side' : 'handle on the widget’s bottom edge'}.</p>` : ''}
         <button type="button" class="hw-mi hw-mi--back" data-action="hw-menu-back">${icon('chevron')}<span>Back</span></button>`;
     } else if (view === 'move') {
       body = `<p class="hw-menu__hint">Drag the widget to a new place, or:</p>
@@ -386,7 +387,7 @@ export function createGridEditor(DM, cfg) {
       down(el) { const it = el.closest('.hw-item'); const id = (it && it.dataset.wid) || selected; if (id) edit((l) => L.move(l, id, 1), id, 'hw-down'); },
       cycle(el) { const it = el.closest('.hw-item'); const id = (it && it.dataset.wid) || selected; const s = id && L.nextSize(draft, id, cols); if (s) edit((l) => L.setSize(l, id, s), id, 'hw-size', true); },
       setSize(el) { const id = selected; const s = el.dataset.size;
-        if (id && s && s !== L.sizeOf(draft, id) && L.spanOf(L.setSize(draft, id, s), id, cols).w !== L.spanOf(draft, id, cols).w) edit((l) => L.setSize(l, id, s), id, 'hw-setsize', true); },
+        if (id && s && s !== L.shownSize(draft, id, cols)) edit((l) => L.setSize(l, id, s), id, 'hw-setsize', true); },
       tall() { const id = selected; if (id) edit((l) => L.setTall(l, id, !L.isTall(l, id)), id, 'hw-tall', true); },
       hide(el) {
         const it = el.closest('.hw-item'); const id = (it && it.dataset.wid) || selected; if (!id) return; menu.hidden = true; selected = null; edit((l) => L.hide(l, id)); announce(`${titleOf(id)} hidden. Add it back from Add widgets.`);

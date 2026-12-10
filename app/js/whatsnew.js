@@ -1,6 +1,7 @@
 // "What's new": after an update, show a short summary once. Also the single list shown in Settings > Help & About.
 // To add a release: put a new entry FIRST in NOTES (version must equal APP.version) with 1-3 short plain lines.
 export const NOTES = [
+  { v: '0.65.0', title: 'Medium or Large, your choice', lines: ['Every Home widget can now be Medium or Large. Medium is the same widget, shorter, with the first 3 items and “+ more”.', 'Half-width widgets fit properly now. The schedule no longer overlaps or spills its map buttons.'] },
   { v: '0.64.1', title: 'Rounded widgets are back', lines: ['Home widgets are back to their rounded shape. The hexagons stay on the tiles, icons, date and progress ring.'] },
   { v: '0.64.0', title: 'Home goes hexagonal', lines: ['Home widgets now have hexagon ends, and the glance tiles at the top are hexagons that sit together like a honeycomb.', 'Hexagons also shape the date badge, the progress ring and the icons, to match the Hivora logo.'] },
   { v: '0.63.0', title: 'The Hive collection', lines: ['Four new free themes in Settings › Personalisation: Classic Golden Hive, Forest & Sage, Amethyst Dusk and Nordic Sand & Ochre.', 'Each has light and dark versions, honey-gold highlights and a soft honeycomb pattern on the Today cards.'] },

@@ -89,15 +89,16 @@ eq(W.stepSize(l, 'weather', -1), 'm', 'step smaller'); eq(W.stepSize(l, 'weather
 // only sizes that look different on this screen are offered (on a phone Medium and Large are both full width)
 l = W.defaultLayout();
 eq(W.widthChoices(l, 'weather', 4).map((c) => c.size), ['s', 'm', 'l'], 'desktop: Small, Medium and Large all differ');
-eq(W.widthChoices(l, 'weather', 2), [{ size: 's', w: 1 }, { size: 'l', w: 2 }], 'phone: Small or full width (Medium and Large are the same)');
-eq(W.widthChoices(l, 'overview', 2).length, 1, 'phone: a widget with no Small has no width choice');
-eq(W.widthChoices(l, 'weather', 1).length, 1, 'very narrow: nothing to choose');
-eq(W.shownSize(W.setSize(l, 'weather', 'm'), 'weather', 2), 'l', 'phone: a Medium widget that fills the screen reads as Large');
+eq(W.widthChoices(l, 'weather', 2), [{ size: 's', w: 1 }, { size: 'm', w: 2 }, { size: 'l', w: 2 }], 'phone: Small, Medium (full width, compact) and Large are all offered');
+eq(W.widthChoices(l, 'overview', 2).map((c) => c.size), ['m', 'l'], 'phone: every widget can be Medium or Large');
+eq(W.widthChoices(l, 'weather', 1).map((c) => c.size), ['m', 'l'], 'very narrow: Small adds nothing, Medium and Large still differ');
+eq(W.shownSize(W.setSize(l, 'weather', 'm'), 'weather', 2), 'm', 'phone: a Medium widget reads as Medium');
 eq(W.shownSize(W.setSize(l, 'weather', 'm'), 'weather', 4), 'm', 'desktop: still Medium');
-eq(W.nextSize(l, 'overview', 2), null, 'phone: no size to cycle to when every size looks the same');
-eq(W.nextSize(W.setSize(l, 'weather', 'm'), 'weather', 2), 's', 'phone: cycling skips the look-alike size');
-eq(W.stepSize(W.setSize(l, 'weather', 'm'), 'weather', 1, 2), null, 'phone: nothing bigger than full width');
-eq(W.stepSize(l, 'weather', -1, 2), 's', 'phone: one step smaller is Small');
+eq(W.nextSize(l, 'overview', 2), 'm', 'phone: Large cycles round to Medium');
+eq(W.nextSize(W.setSize(l, 'weather', 'm'), 'weather', 2), 'l', 'phone: Medium cycles to Large');
+eq(W.stepSize(l, 'weather', 1, 2), null, 'phone: nothing bigger than Large');
+eq(W.stepSize(l, 'weather', -1, 2), 'm', 'phone: one step smaller than Large is Medium');
+eq(W.stepSize(W.setSize(l, 'weather', 'm'), 'weather', -1, 2), 's', 'phone: one step smaller than Medium is Small');
 eq(W.nextSize(l, 'weather'), 's', 'without a grid width, cycling is unchanged');
 // moveTo (drag and drop)
 eq(W.visibleIds(W.moveTo(W.defaultLayout(), 'summary', 0))[0], 'summary', 'moveTo the front'); eq(W.visibleIds(W.moveTo(W.defaultLayout(), 'overview', 99)).pop(), 'overview', 'moveTo past the end = last');

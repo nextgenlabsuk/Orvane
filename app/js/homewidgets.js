@@ -155,7 +155,34 @@ export function initHomeWidgets(DM) {
   let lastSig = JSON.stringify(readP(DM).layout || null);
   Store.subscribe(() => { const sig = JSON.stringify(readP(DM).layout || null); if (sig !== lastSig) { lastSig = sig; if (!editor.isEditing()) { editor.load(); editor.apply(); } } });
   DM.onRender(renderNew);
-  editor.load(); editor.apply(); renderNew(); started = true;
+
+  /* ---- 0.65.0: Medium = compact. Lists show their first few items and a "+ N more" button that opens the rest in place. ---- */
+  const CAPS = { today: ['.td-list > li', 3], tasks: ['#taskList > .task', 3], upcoming: ['#upcomingList .up', 3] };
+  const opened = new Set();
+  let capQueued = false;
+  function capLists() {
+    capQueued = false;
+    Object.keys(CAPS).forEach((id) => {
+      const wrap = host.querySelector(`.hw-item[data-wid="${id}"]`); if (!wrap) return;
+      const [sel, n] = CAPS[id]; const items = [...wrap.querySelectorAll(sel)];
+      const on = wrap.dataset.size === 'm' && !wrap.classList.contains('is-tall') && !opened.has(id) && items.length > n + 1;   // never hide just one
+      items.forEach((el, i) => el.classList.toggle('hw-cut', on && i >= n));
+      let more = wrap.querySelector(':scope .hw-more');
+      if (!on) { if (more) more.remove(); return; }
+      const label = `+ ${plural(items.length - n, 'more', 'more')}`;
+      if (!more) { more = document.createElement('button'); more.type = 'button'; more.className = 'link-btn hw-more'; more.dataset.action = 'hw-more'; more.dataset.id = id; }
+      if (more.textContent !== label) more.textContent = label;
+      const last = items[n - 1]; const list = last.closest('ul,ol,#taskList,#upcomingList') || last.parentNode;
+      const anchor = id === 'upcoming' ? wrap.querySelector('#upcomingList') : list;
+      if (anchor.nextElementSibling !== more) anchor.after(more);
+    });
+  }
+  const queueCaps = () => { if (!capQueued) { capQueued = true; requestAnimationFrame(capLists); } };
+  new MutationObserver((recs) => { if (recs.some((r) => r.type === 'attributes' || ![...r.addedNodes, ...r.removedNodes].every((x) => x.classList && x.classList.contains('hw-more')))) queueCaps(); })
+    .observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-size'] });
+  DM.registerActions({ 'hw-more': (el) => { opened.add(el.dataset.id); capLists(); } });
+  window.addEventListener('daymate:widgets', () => { opened.clear(); queueCaps(); });
+  editor.load(); editor.apply(); renderNew(); capLists(); started = true;
 }
 
 /** Settings › Personalisation: which widgets show, and layout actions. */
