@@ -2680,15 +2680,8 @@ button, .btn, .row, .qa, .nav__item { -webkit-tap-highlight-color: transparent; 
 
 /* 0.63.0 Hex widgets (Luke chose option B, 10 Dec): on Home, each widget's card gets pointed hexagon ends (all its text space kept),
    and the one-number glance tiles become real hexagons that sit together like a honeycomb. Every theme. */
-#homeWidgets :is(.card, .askbar):not(.card .card) {
-  --hp: 14px;
-  clip-path: polygon(var(--hp) 0, calc(100% - var(--hp)) 0, 100% 50%, calc(100% - var(--hp)) 100%, var(--hp) 100%, 0 50%);
-  border-radius: 6px;
-}
-#homeWidgets .overview { padding-inline: 26px; }
-#homeWidgets .td-card { padding-inline: 12px; }
-#homeWidgets :is(.wxcard, .summary, .mini-empty, .shopmini__card) { padding-left: max(22px, 1em); padding-right: max(22px, 1em); }
-#homeWidgets .askbar { padding-inline: 22px; }
+/* 0.64.1: Luke didn't like the pointed ends on the big widgets, so Home widget cards keep their rounded shape;
+   the hexagons live in the glance tiles, icons, date badge and progress ring instead. */
 .glance__grid { gap: 4px; padding-bottom: 4px; }
 .glance__li:nth-child(even) { margin-top: 30px; }       /* offset like a honeycomb */
 .gtile {
