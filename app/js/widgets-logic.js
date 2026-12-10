@@ -17,6 +17,7 @@ const SPAN = { s: 1, m: 2 };
 /** icon names come from the sprite in index.html. `sizes` lists the sizes a widget supports: its width on the grid and how much it shows.
  *  Small is only offered where the widget stays readable at one column. `tall` = it can be two rows high. */
 export const WIDGETS = [
+  { id: 'today',     title: 'Today',             desc: 'Your day at a glance: bills, plans, tea, shopping and stars', icon: 'bolt', def: true, first: true, sizes: ['m', 'l'] },
   { id: 'overview',  title: 'Daily overview',    desc: 'Today at a glance: progress, what’s left and reminders', icon: 'calendar-check', def: true, sizes: ['m', 'l'] },
   { id: 'weather',   title: 'Weather',           desc: 'Today’s forecast for your saved location', icon: 'sun', def: true, legacy: 'showWeather', sizes: ['s', 'm', 'l'] },
   { id: 'quick',     title: 'Quick actions',     desc: 'Add a task, a reminder, shopping or open the planner', icon: 'plus', def: true, sizes: ['m', 'l'] },
@@ -52,6 +53,8 @@ export function createLogic(WIDGETS) {
     const hidden = new Set((Array.isArray(r.hidden) ? r.hidden : []).filter((id) => known.has(id)));
     if (!stored && !Array.isArray(r.hidden)) d.hidden.forEach((id) => hidden.add(id));
     else IDS.forEach((id) => { if (!(Array.isArray(r.order) && r.order.includes(id)) && !meta(id).def) hidden.add(id); });   // new widgets start hidden
+    // 0.61.0: a widget marked `first` (the Today card) goes to the top of a saved layout that has never seen it, shown.
+    if (stored) WIDGETS.filter((w) => w.first && !r.order.includes(w.id)).reverse().forEach((w) => { order.splice(order.indexOf(w.id), 1); order.unshift(w.id); hidden.delete(w.id); });
     const sizes = {};
     if (r.sizes && typeof r.sizes === 'object') Object.keys(r.sizes).forEach((id) => { const m = meta(id); if (m && m.sizes && m.sizes.includes(r.sizes[id]) && r.sizes[id] !== defaultSize()) sizes[id] = r.sizes[id]; });
     const tall = new Set((Array.isArray(r.tall) ? r.tall : []).filter((id) => meta(id) && meta(id).tall));
@@ -163,11 +166,11 @@ const HOME = createLogic(WIDGETS);
  *  so it can be edited afterwards like any other. Anything not listed in `order` is hidden. */
 export const STARTERS = [
   { id: 'parent', name: 'Busy parent', desc: 'Today, the school run, chores and the shopping list up front',
-    order: ['overview', 'quick', 'schedule', 'tasks', 'shopping', 'household', 'upcoming', 'weather'], sizes: { shopping: 'm', household: 'm' }, tall: ['tasks'] },
+    order: ['today', 'overview', 'quick', 'schedule', 'tasks', 'shopping', 'household', 'upcoming', 'weather'], sizes: { shopping: 'm', household: 'm' }, tall: ['tasks'] },
   { id: 'wellbeing', name: 'Look after me', desc: 'Mood, water and routines first, then your day',
-    order: ['overview', 'wellbeing', 'routines', 'tasks', 'upcoming', 'weather', 'ask'], sizes: { weather: 'm' } },
-  { id: 'minimal', name: 'Just the essentials', desc: 'Today’s card, your tasks and what’s coming up. Nothing else',
-    order: ['overview', 'tasks', 'upcoming'], sizes: {} },
+    order: ['today', 'overview', 'wellbeing', 'routines', 'tasks', 'upcoming', 'weather', 'ask'], sizes: { weather: 'm' } },
+  { id: 'minimal', name: 'Just the essentials', desc: 'Your day at a glance, your tasks and what’s coming up. Nothing else',
+    order: ['today', 'overview', 'tasks', 'upcoming'], sizes: {} },
 ];
 export function starterLayout(id) {
   const st = STARTERS.find((x) => x.id === id); if (!st) return null;

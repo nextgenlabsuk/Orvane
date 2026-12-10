@@ -9,14 +9,14 @@ const ids = W.WIDGETS.map((w) => w.id);
 ['health', 'activity', 'calendar', 'briefing', 'fitness'].forEach((id) => ok(!ids.includes(id), `does not fake ${id}`));
 ok(new Set(ids).size === ids.length, 'unique ids'); ok(W.WIDGETS.every((w) => w.title && w.desc && w.icon), 'every widget is described');
 // the default layout is exactly how Home has always been ordered; the new widgets start hidden so nothing changes for existing users
-eq(vis(W.defaultLayout()), 'overview,weather,quick,ask,schedule,tasks,upcoming,shopping,summary', 'default order = today’s Home');
+eq(vis(W.defaultLayout()), 'today,overview,weather,quick,ask,schedule,tasks,upcoming,shopping,summary', 'default order = today’s Home');
 eq(W.defaultLayout().hidden, ['household', 'wellbeing', 'routines', 'notes'], 'new widgets hidden by default');
 eq(W.normaliseLayout(null), W.defaultLayout(), 'null → default'); eq(W.normaliseLayout({}), W.defaultLayout(), '{} → default'); eq(W.normaliseLayout('x'), W.defaultLayout(), 'junk → default');
 ok(W.isDefaultLayout(W.defaultLayout()) && W.isDefaultLayout(null), 'isDefaultLayout');
 
 // normalising: unknown ids, duplicates and missing widgets are repaired
 let l = W.normaliseLayout({ order: ['tasks', 'tasks', 'bogus', 'overview'], hidden: ['bogus', 'overview'], sizes: { schedule: 'm', tasks: 'm', shopping: 'xl', bogus: 's' } });
-eq(l.order.slice(0, 2), ['tasks', 'overview'], 'kept stored order, dropped dupes + unknowns'); ok(l.order.length === ids.length && new Set(l.order).size === ids.length, 'every widget present exactly once');
+eq(l.order.slice(0, 3), ['today', 'tasks', 'overview'], 'kept stored order (Today card put first), dropped dupes + unknowns'); ok(l.order.length === ids.length && new Set(l.order).size === ids.length, 'every widget present exactly once');
 ok(l.hidden.includes('overview') && !l.hidden.includes('bogus'), 'hidden filtered'); ok(['household', 'wellbeing', 'routines', 'notes'].every((id) => l.hidden.includes(id)), 'widgets missing from a stored layout start hidden');
 ok(l.sizes.schedule === 'm' && l.sizes.tasks === 'm' && !l.sizes.shopping && !l.sizes.bogus, 'only valid sizes for widgets that support them');
 // a later version adding a widget: it appears at the end, visible only if it's a default widget
@@ -24,10 +24,10 @@ const old = { order: ids.filter((x) => x !== 'notes'), hidden: [], sizes: {} }; 
 
 // move up/down among visible widgets (hidden ones are skipped)
 l = W.defaultLayout();
-l = W.move(l, 'tasks', -1); eq(vis(l).split(',').slice(4, 7), ['tasks', 'schedule', 'upcoming'], 'move up');
-l = W.move(l, 'tasks', 1); l = W.move(l, 'tasks', 1); eq(vis(l).split(',').slice(4, 7), ['schedule', 'upcoming', 'tasks'], 'move down twice');
-eq(W.move(W.defaultLayout(), 'overview', -1), W.defaultLayout(), 'first can’t go up'); eq(W.move(W.defaultLayout(), 'summary', 1), W.defaultLayout(), 'last can’t go down'); eq(W.move(W.defaultLayout(), 'nope', 1), W.defaultLayout(), 'unknown id no-op');
-l = W.hide(W.defaultLayout(), 'quick'); l = W.move(l, 'weather', 1); eq(vis(l).split(',').slice(0, 3), ['overview', 'ask', 'weather'], 'move skips a hidden widget');
+l = W.move(l, 'tasks', -1); eq(vis(l).split(',').slice(5, 8), ['tasks', 'schedule', 'upcoming'], 'move up');
+l = W.move(l, 'tasks', 1); l = W.move(l, 'tasks', 1); eq(vis(l).split(',').slice(5, 8), ['schedule', 'upcoming', 'tasks'], 'move down twice');
+eq(W.move(W.defaultLayout(), 'today', -1), W.defaultLayout(), 'first can’t go up'); eq(W.move(W.defaultLayout(), 'summary', 1), W.defaultLayout(), 'last can’t go down'); eq(W.move(W.defaultLayout(), 'nope', 1), W.defaultLayout(), 'unknown id no-op');
+l = W.hide(W.defaultLayout(), 'quick'); l = W.move(l, 'weather', 1); eq(vis(l).split(',').slice(1, 4), ['overview', 'ask', 'weather'], 'move skips a hidden widget');
 const before = JSON.stringify(W.defaultLayout()); W.move(W.defaultLayout(), 'tasks', -1); eq(JSON.stringify(W.defaultLayout()), before, 'no mutation');
 
 // hide / restore / add
@@ -37,7 +37,7 @@ l = W.show(W.defaultLayout(), 'wellbeing'); l = W.show(l, 'notes'); eq(vis(l).sp
 eq(W.show(W.defaultLayout(), 'tasks'), W.defaultLayout(), 'showing a visible widget is a no-op'); eq(W.hiddenIds(W.defaultLayout()), ['household', 'wellbeing', 'routines', 'notes'], 'hiddenIds');
 
 // drag result
-l = W.setVisibleOrder(W.defaultLayout(), ['summary', 'overview', 'weather', 'quick', 'ask', 'schedule', 'tasks', 'upcoming', 'shopping']); eq(vis(l).split(',')[0], 'summary', 'drag to top');
+l = W.setVisibleOrder(W.defaultLayout(), ['summary', 'today', 'overview', 'weather', 'quick', 'ask', 'schedule', 'tasks', 'upcoming', 'shopping']); eq(vis(l).split(',')[0], 'summary', 'drag to top');
 eq(W.setVisibleOrder(W.defaultLayout(), ['summary']), W.defaultLayout(), 'incomplete drag result ignored');
 l = W.show(W.defaultLayout(), 'notes'); l = W.hide(l, 'tasks'); l = W.setVisibleOrder(l, W.visibleIds(l).slice().reverse()); ok(W.isHidden(l, 'tasks') && W.visibleIds(l)[0] === 'notes', 'drag keeps hidden widgets hidden');
 
@@ -65,13 +65,13 @@ ok(!('tall' in W.setTall(l, 'schedule', false)), 'turning the last tall off leav
 eq(W.normaliseLayout({ order: W.IDS, hidden: [], sizes: {}, tall: ['tasks', 'quick', 'bogus', 'tasks'] }).tall, ['tasks'], 'normalise keeps only valid tall widgets');
 // placement: in order, no overlaps, never wider than the grid
 const overl = (p) => { const cells = new Set(); for (const it of p) for (let y = it.row; y < it.row + it.h; y++) for (let x = it.col; x < it.col + it.w; x++) { const k = `${x},${y}`; if (cells.has(k)) return true; cells.add(k); } return false; };
-l = W.setSize(W.setSize(W.defaultLayout(), 'weather', 's'), 'schedule', 's'); l = W.moveTo(l, 'schedule', 2);
+l = W.setSize(W.setSize(W.defaultLayout(), 'weather', 's'), 'schedule', 's'); l = W.moveTo(l, 'schedule', 3);
 let p = W.pack(l, 2); const at = (id) => p.find((x) => x.id === id);
-eq([at('weather').row, at('weather').col, at('schedule').row, at('schedule').col], [1, 0, 1, 1], 'two Small widgets sit side by side (weather + schedule)');
-ok(at('quick').row === 2 && at('quick').w === 2, 'the next Large widget goes full width beneath them');
+eq([at('weather').row, at('weather').col, at('schedule').row, at('schedule').col], [2, 0, 2, 1], 'two Small widgets sit side by side (weather + schedule)');
+ok(at('quick').row === 3 && at('quick').w === 2, 'the next Large widget goes full width beneath them');
 p = W.pack(l, 1); ok(p.every((x) => x.w === 1) && new Set(p.map((x) => x.row)).size === p.length, 'one-column grid: one widget per row');
 l = W.setTall(W.setSize(W.setSize(W.setSize(W.defaultLayout(), 'shopping', 's'), 'schedule', 's'), 'weather', 's'), 'shopping', true);
-l = W.setVisibleOrder(l, ['overview', 'shopping', 'schedule', 'weather', 'quick', 'ask', 'tasks', 'upcoming', 'summary']); p = W.pack(l, 2);
+l = W.setVisibleOrder(l, ['today', 'overview', 'shopping', 'schedule', 'weather', 'quick', 'ask', 'tasks', 'upcoming', 'summary']); p = W.pack(l, 2);
 const sh = p.find((x) => x.id === 'shopping'), sc = p.find((x) => x.id === 'schedule'), we = p.find((x) => x.id === 'weather');
 ok(sh.h === 2 && sh.col === 0 && sc.col === 1 && we.col === 1 && we.row === sc.row + 1 && sc.row === sh.row, 'a Tall widget beside two Small ones stacked');
 for (const cols of [1, 2, 4]) for (let seed = 1; seed <= 60; seed++) {          // random layouts: never overlapping, never wider than the grid, always in order
@@ -104,7 +104,9 @@ eq(W.visibleIds(W.moveTo(W.defaultLayout(), 'summary', 0))[0], 'summary', 'moveT
 eq(W.moveTo(W.defaultLayout(), 'household', 0), W.defaultLayout(), 'hidden widget can’t be dragged');
 // existing users: a layout saved by an older version (no tall, old sizes) loads unchanged
 const legacy = { order: ['tasks', 'overview', 'weather', 'quick', 'ask', 'schedule', 'upcoming', 'shopping', 'summary', 'household', 'wellbeing', 'routines', 'notes'], hidden: ['upcoming', 'household', 'routines', 'notes'], sizes: { schedule: 's', wellbeing: 'm' } };
-l = W.normaliseLayout(legacy); eq(l.order, legacy.order, 'old order kept'); eq(l.hidden, legacy.hidden, 'old hidden kept'); eq(l.sizes, legacy.sizes, 'old sizes kept'); ok(!('tall' in l), 'no tall key added');
+l = W.normaliseLayout(legacy); eq(l.order, ['today', ...legacy.order], 'old order kept, Today card added first (0.61.0)'); eq(l.hidden, legacy.hidden, 'old hidden kept'); eq(l.sizes, legacy.sizes, 'old sizes kept'); ok(!('tall' in l), 'no tall key added');
+{ const t1 = W.normaliseLayout({ order: ['overview', 'today', ...W.IDS.filter((x) => !['overview', 'today'].includes(x))], hidden: ['today'], sizes: {} });
+  eq(t1.order.slice(0, 2), ['overview', 'today'], 'Today card: a layout that already has it keeps its place'); ok(W.isHidden(t1, 'today'), 'Today card: hiding it sticks'); }
 l = W.setTall(l, 'tasks', true); ok(JSON.stringify(l).length < 900, 'layout with tall stays small');
 // starter layouts (0.37.0)
 for (const st of W.STARTERS) { const sl = W.starterLayout(st.id); ok(sl && W.visibleIds(sl).join() === st.order.join(), `${st.id}: shows exactly its widgets, in order`); ok(sl.order.length === W.IDS.length, `${st.id}: every widget is still in the layout (hidden ones can be added back)`); eq(W.normaliseLayout(sl), sl, `${st.id}: already normal`); }

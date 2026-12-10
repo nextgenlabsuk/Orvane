@@ -14,6 +14,7 @@ import { readP, resetLookNow } from './look.js';
 import { routinesApi } from './routines.js';
 import { overview, sortChores, choreStatus, whenLabel } from './household-logic.js';
 import { MOODS, DEFAULT_GOALS, today as wbToday, habits as wbHabits, fmtSleep } from './wellbeing-logic.js';
+import { makeToday } from './today.js';
 
 let editor = null; let started = false;
 const current = () => (editor ? editor.current() : defaultLayout());
@@ -24,6 +25,7 @@ export const isTall = (id) => tallIn(current(), id);
 
 /** "Widget settings": where each widget's own settings live (only widgets that have some). */
 const SETTINGS = {
+  today: { label: 'Open the planner', hash: '#/planner' },
   weather: { label: 'Weather location', hash: '#/more/weather' },
   schedule: { label: 'Open the planner', hash: '#/planner' },
   shopping: { label: 'Shopping list', action: 'open-shopping' },
@@ -42,6 +44,7 @@ export function initHomeWidgets(DM) {
   /* ---- gather the existing sections + build the new ones ---- */
   const mk = (id, label) => { const s = document.createElement('section'); s.className = 'section hw-w'; s.dataset.hw = id; s.setAttribute('aria-label', label); return s; };
   const els = {
+    today: mk('today', 'Today'),
     overview: home.querySelector('.overview'), weather: home.querySelector('.wxsec'), quick: home.querySelector('.quick'), ask: home.querySelector('.askbar'),
     schedule: home.querySelector('[aria-labelledby="schedHeading"]'), tasks: home.querySelector('[aria-labelledby="myDayHeading"]'), upcoming: home.querySelector('[aria-labelledby="upHeading"]'),
     shopping: home.querySelector('[aria-labelledby="shopHeading"]'), summary: home.querySelector('[aria-labelledby="sumHeading"]'),
@@ -80,6 +83,8 @@ export function initHomeWidgets(DM) {
 
   /* ---- the new widgets ---- */
   const dayStr = () => todayStr();
+  const todayCard = makeToday(DM);
+  function renderToday() { if (isHidden(current(), 'today')) return; els.today.innerHTML = todayCard.html(); }
   function renderHousehold() {
     const el = els.household; if (isHidden(current(), 'household')) return;
     const today = dayStr(); const items = Store.state.household; const o = overview(items, today); const sz = sizeOf('household');
@@ -116,7 +121,7 @@ export function initHomeWidgets(DM) {
       : '<div class="card hw-card"><p class="wb-muted">No notes yet. Add bin days, wifi details or handy numbers in Household.</p></div>';
     el.innerHTML = `<div class="section__head"><h2 id="hwNtH">Notes</h2><a class="chip-btn" href="#/household">${icon('home')}Open</a></div>${body}`;
   }
-  const renderNew = () => { renderHousehold(); renderWellbeing(); renderRoutines(); renderNotes(); };
+  const renderNew = () => { renderToday(); renderHousehold(); renderWellbeing(); renderRoutines(); renderNotes(); };
 
   /* ---- Home-only actions (Settings › Personalisation) ---- */
   const refreshSettings = () => window.dispatchEvent(new CustomEvent('daymate:prefs', { detail: { key: 'layout' } }));

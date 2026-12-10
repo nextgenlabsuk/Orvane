@@ -159,7 +159,7 @@ const setSize = async (p, id, s) => { await p.evaluate((id) => document.querySel
     // two Small widgets side by side
     await page.keyboard.press('Escape'); await setSize(page, 'schedule', 's'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     await page.focus('[data-wid="schedule"] .hw-sel'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await wait(page, 400);
-    ok('keyboard: arrow keys on a widget move it', (await order(page)).slice(1, 3).join() === 'weather,schedule', (await order(page)).join());
+    ok('keyboard: arrow keys on a widget move it', (await order(page)).slice(2, 4).join() === 'weather,schedule', (await order(page)).join());
     let a = await rect(page, '[data-wid="weather"]'), b = await rect(page, '[data-wid="schedule"]'), full = await rect(page, '[data-wid="tasks"]');
     ok('two Small widgets sit side by side (Weather + Schedule)', Math.abs(a.y - b.y) < 2 && b.x > a.r - 1 && Math.abs(a.w - b.w) < 2, JSON.stringify([a, b]));
     ok('Large widgets span the full width', full.w > host.w - 2);
@@ -178,11 +178,11 @@ const setSize = async (p, id, s) => { await p.evaluate((id) => document.querySel
     await page.mouse.move(sc.cx, sc.cy); await page.mouse.down(); for (let i = 1; i <= 10; i++) { await page.mouse.move(sc.cx + (we.x + 20 - sc.cx) * i / 10, sc.cy + (we.cy - sc.cy) * i / 10); await wait(page, 30); }
     ok('mouse drag: a lifted copy follows the pointer', await page.evaluate(() => !!document.querySelector('.hw-ghost')));
     await page.mouse.up(); await wait(page, 450);
-    ok('mouse drag: dropping on the left half of a widget puts it before that widget', (await order(page)).slice(1, 3).join() === 'schedule,weather', (await order(page)).join());
+    ok('mouse drag: dropping on the left half of a widget puts it before that widget', (await order(page)).slice(2, 4).join() === 'schedule,weather', (await order(page)).join());
     ok('after the drop the widget stays selected with its menu', (await selectedId(page)) === 'schedule' && await menuOpen(page));
     // Move view arrows
     await page.click('#hwMenu [data-action="hw-menu-move"]'); await page.click('#hwMenu [data-action="hw-down"]'); await wait(page, 300);
-    ok('Move › Later: the arrow alternative still works', (await order(page)).slice(1, 3).join() === 'weather,schedule');
+    ok('Move › Later: the arrow alternative still works', (await order(page)).slice(2, 4).join() === 'weather,schedule');
     // Hide
     await page.click('#hwMenu [data-action="hw-menu-back"]'); await page.click('#hwMenu [data-action="hw-hide"]'); await wait(page, 300);
     ok('Hide from the widget menu', !(await order(page)).includes('schedule') && (await menuOpen(page)) === false);
@@ -215,7 +215,7 @@ const setSize = async (p, id, s) => { await p.evaluate((id) => document.querySel
     const legacy = { order: ['tasks', 'overview', 'weather', 'quick', 'ask', 'schedule', 'upcoming', 'shopping', 'summary', 'household', 'wellbeing', 'routines', 'notes'], hidden: ['upcoming', 'household', 'routines', 'notes'], sizes: { schedule: 's', wellbeing: 'm' } };
     await page.evaluate((legacy) => DAYMATE.Store.setSettings({ personalisation: { palette: 'ocean', layout: legacy } }), legacy);
     await page.reload(); await page.waitForFunction(() => window.DAYMATE); await wait(page, 900); await go(page, '#/home');
-    ok('a layout saved before the grid upgrade loads with the same order and hidden widgets', (await order(page)).join() === 'tasks,overview,weather,quick,ask,schedule,shopping,summary,wellbeing', (await order(page)).join());
+    ok('a layout saved before the grid upgrade loads with the same order and hidden widgets (Today card added first)', (await order(page)).join() === 'today,tasks,overview,weather,quick,ask,schedule,shopping,summary,wellbeing', (await order(page)).join());
     ok('its sizes are kept', await page.evaluate(() => document.querySelector('[data-wid="schedule"]').dataset.size === 's' && document.querySelector('[data-wid="wellbeing"]').dataset.size === 'm'));
     ok('the stored data is not rewritten just by loading it (no tall key added, theme kept)', JSON.stringify((await P(page)).layout) === JSON.stringify(legacy) && (await P(page)).palette === 'ocean');
     ok('old layout: no overlaps, no horizontal scroll', (await overlaps(page)) === 0 && await noHScroll(page));
