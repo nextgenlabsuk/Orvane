@@ -224,7 +224,7 @@ body { background: var(--bg-solid); background-image: var(--bg); color: var(--te
 .kd-meal.is-soon { flex: none; min-height: 0; padding: 1.1rem 1.4rem; justify-content: center; }
 .kd-meal.is-soon .kd-meal__dish { font-family: var(--font); font-size: 1.5rem; font-weight: 600; opacity: 0.9; }
 .kd-card--kids .kd-empty { font-size: 1.2rem; }
-@media (min-width: 1000px) and (min-aspect-ratio: 1/1) { .kd-col > .kd-card:last-child { flex: 1; } .kd-col.kd-col--b > .kd-card.kd-card--kids { flex: none; } }
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) { .kd-col > .kd-card:last-child { flex: 1; } .kd-col.kd-col--b > .kd-card.kd-card--kids { flex: none; } .kd-col.kd-col--b.kd-col--kids > .kd-card.kd-card--kids { flex: 1; } }
 
 .kd-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -0.6rem; padding: 0 0.6rem; scrollbar-width: thin; }
 .kd-sub { margin: 0.9rem 0 0.3rem; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -434,3 +434,23 @@ html[data-kd-size="l"] .kd-meals--live .kd-meal.is-past:not(.is-focus) { display
 .kd-mn__plan.is-above b { color: #4fd6a0; }
 :root[data-kd="day"] .kd-mn__plan.is-below b { color: #c26a00; }
 :root[data-kd="day"] .kd-mn__plan.is-above b { color: #14805a; }
+
+/* ---------- 0.62.0: Little Helpers gets the room, with today's jobs; Chores gets smaller (only when there are kids) ---------- */
+.kd-col--b.kd-col--kids > .kd-card--chores { flex: 0 1 auto; max-height: 36%; min-height: 0; }
+.kd-col--b.kd-col--kids > .kd-card--kids { flex: 1; min-height: 0; }
+.kd-col--kids .kd-card--chores .kd-chore { min-height: max(44px, 2.9rem); font-size: 1.3rem; }
+.kd-scroll--kids { display: flex; flex-direction: column; }
+.kd-kids--live li.kd-lh { display: block; min-height: 0; }
+.kd-lh__top { display: flex; align-items: center; gap: 0.9rem; min-height: 4.4rem; }
+.kd-lh.has-jobs { padding-bottom: 0.4rem; border-bottom: 1px solid var(--card-line); }
+.kd-lh.has-jobs:last-child { border-bottom: 0; }
+.kd-lh__jobs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.3rem 0 0.2rem; }
+.kd-lh__job { display: inline-flex; align-items: center; gap: 0.45rem; min-height: max(44px, 2.7rem); padding: 0 0.85rem 0 0.45rem; border: 2px solid var(--card-line); border-radius: 99px; background: transparent; color: var(--text); font: 650 1.2rem var(--font); cursor: pointer; touch-action: manipulation; }
+.kd-lh__job .kd-tick { width: 1.7rem; height: 1.7rem; border-radius: 0.55rem; border-width: 0.18rem; }
+.kd-lh__job.is-done .kd-tick { background: var(--done); border-color: var(--done); color: #fff; }
+.kd-lh__job .kd-tick__ic { width: 1.1rem; height: 1.1rem; }
+.kd-col--kids .kd-lh .kd-star { width: 1.5rem; height: 1.5rem; }
+.kd-col--kids .kd-lh .kd-stars { gap: 0.15rem; }
+.kd-lh__job.is-done { border-color: transparent; background: var(--chip); color: var(--muted); }
+.kd-lh__job.is-done .kd-lh__jt { text-decoration: line-through; }
+.kd-lh__job:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

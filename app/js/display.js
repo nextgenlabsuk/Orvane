@@ -176,12 +176,18 @@ function helpersHtml() {
       : `<span class="kd-stars" role="img" aria-label="${k.stars} of ${k.goal} stars">${Array.from({ length: k.goal }, (_, i) => icon('star', `ic kd-star${i < k.stars ? ' is-on' : ''}`)).join('')}</span>`;
     const left = Math.max(0, k.goal - k.stars);
     const goal = left ? `${left} more${k.prize ? ` for ${esc(k.prize)}` : ' to the goal'}` : `Goal reached${k.prize ? `: ${esc(k.prize)}` : '!'}`;
-    return `<li class="kd-lh${left ? '' : ' is-done'}" data-colour="${esc(k.colour)}">
-      <span class="kd-lh__av" aria-hidden="true">${esc(k.emoji || k.name.slice(0, 1).toUpperCase())}</span>
+    // 0.62.0: today's jobs on the display. Tap one to tick it (parent PIN), tap a ticked one to untick it.
+    const done = new Set((k.jobsDone || []).map((j) => j.toLowerCase()));
+    const jobs = (k.jobs || []).length ? `<div class="kd-lh__jobs" role="group" aria-label="${esc(k.name)}’s jobs today">${k.jobs.map((j) => { const on = done.has(j.toLowerCase());
+      return `<button type="button" class="kd-lh__job${on ? ' is-done' : ''}" data-star-job="${esc(k.id)}" data-job="${esc(j)}" aria-pressed="${on}"><span class="kd-tick" aria-hidden="true">${on ? icon('check', 'ic kd-tick__ic') : ''}</span><span class="kd-lh__jt">${esc(j)}</span></button>`; }).join('')}</div>` : '';
+    return `<li class="kd-lh${left ? '' : ' is-done'}${jobs ? ' has-jobs' : ''}" data-colour="${esc(k.colour)}">
+      <div class="kd-lh__top"><span class="kd-lh__av" aria-hidden="true">${esc(k.emoji || k.name.slice(0, 1).toUpperCase())}</span>
       <span class="kd-lh__main"><strong class="kd-lh__name">${esc(k.name)}</strong>${stars}<small class="kd-lh__goal">${goal}</small></span>
-      <button type="button" class="kd-lh__give" data-star="${esc(k.id)}" aria-label="Give ${esc(k.name)} a star">${icon('star')}Star</button></li>`;
+      <button type="button" class="kd-lh__give" data-star="${esc(k.id)}" aria-label="Give ${esc(k.name)} a star">${icon('star')}Star</button></div>${jobs}</li>`;
   };
-  return card('kids', 'star', 'Little Helpers', `<ul class="kd-list kd-kids kd-kids--live">${h.kids.map(kid).join('')}</ul>`, 'This week');
+  const jobsLeft = h.kids.reduce((n, k) => n + (k.jobs || []).filter((j) => !(k.jobsDone || []).some((d) => d.toLowerCase() === j.toLowerCase())).length, 0);
+  const side = h.kids.some((k) => (k.jobs || []).length) ? (jobsLeft ? `${jobsLeft} ${jobsLeft === 1 ? 'job' : 'jobs'} to do` : 'All jobs done!') : 'This week';
+  return card('kids', 'star', 'Little Helpers', `<div class="kd-scroll kd-scroll--kids"><ul class="kd-list kd-kids kd-kids--live">${h.kids.map(kid).join('')}</ul></div>`, side);
 }
 
 /* ---------- render ---------- */
@@ -190,7 +196,7 @@ function render() {
   $('#kdHead').innerHTML = headerHtml(d);
   const scrolls = [...document.querySelectorAll('.kd-scroll')].map((x) => x.scrollTop);   // keep the lists where they were
   $('#kdGrid').innerHTML = `<div class="kd-col kd-col--a">${mealsHtml(d)}${upcomingHtml()}</div>
-    <div class="kd-col kd-col--b">${choresHtml()}${helpersHtml()}</div>
+    <div class="kd-col kd-col--b${data.helpers && data.helpers.kids && data.helpers.kids.length ? ' kd-col--kids' : ''}">${choresHtml()}${helpersHtml()}</div>
     <div class="kd-col kd-col--shop">${shoppingHtml()}</div>`;
   document.querySelectorAll('.kd-scroll').forEach((x, i) => { if (scrolls[i]) x.scrollTop = scrolls[i]; });
   nightCheck(d);
@@ -592,6 +598,8 @@ function starKey(k) {
 }
 document.addEventListener('click', (e) => {
   if (!e.target.closest) return;
+  const job = e.target.closest('[data-star-job]');
+  if (job) { const k = kidById(job.dataset.starJob); if (!k) return; starReset(); star.kid = k; star.opener = k.id; openSheet('star'); starIdle(); starPick(job.dataset.job, 'job'); return; }
   const give = e.target.closest('[data-star]');
   if (give) { const k = kidById(give.dataset.star); if (!k) return; starReset(); star.kid = k; star.opener = give.dataset.star; openSheet('star'); starIdle(); return; }
   if (sheet.kind !== 'star') return;
